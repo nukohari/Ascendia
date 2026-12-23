@@ -181,4 +181,13 @@ internal static class MapActorMessages
         return Roleplay(statue.ContextId, statue.Cell, statue.Orientation, look,
             new RolePlayActorCaseNpcStaticInformation(new("", null, Gender.Male, 0, statue.Npc, [])));
     }
+
+    /// <summary>A character drawn for Ascendia: an NPC with no quest, which JondoFix draws the picture of.</summary>
+    internal static ActorPositionInformation Character(Ascendia.AscendiaCharacter character)
+    {
+        var variant = Npcs.Variantes(character.Look).FirstOrDefault();
+        var look = variant == null ? NpcLook(0, [], [], []) : NpcLook(variant.Bones, variant.Skins, variant.Colors, variant.Scales);
+        return Roleplay(character.ContextId, character.Cell, character.Orientation, look,
+            new RolePlayActorCaseNpcStaticInformation(new("", null, Gender.Male, 0, character.Npc, [])));
+    }
 }

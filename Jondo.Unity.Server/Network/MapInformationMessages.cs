@@ -143,6 +143,8 @@ internal sealed class MapInformationMessages(IMapInformationSource source)
                 if (MapActorMessages.Portal(portal) is { } actor) actors.Add(actor);
             foreach (var statue in ContributorStatues.OnMap(session.MapId))
                 actors.Add(MapActorMessages.Statue(statue, ContributorStatues.Current));
+            foreach (var drawn in Ascendia.AscendiaCharacters.OnMap(session.MapId))
+                actors.Add(MapActorMessages.Character(drawn));
             return actors.ToArray();
         }
 
