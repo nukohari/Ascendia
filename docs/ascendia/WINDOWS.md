@@ -56,7 +56,7 @@ With the server stopped:
 .\ascendia\Test-Baseline.ps1
 ```
 
-It plays the server on a temporary copy of the data and should end with `23 passed, 0 failed, 0 not run`. Your own
+It plays the server on a temporary copy of the data and should end with `25 passed, 0 failed, 0 not run`. Your own
 accounts and characters are not touched.
 
 ## 4. Prepare the game client
@@ -91,6 +91,21 @@ under Installed apps.
 On the in-game server list the server appears as **Tal Kasha**. The screen may open on other servers, such as Rafal, which
 are closed: use the arrows or tabs to find Tal Kasha. The client draws its own name for that server number, and
 the server cannot change it. Everything outside the game says Ascendia.
+
+## Rates
+
+| | |
+|---|---|
+| Experience | 3x from fights, quests, achievements, raids and the Koliseo |
+| Additional characters | 5x instead, until they reach the level of the account's highest character |
+| Drops | 3x the chance, up to 100% |
+| Kamas | 3x from fights, quests, achievements, raids and the Koliseo |
+| Professions | All at level 200, for every character |
+| Gear | One roll per monster beaten, for a random piece within ten levels of it. Level 1-20: 25%, 21-50: 15%, 51-100: 10%, 101-150: 5%, 151-200: 2%. The 3x does not apply; prospecting, challenges and the Almanax do |
+
+Change them on the **Settings** page of the server window, then save and restart. Bonuses are percentages on top, so 200%
+is 3x. After an update from Phase 1, `Start-Server.ps1` adds these rates to `config\server_settings.json` once and keeps the
+old file beside it as `server_settings.json.before-rates`.
 
 ## If something goes wrong
 

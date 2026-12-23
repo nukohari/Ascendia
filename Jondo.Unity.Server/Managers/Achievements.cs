@@ -772,7 +772,7 @@ namespace Jondo.Unity.Server.Managers
                 // Paid on his own row: every character of the account is paid for what he achieved.
                 DatabaseManager.SaveAchievement(state.CharacterId, id, claimed: true);
 
-                await CharacterRewards.GiveKamasAsync(stream, payout.Kamas);
+                await CharacterRewards.GiveKamasAsync(stream, payout.Kamas, serverBonus: true);
                 levelled |= await CharacterRewards.GiveExperienceAsync(stream, payout.Experience);
 
                 if (itemsTaken && payout.Items.Count > 0)

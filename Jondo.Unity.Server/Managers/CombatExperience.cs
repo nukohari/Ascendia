@@ -99,6 +99,14 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public static int BonusPercent(SessionState state) => CharacterBonusPercent + ItemBonusPercent(state);
 
+        /// <summary>
+        /// The bonus the client is told (hox): the character's own with the server's rate on top, since the
+        /// client multiplies what its tooltips and reward windows show by this one figure. The rewards apply
+        /// the two one after the other, so with 5 and a server's 200 it is 215: × 1.05 × 3.
+        /// </summary>
+        public static int ShownBonusPercent(SessionState state)
+            => (100 + BonusPercent(state)) * (100 + AccountCatchUp.ExperienceBonusPercent(state)) / 100 - 100;
+
         /// <summary>Whether a character's alliance holds the prism of the subarea of a map.</summary>
         public static bool FightsUnderOwnPrism(long characterId, long mapId)
         {

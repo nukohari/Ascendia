@@ -1,7 +1,7 @@
 # Ascendia: development progress
 
 Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 2026-12-23** (22:57 their time on
-2026-12-22). Phase 2 has not started: the owner has not chosen what it begins with, and no custom mechanics exist yet.
+2026-12-22). Phase 2 started the same day with faster progression, on `claude/project-thread-0irk7p`.
 
 | | |
 |---|---|
@@ -31,6 +31,36 @@ Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 
 - `Ascendia.Smoke`: the automated player. `ascendia/`: the Windows scripts.
 - Port 8888 refuses callers that are not on this computer (`ServerBinding.Admits`), unless `JONDO_PUBLIC_BIND` is set.
 - Nothing in combat, progression, spells, items or the protocol was changed.
+
+## Phase 2: progression
+
+Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are
+still JondoEmu's, so the inherited tests keep measuring its behaviour.
+
+| Rate | Where |
+|---|---|
+| 3x experience, drops, kamas | JondoEmu's own settings. Quest, achievement, raid and Koliseo kamas, and Koliseo experience, now follow them too |
+| 5x for additional characters | `Managers/AccountCatchUp.cs`. In place of the 3x, judged when experience is paid, against the account's highest other character |
+| Professions at 200 | `StartingJobLevel`, applied when professions are read. Nothing is written, so lowering it gives back what was earned |
+| Gear from monsters | `Managers/GearDrops.cs`: 3,442 pieces (equipment, weapons, trophies, dofus, prysmaradites, pets). Not cosmetics, bred mounts or quest tools |
+| Client display | The client multiplies its tooltips by a figure the server sends, which now includes the server's rate (315% or 525%) |
+
+Results on Linux, 2026-12-23: general suite 9,664 passed, 19 of them new; quest replay 3 passed; baseline run 25 passed, two
+of them new. In the server suite 1,327 passed and 2 failed, because they expected nine settings cards and there are now ten;
+with the count corrected, those two pass.
+
+The baseline run reads the 3x and 5x figures sent to a client and the profession levels. It gives the second account's
+first character level 5 in the temporary database to have something to catch up with. The 5x payment itself is covered by
+the unit tests.
+
+Installed on the owner's Windows PC on 2026-12-23 (commit `63f66fe1`): it built, `Start-Server.ps1` added the rates to the
+existing settings file with the other settings unchanged, the server started, and all 5 characters were kept.
+
+Real client, 2026-12-23: the owner was asked to check the professions, 3x experience with gear drops, and 5x on a second
+character, and answered "That worked". They did not report the checks one by one, and no figures were recorded.
+
+Not verified in the real client: the tooltip figure, the drop chances as measured rates, and the end of the 5x when a character
+catches up. The client works out quest and achievement kamas by itself, so its windows should show them without the 3x.
 
 ## Test results
 
@@ -129,5 +159,5 @@ The log showed no error that affected play. The client's one unrecognized reques
 ## Next steps
 
 1. The owner decides about the music and artwork in issue 3.
-2. The owner chooses what Phase 2 starts with: progression, spell customization or endgame rewards. Start it from
-   `ascendia/phase-1`, which has not been merged into `main`.
+2. The later phases follow the owner's own design and build on this branch.
+3. `ascendia/phase-1` has not been merged into `main`.

@@ -173,7 +173,6 @@ namespace Jondo.Unity.Server.Handlers
                 extra = extra * (100 + Almanax.BonusPercent(Almanax.BonusType.ChallengeBonus,
                     Almanax.ForFight(fight.RoleplayMapId, paying.Select(m => m.MonsterId), Array.Empty<int>(), inDungeon))) / 100;
             long xpBase = paying.Sum(m => (long)m.XpReward);
-            long xpAlone = ServerSettings.WithBonus(ConElExtra(xpBase, extra), ServerSettings.Current.ExperienceBonusPercent);
             long kamasAlone = ServerSettings.WithBonus(ConElExtra(paying.Sum(m => 10L + (m.Level * 5L)), extra),
                                                        ServerSettings.Current.KamasBonusPercent);
             int strongest = paying.Count == 0 ? 0 : paying.Max(m => m.Level);
@@ -193,7 +192,8 @@ namespace Jondo.Unity.Server.Handlers
 
                 // A dream pays its own, the same to everyone. Elsewhere the group is the players of
                 // his side who are still in the fight -- standing or not --, not who walked out.
-                long xp = xpAlone;
+                int serverRate = AccountCatchUp.ExperienceBonusPercent(session.State);
+                long xp = ServerSettings.WithBonus(ConElExtra(xpBase, extra), serverRate);
                 if (shared)
                 {
                     var levels = fight.Aliados(fighter.Id)
@@ -209,7 +209,7 @@ namespace Jondo.Unity.Server.Handlers
                     xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.BonusPercent(session.State));
                     if (CombatExperience.FightsUnderOwnPrism(fighter.Id, fight.RoleplayMapId))
                         xp = CombatExperience.WithCharacterBonus(xp, CombatExperience.AlliancePrismBonusPercent);
-                    xp = ServerSettings.WithBonus(ConElExtra(xp, extra), ServerSettings.Current.ExperienceBonusPercent);
+                    xp = ServerSettings.WithBonus(ConElExtra(xp, extra), serverRate);
                     using (SessionContext.Push(session)) xp = WithAlmanaxExperience(xp, paying, fight.RoleplayMapId, inDungeon);
                     // An open anomaly's zone: its 120 % (AnomalyHandler.ZoneBonusAt).
                     int zoneBonus = AnomalyHandler.ZoneBonusAt(fight.RoleplayMapId);
@@ -356,11 +356,12 @@ namespace Jondo.Unity.Server.Handlers
                 {
                     xp = ExperienceLimit.ApplyFor(fighter.Id,
                         Almanax.WithBonus(Almanax.BonusType.KoliseoExperience,
-                            KoliseoRewards.Experiencia(session.State.CharacterLevel), anywhere));
+                            ServerSettings.WithBonus(KoliseoRewards.Experiencia(session.State.CharacterLevel),
+                                AccountCatchUp.ExperienceBonusPercent(session.State)), anywhere));
                     loot[KoliseoRewards.Kolicha] = (int)Almanax.WithBonus(Almanax.BonusType.KoliseoTokens,
                         loot[KoliseoRewards.Kolicha], anywhere);
                 }
-                plan[fighter.Id] = new Reward { Xp = xp, Kamas = KoliseoRewards.KamasPorVictoria, Loot = loot };
+                plan[fighter.Id] = new Reward { Xp = xp, Kamas = ServerSettings.WithBonus(KoliseoRewards.KamasPorVictoria, ServerSettings.Current.KamasBonusPercent), Loot = loot };
             }
             if (plan.Count > 0) _rewards[fight.FightId] = plan;
         }

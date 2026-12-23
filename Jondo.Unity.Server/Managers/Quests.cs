@@ -3417,7 +3417,7 @@ namespace Jondo.Unity.Server.Managers
             experience = Almanax.WithBonus(Almanax.BonusType.QuestExperience, experience);
             kamas = Almanax.WithBonus(Almanax.BonusType.QuestKamas, kamas);
 
-            bool paid = await CharacterRewards.GiveKamasAsync(stream, kamas);
+            bool paid = await CharacterRewards.GiveKamasAsync(stream, kamas, serverBonus: true);
             // Under the player's limit: the client warns about it beside a quest's experience.
             bool levelled = await CharacterRewards.GiveExperienceAsync(stream, experience, limited: true);
             paid |= experience > 0;

@@ -20,6 +20,20 @@ if (-not (Test-Path -LiteralPath $settings)) {
     Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'server_settings.example.json') -Destination $settings
     Write-Host "Created $settings"
 }
+else {
+    # A file from before Ascendia had rates gets them once; the server writes this name whenever it saves,
+    # so rates changed later in its window are never touched.
+    $saved = Get-Content -Raw -Encoding UTF8 -LiteralPath $settings | ConvertFrom-Json
+    if (-not $saved.PSObject.Properties['AlternateExperienceBonusPercent']) {
+        Copy-Item -LiteralPath $settings -Destination "$settings.before-rates"
+        $rates = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'server_settings.example.json') | ConvertFrom-Json
+        foreach ($rate in $rates.PSObject.Properties) {
+            if ($rate.Name -notin 'ServerName', 'WelcomeMessage') { $saved | Add-Member -Force -NotePropertyName $rate.Name -NotePropertyValue $rate.Value }
+        }
+        [IO.File]::WriteAllText($settings, ($saved | ConvertTo-Json -Depth 32))
+        Write-Host "Added the Ascendia rates to $settings. The old file is $settings.before-rates"
+    }
+}
 
 if ($Headless) { & $ServerExe --headless; exit $LASTEXITCODE }
 

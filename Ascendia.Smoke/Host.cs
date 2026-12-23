@@ -32,6 +32,8 @@ internal sealed class Host : IDisposable
         Failure.Unless(busy.Count == 0, $"ports in use: {string.Join(", ", busy)}. Stop the running server first");
         Directory.CreateDirectory(Root);
         File.Copy(Path.Combine(repository, ".jondo-root"), Path.Combine(Root, ".jondo-root"));
+        Directory.CreateDirectory(Path.Combine(Root, "config"));
+        File.Copy(Path.Combine(repository, "ascendia", "server_settings.example.json"), Path.Combine(Root, "config", "server_settings.json"));
         foreach (string folder in new[] { "datos", "content" })
             foreach (string file in Directory.EnumerateFiles(Path.Combine(repository, folder), "*", SearchOption.AllDirectories))
             {

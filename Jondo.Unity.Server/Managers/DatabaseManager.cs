@@ -5898,6 +5898,16 @@ namespace Jondo.Unity.Server
             {
                 Console.WriteLine($"[SQLite] Could not read the jobs: {ex.Message}");
             }
+
+            // The level the server starts every profession at, whatever was earned below it.
+            int start = Math.Min(ServerSettings.Current.StartingJobLevel, Managers.JobExperience.MaxLevel);
+            if (start > 1)
+            {
+                long floor = Managers.JobExperience.Floor(start);
+                foreach (int job in Handlers.ArtisanHandler.Jobs())
+                    if (job != Handlers.WorkshopHandler.BaseJob)
+                        salida[job] = Math.Max(salida.GetValueOrDefault(job), floor);
+            }
             return salida;
         }
 
