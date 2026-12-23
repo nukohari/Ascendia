@@ -1,5 +1,7 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
+using System.Linq;
 using Microsoft.Data.Sqlite;
 
 namespace Jondo.Unity.Server.Ascendia
@@ -15,31 +17,37 @@ namespace Jondo.Unity.Server.Ascendia
     {
         internal const string Migration = "20261223-ascendia-progress";
 
+        internal const string AscendedMigration = "20261224-ascended-monsters";
+
         private static readonly ConcurrentDictionary<long, string> _difficulties = new();
 
         /// <summary>Creates the tables once. True when it did.</summary>
         internal static bool Migrate(SqliteConnection db)
-        {
-            using var transaction = db.BeginTransaction(deferred: false);
-            using var command = db.CreateCommand();
-            command.Transaction = transaction;
-            command.Parameters.AddWithValue("$name", Migration);
-            command.CommandText = "CREATE TABLE IF NOT EXISTS JondoMigrations (Name TEXT PRIMARY KEY, AppliedAt TEXT NOT NULL);";
-            command.ExecuteNonQuery();
-            command.CommandText = "SELECT 1 FROM JondoMigrations WHERE Name = $name;";
-            if (command.ExecuteScalar() != null) return false;
-
-            foreach (string sql in new[]
-            {
+            => Apply(db, Migration,
                 "CREATE TABLE CharacterAscendia (CharacterId INTEGER PRIMARY KEY, Difficulty TEXT NOT NULL DEFAULT '');",
                 "CREATE TABLE AscendiaLevelHistory (Character INTEGER PRIMARY KEY, AccountId INTEGER NOT NULL, " +
                     "ServerId INTEGER, HighestLevel INTEGER NOT NULL);",
                 "CREATE INDEX AscendiaLevelHistoryByAccount ON AscendiaLevelHistory (AccountId);",
                 "INSERT INTO AscendiaLevelHistory SELECT Id, AccountId, ServerId, Level FROM Characters;",
                 Trigger("AscendiaLevelOnCreation", "INSERT"),
-                Trigger("AscendiaLevelOnChange", "UPDATE OF Level, AccountId, ServerId"),
-                "INSERT INTO JondoMigrations (Name, AppliedAt) VALUES ($name, strftime('%Y-%m-%dT%H:%M:%fZ','now'));",
-            })
+                Trigger("AscendiaLevelOnChange", "UPDATE OF Level, AccountId, ServerId"))
+             | Apply(db, AscendedMigration,
+                "CREATE TABLE AscendiaWorld (Key TEXT PRIMARY KEY, Value INTEGER NOT NULL);",
+                "INSERT INTO AscendiaWorld (Key, Value) VALUES ('AscendedSeed', random());",
+                "CREATE TABLE AscendedDefeats (GroupId INTEGER PRIMARY KEY, Times INTEGER NOT NULL);");
+
+        private static bool Apply(SqliteConnection db, string name, params string[] statements)
+        {
+            using var transaction = db.BeginTransaction(deferred: false);
+            using var command = db.CreateCommand();
+            command.Transaction = transaction;
+            command.Parameters.AddWithValue("$name", name);
+            command.CommandText = "CREATE TABLE IF NOT EXISTS JondoMigrations (Name TEXT PRIMARY KEY, AppliedAt TEXT NOT NULL);";
+            command.ExecuteNonQuery();
+            command.CommandText = "SELECT 1 FROM JondoMigrations WHERE Name = $name;";
+            if (command.ExecuteScalar() != null) return false;
+
+            foreach (string sql in statements.Append("INSERT INTO JondoMigrations (Name, AppliedAt) VALUES ($name, strftime('%Y-%m-%dT%H:%M:%fZ','now'));"))
             {
                 command.CommandText = sql;
                 command.ExecuteNonQuery();
@@ -88,6 +96,36 @@ namespace Jondo.Unity.Server.Ascendia
             command.Parameters.AddWithValue("$difficulty", difficulty);
             command.ExecuteNonQuery();
             _difficulties[characterId] = difficulty;
+        }
+
+        /// <summary>This world's own number, which its loaded groups' rarities are drawn from.</summary>
+        public static long AscendedSeed()
+        {
+            using var db = Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "SELECT Value FROM AscendiaWorld WHERE Key = 'AscendedSeed';";
+            return Convert.ToInt64(command.ExecuteScalar());
+        }
+
+        /// <summary>How many times each of the world's loaded groups has been defeated.</summary>
+        public static Dictionary<long, long> AscendedDefeats()
+        {
+            using var db = Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "SELECT GroupId, Times FROM AscendedDefeats;";
+            using var reader = command.ExecuteReader();
+            var defeats = new Dictionary<long, long>();
+            while (reader.Read()) defeats[reader.GetInt64(0)] = reader.GetInt64(1);
+            return defeats;
+        }
+
+        public static void SaveAscendedDefeat(long groupId)
+        {
+            using var db = Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "INSERT INTO AscendedDefeats (GroupId, Times) VALUES ($id, 1) ON CONFLICT (GroupId) DO UPDATE SET Times = Times + 1;";
+            command.Parameters.AddWithValue("$id", groupId);
+            command.ExecuteNonQuery();
         }
 
         /// <summary>For the tests: reads the database again, as a restart does.</summary>

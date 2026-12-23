@@ -85,7 +85,7 @@ internal static class MapActorMessages
     {
         MonsterInGroupInformation Member(MobSpawnManager.MobMember member, bool withLook)
             => new(member.Monster.Id, MonsterMessages.LevelOf(member),
-                withLook ? MonsterMessages.Look(member.Monster.Look, hardcore) : null,
+                withLook ? MonsterMessages.Look(member.Monster.Look, hardcore, Ascendia.AscendedMonsters.LookScale(member.Ascended?.Rarity.Id)) : null,
                 MonsterMessages.GradeOf(member));
         if (group.Members.Count == 0) throw new ArgumentException("A map monster group needs a leader.", nameof(group));
         var members = group.Members.ToArray();
@@ -110,7 +110,7 @@ internal static class MapActorMessages
                     size == MobSpawnManager.DungeonMinimum ? 1 : size)).ToArray()
             : [];
         return Roleplay(group.MobId, group.CellId, group.Orientation,
-            MonsterMessages.Look(members[0].Monster.Look, hardcore),
+            MonsterMessages.Look(members[0].Monster.Look, hardcore, Ascendia.AscendedMonsters.LookScale(members[0].Ascended?.Rarity.Id)),
             new RolePlayActorCaseMonsterGroupActor(new(Alignment.Without,
                 new(members.Skip(1).Select(member => Member(member, true)).ToArray(), Member(members[0], false), alternatives), null, -1)));
     }

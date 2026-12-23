@@ -2427,7 +2427,8 @@ namespace Jondo.Unity.Server.Managers
                 Power = original.Power, Vitality = original.Vitality,
                 CriticalBonus = original.CriticalBonus, CriticalDamage = original.CriticalDamage,
                 DamageDealtPercent = original.DamageDealtPercent, FlatDamage = original.FlatDamage,
-                DifficultyLife = original.DifficultyLife, DifficultyDamage = original.DifficultyDamage,
+                // A double is no Ascended Monster of its own, but it is as strong as the one it copies.
+                DifficultyLife = Ascendia.WorldDifficulty.LifeOf(original), DifficultyDamage = Ascendia.WorldDifficulty.DamageOf(original),
                 EarthDamage = original.EarthDamage, FireDamage = original.FireDamage,
                 WaterDamage = original.WaterDamage, AirDamage = original.AirDamage,
                 NeutralDamage = original.NeutralDamage, PushDamage = original.PushDamage,

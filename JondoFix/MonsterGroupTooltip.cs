@@ -39,7 +39,8 @@ namespace JondoFix
         private const string SectionName = "JondoGroupPreview";
         private const float Cell = 48f;
         private const int PerRow = 5;
-        private static readonly TimeSpan Keep = TimeSpan.FromSeconds(30);
+        // Short: the Ascended Monsters are the group's own, and another one made up alike may take its place.
+        private static readonly TimeSpan Keep = TimeSpan.FromSeconds(5);
 
         private static readonly ConcurrentQueue<Action> _toUnity = new ConcurrentQueue<Action>();
         private static readonly Dictionary<string, (DateTime At, Answer Answer)> _answers = new Dictionary<string, (DateTime, Answer)>();
@@ -53,6 +54,16 @@ namespace JondoFix
             public int Prospecting;
             public List<(int Id, int Points, int Monster)> Achievements = new List<(int, int, int)>();
             public List<(int Item, double Percent)> Drops = new List<(int, double)>();
+
+            /// <summary>One list for each group on the map made up as this one; usually one.</summary>
+            public List<List<AscendedMonster>> Ascended = new List<List<AscendedMonster>>();
+        }
+
+        private sealed class AscendedMonster
+        {
+            public int Monster, Level;
+            public string Name, Rarity, Colour;
+            public List<(string Name, string Text)> Modifiers = new List<(string, string)>();
         }
 
         private static string Token
@@ -148,6 +159,13 @@ namespace JondoFix
         private static readonly Dictionary<string, Dictionary<string, string>> Texts = new Dictionary<string, Dictionary<string, string>>
         {
             ["achievements"] = L("LOGROS POR DESBLOQUEAR", "ACHIEVEMENTS TO UNLOCK", "SUCCÈS À DÉBLOQUER", "CONQUISTAS A DESBLOQUEAR", "FREIZUSCHALTENDE ERFOLGE"),
+            ["ascended"] = L("MONSTRUOS ASCENDIDOS", "ASCENDED MONSTERS", "MONSTRES ASCENDÉS", "MONSTROS ASCENDIDOS", "AUFGESTIEGENE MONSTER"),
+            ["alike"] = L("Hay {0} grupos iguales en el mapa; este es uno de ellos:",
+                          "There are {0} groups alike on this map; this is one of them:",
+                          "Il y a {0} groupes identiques sur la carte ; celui-ci est l'un d'eux :",
+                          "Há {0} grupos iguais no mapa; este é um deles:",
+                          "Es gibt {0} gleiche Gruppen auf der Karte; dies ist eine davon:"),
+            ["none"] = L("Ninguno", "None", "Aucun", "Nenhum", "Keine"),
             ["loot"] = L("BOTÍN", "LOOT", "BUTINS", "ESPÓLIOS", "BEUTE"),
             ["footer"] = L("Probabilidades con {0} de prospección, sin retos.",
                            "Chances with {0} prospecting, without challenges.",
@@ -299,6 +317,23 @@ namespace JondoFix
             if (root.TryGetProperty("drops", out var drops))
                 foreach (var d in drops.EnumerateArray())
                     answer.Drops.Add((d.GetProperty("item").GetInt32(), d.GetProperty("percent").GetDouble()));
+            if (root.TryGetProperty("ascended", out var ascended))
+                foreach (var group in ascended.EnumerateArray())
+                {
+                    var monsters = new List<AscendedMonster>();
+                    foreach (var m in group.EnumerateArray())
+                    {
+                        var one = new AscendedMonster
+                        {
+                            Monster = m.GetProperty("monster").GetInt32(), Level = m.GetProperty("level").GetInt32(),
+                            Name = m.GetProperty("name").GetString(), Rarity = m.GetProperty("rarity").GetString(), Colour = m.GetProperty("colour").GetString(),
+                        };
+                        foreach (var x in m.GetProperty("modifiers").EnumerateArray())
+                            one.Modifiers.Add((x.GetProperty("name").GetString(), x.GetProperty("text").GetString()));
+                        monsters.Add(one);
+                    }
+                    answer.Ascended.Add(monsters);
+                }
             return answer;
         }
 
@@ -327,6 +362,24 @@ namespace JondoFix
         {
             string language = KoliseoUi.Language;
             _shown = null;
+
+            if (answer.Ascended.Count > 0)
+            {
+                section.Add(Title(T("ascended")));
+                if (answer.Ascended.Count > 1) section.Add(Wrapped(T("alike", answer.Ascended.Count), Grey));
+                for (int i = 0; i < answer.Ascended.Count; i++)
+                {
+                    if (answer.Ascended.Count > 1) section.Add(Wrapped($"{i + 1}." + (answer.Ascended[i].Count == 0 ? " " + T("none") : ""), Grey));
+                    foreach (var one in answer.Ascended[i])
+                    {
+                        // Its name in the client's language, asked for by name: a client without it falls back to the server's.
+                        string name = one.Name;
+                        try { name = typeof(MonsterData).GetProperty("name")?.GetValue(MonsterData.GetById(one.Monster)) as string ?? name; } catch { }
+                        section.Add(Wrapped($"<color={one.Colour}><b>{one.Rarity}</b></color> {name} ({one.Level})", UnityEngine.Color.white));
+                        foreach (var (modifier, text) in one.Modifiers) section.Add(Wrapped($"<b>{modifier}</b>: {text}", Grey));
+                    }
+                }
+            }
 
             // Only the achievements scroll: the loot stays in sight under them. A scroll of a set
             // width: the tooltip is as wide as its content, and a scroll left to its content's width
@@ -377,6 +430,14 @@ namespace JondoFix
                 footer.style.marginTop = new StyleLength(4f);
                 section.Add(footer);
             }
+        }
+
+        private static DofusLabel Wrapped(string text, UnityEngine.Color color)
+        {
+            var line = Line(text, 12f, color);
+            line.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.Normal);
+            line.style.width = new StyleLength(BlockWidth);
+            return line;
         }
 
         private static VisualElement Title(string text)

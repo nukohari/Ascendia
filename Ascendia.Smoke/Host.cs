@@ -36,6 +36,10 @@ internal sealed class Host : IDisposable
         File.Copy(Path.Combine(repository, ".jondo-root"), Path.Combine(Root, ".jondo-root"));
         Directory.CreateDirectory(Path.Combine(Root, "config"));
         File.Copy(Path.Combine(repository, "ascendia", "server_settings.example.json"), Path.Combine(Root, "config", "server_settings.json"));
+        // No Ascended Monsters among the weak ones, whose life other steps check, and nothing else from level 21.
+        File.WriteAllText(Path.Combine(Root, "config", "ascendia_balance.json"), """
+            { "ascendedMonsters": { "chances": [ { "fromLevel": 1, "percent": {} }, { "fromLevel": 21, "percent": { "legendary": 100 } } ] } }
+            """);
         foreach (string folder in new[] { "datos", "content" })
             foreach (string file in Directory.EnumerateFiles(Path.Combine(repository, folder), "*", SearchOption.AllDirectories))
             {

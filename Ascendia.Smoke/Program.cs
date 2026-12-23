@@ -1,3 +1,4 @@
+using System.Net;
 using Ascendia.Smoke;
 using Jondo.Unity.Protocol.Game;
 
@@ -17,6 +18,8 @@ Player ana = new(), bea = new(Host.OtherHome);
 string anaToken = "", beaToken = "", carlToken = "";
 long anaId = 0, beaId = 0;
 List<object?[]> before = [], bagBefore = [], barBefore = [];
+long keptMap = 0;
+string keptAscended = "";
 
 await Step("server starts on an empty data root", async () => $"ready in {(await host.StartAsync()).TotalSeconds:0} s", vital: true);
 await Step("server is called Ascendia", () =>
@@ -197,10 +200,7 @@ await Step("difficulty: monsters have twice the life in an Exalted fight", async
     Failure.Unless(!ana.Monsters.IsEmpty, "no monster's life was seen");
     foreach (var (gid, grade, life) in ana.Monsters.Values)
     {
-        long own = (long)host.Query("world.db", """
-            SELECT json_extract(g.value, '$.lifePoints') FROM Monsters m, json_each(m.Grades, '$.Array') g
-            WHERE m.Id = $m AND json_extract(g.value, '$.grade') = $g
-            """, ("$m", gid), ("$g", grade))[0][0]!;
+        long own = LifeOf(gid, grade);
         Failure.Unless(life == 2 * own, $"monster {gid} of grade {grade} has {life} life, and {own} of its own");
     }
     await Player.UntilAsync(() => (long)Row("Experience") > had, "its experience");
@@ -229,6 +229,43 @@ await Step("ascension: a level 200 character earns nothing on Normal and Ascensi
     var told = await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.StartsWith("Ascension level 0")), mark);
     return $"0 on Normal, {(long)Row("Experience") - start} on Exalted; {told.Parameters.First(p => p.StartsWith("Ascension"))}";
 });
+await Step("ascended: monsters from level 21 are all Legendary here, and say so before the fight", async () =>
+{
+    // The smoke test's own chances (Host): none below level 21, always Legendary from there.
+    keptMap = Maps(paying: false, level: 40, from: 21).Last();
+    keptAscended = await AscendedOnAsync(keptMap);
+    foreach (var actor in ana.Actors.Values.Where(a => Easy(a, 40, null, 21)))
+    {
+        long leader = ((RolePlayActorCaseMonsterGroupActor)((ActorInformationCaseRolePlayActor)actor.ActorInformation!.ActorCase!).Value.ActorCase!).Value.Identification.MainCreature.Gid;
+        string[] look = ((string)host.Query("world.db", "SELECT Look FROM Monsters WHERE Id = $m", ("$m", leader))[0][0]!).Trim('{', '}').Split('|');
+        int own = look.Length > 3 && int.TryParse(look[3].Split(',')[0], out int scale) ? scale : 100;
+        Failure.Unless(actor.ActorInformation.Look?.Scales is [var drawn, ..] && drawn == own * 130 / 100, $"monster {leader} is drawn at its usual size, {own} %");
+    }
+    return $"map {keptMap}: {keptAscended.Split('\n').Length} lines, the first is \"{keptAscended.Split('\n')[1]}\"";
+});
+await Step("ascended: the client mod's tooltip is answered with them", async () =>
+{
+    var identity = ana.Actors.Values.Where(a => Easy(a, 40, null, 21)).Select(a => ((RolePlayActorCaseMonsterGroupActor)
+        ((ActorInformationCaseRolePlayActor)a.ActorInformation!.ActorCase!).Value.ActorCase!).Value.Identification).First();
+    var asked = identity.Underlings.Prepend(identity.MainCreature).Select(m => new[] { m.Gid, m.Grade }).ToArray();
+    var (status, body) = await Host.PostAsync("monsters/tooltip", new { token = anaToken, monsters = asked });
+    Failure.Unless(status == HttpStatusCode.OK, $"answered {status}");
+    var group = body.GetProperty("ascended")[0];
+    Failure.Unless(group.GetArrayLength() == asked.Length && group.EnumerateArray().All(m =>
+        m.GetProperty("rarity").GetString() == "Legendary" && m.GetProperty("modifiers").GetArrayLength() == 3), $"answered {body.GetProperty("ascended")}");
+    return group[0].ToString();
+});
+await Step("ascended: a Legendary fight at Exalted has 2 x 4 times the life, and is won", async () =>
+{
+    int mark = ana.Mark;
+    ana.Monsters.Clear();
+    var tally = await FightUntilAsync(won: 1, monsterLevel: 40, from: 21);
+    var told = await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.StartsWith("Ascended Monsters in this fight")), mark);
+    Failure.Unless(!ana.Monsters.IsEmpty, "no monster's life was seen");
+    foreach (var (gid, grade, life) in ana.Monsters.Values)
+        Failure.Unless(life == 8 * LifeOf(gid, grade), $"monster {gid} of grade {grade} has {life} life, and {LifeOf(gid, grade)} of its own");
+    return $"{string.Join(", ", ana.Monsters.Values.Select(m => $"monster {m.Gid} with {m.Life} life"))}; {tally.Casts} casts; {told.Parameters[0].Split('\n')[1]}";
+});
 await Step("persistence: both leave, note the state", async () =>
 {
     ana.Dispose();
@@ -256,6 +293,12 @@ await Step("persistence: same character after the restart", async () =>
     await ana.SayAsync(".difficulty");
     await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.StartsWith("Your world difficulty: Exalted")), mark);
     return $"level, experience, kamas, position, difficulty, {bagBefore.Count} objects and {barBefore.Count} bar slots identical, and it plays";
+});
+await Step("ascended: the same monsters are the same Ascended ones after the restart", async () =>
+{
+    string now = await AscendedOnAsync(keptMap);
+    Failure.Unless(now == keptAscended, $"map {keptMap} had:\n{keptAscended}\nand now has:\n{now}");
+    return "every rarity and modifier of that map is unchanged";
 });
 await Step("rates: an additional character earns 5x experience", async () =>
 {
@@ -330,33 +373,25 @@ static void Same(string what, List<object?[]> was, List<object?[]> now)
 }
 
 // One or two monsters, up to a level and of the given kinds.
-static bool Easy(ActorPositionInformation actor, int level, HashSet<long>? kinds)
+static bool Easy(ActorPositionInformation actor, int level, HashSet<long>? kinds, int from = 0)
 {
     if (actor.ActorInformation?.ActorCase is not ActorInformationCaseRolePlayActor { Value.ActorCase: RolePlayActorCaseMonsterGroupActor { Value.Identification: var group } }) return false;
-    return group.Underlings.Count <= 1 && group.Underlings.Append(group.MainCreature).All(m => m.Level <= level && kinds?.Contains(m.Gid) != false);
+    return group.Underlings.Count <= 1 && group.Underlings.Append(group.MainCreature).All(m => m.Level >= from && m.Level <= level && kinds?.Contains(m.Gid) != false);
 }
 
 // Hunts easy groups until enough fights are won or the level is reached. Most level 1
 // monsters are worth 0 experience in the game's own data; "paying" keeps to those that are not.
-async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, long untilLevel = long.MaxValue, bool paying = false, int monsterLevel = 1)
+async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, long untilLevel = long.MaxValue, bool paying = false, int monsterLevel = 1, int from = 0)
 {
     int wins = 0, casts = 0, damaging = 0;
     var paid = paying ? host.Query("world.db", "SELECT Id FROM Monsters WHERE json_extract(Grades, '$.Array[0].gradeXp') > 0").Select(r => (long)r[0]!).ToHashSet() : null;
-    var maps = host.Query("world.db", """
-        SELECT DISTINCT MapId FROM MapMobs WHERE json_array_length(MembersJson) <= 2
-        AND NOT EXISTS (SELECT 1 FROM json_each(MembersJson) WHERE json_extract(value, '$.level') > $level OR $paying AND json_extract(value, '$.id') NOT IN
-        (SELECT Id FROM Monsters WHERE json_extract(Grades, '$.Array[0].gradeXp') > 0)) ORDER BY MapId NOT BETWEEN 153800000 AND 154700000, MapId LIMIT 60
-        """, ("$paying", paying), ("$level", monsterLevel)).Select(r => (long)r[0]!).ToList();
+    var maps = Maps(paying, monsterLevel, from);
     for (int round = 0; round < 2; round++)
         foreach (long map in maps)
         {
-            if (ana.Map != map)
-            {
-                await ana.SayAsync($".teleport {map}");
-                await Player.UntilAsync(() => ana.Map == map && ana.Actors.ContainsKey(anaId), $"hunting map {map}");
-            }
+            await GoAsync(map);
             await Task.Delay(500);
-            var group = ana.Actors.Values.FirstOrDefault(a => Easy(a, monsterLevel, paid));
+            var group = ana.Actors.Values.FirstOrDefault(a => Easy(a, monsterLevel, paid, from));
             if (group == null) continue;
             var (victory, c, d) = await FightAsync(group.ActorId);
             casts += c; damaging += d;
@@ -366,6 +401,34 @@ async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, lo
         }
     return wins >= won ? (casts, damaging) : untilLevel < long.MaxValue ? (casts, damaging) : throw new Failure($"no fight won in {casts} casts");
 }
+
+// Maps of small groups, all of them between two levels.
+List<long> Maps(bool paying, int level, int from) => host.Query("world.db", """
+    SELECT DISTINCT MapId FROM MapMobs WHERE json_array_length(MembersJson) <= 2
+    AND NOT EXISTS (SELECT 1 FROM json_each(MembersJson) WHERE json_extract(value, '$.level') NOT BETWEEN $from AND $level OR $paying AND json_extract(value, '$.id') NOT IN
+    (SELECT Id FROM Monsters WHERE json_extract(Grades, '$.Array[0].gradeXp') > 0)) ORDER BY MapId NOT BETWEEN 153800000 AND 154700000, MapId LIMIT 60
+    """, ("$paying", paying), ("$level", level), ("$from", from)).Select(r => (long)r[0]!).ToList();
+
+async Task GoAsync(long map)
+{
+    if (ana.Map == map) return;
+    await ana.SayAsync($".teleport {map}");
+    await Player.UntilAsync(() => ana.Map == map && ana.Actors.ContainsKey(anaId), $"map {map}");
+}
+
+async Task<string> AscendedOnAsync(long map)
+{
+    await GoAsync(map);
+    await Task.Delay(500);
+    int mark = ana.Mark;
+    await ana.SayAsync(".ascended");
+    return (await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.StartsWith("Ascended Monsters on this map")), mark)).Parameters[0];
+}
+
+long LifeOf(long monster, int grade) => (long)host.Query("world.db", """
+    SELECT json_extract(g.value, '$.lifePoints') FROM Monsters m, json_each(m.Grades, '$.Array') g
+    WHERE m.Id = $m AND json_extract(g.value, '$.grade') = $g
+    """, ("$m", monster), ("$g", grade))[0][0]!;
 
 async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group)
 {

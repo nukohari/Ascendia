@@ -113,6 +113,12 @@ Type `.difficulty` in the chat to see yours, and `.difficulty Mythic` to change 
 Exalted, Mythic, Ascendant and Transcendent. It is remembered, and cannot be changed during a fight. In a party the leader's
 choice counts. [BALANCE_CONFIG.md](../../BALANCE_CONFIG.md) has the figures and how to change them.
 
+## Ascended Monsters
+
+Some monsters are Ascended: Common, Uncommon, Rare, Epic or Legendary. They stand larger on the map. Hover over their group, or
+type `.ascended` in the chat, to see which they are and what their modifiers do. The fight's first messages list them, and
+`.ascended` works during it too. In those messages the monsters' names are in Spanish, the language of the server's data.
+
 ## Ascension levels
 
 Past level 200, fights above Normal difficulty give Ascension experience. `.ascension` in the chat shows your level and what

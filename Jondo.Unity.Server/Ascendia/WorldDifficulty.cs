@@ -16,6 +16,7 @@ namespace Jondo.Unity.Server.Ascendia
     /// multiplied when they come onto the board -- at the opening, when a dungeon regrows them for the people
     /// who join, and wave by wave -- and what a monster summons takes its summoner's. Each fighter carries
     /// what it was multiplied by (Fighter.DifficultyLife), which is what keeps it from happening twice.
+    /// An Ascended Monster's rarity multiplies in the same step; what it summons takes only the difficulty.
     /// Only fights that pay for beating monsters: not duels, the koliseo, prisms, tax collectors or training.
     /// </remarks>
     public static class WorldDifficulty
@@ -74,16 +75,22 @@ namespace Jondo.Unity.Server.Ascendia
         public static void AfterRebuild(Fighter monster)
         {
             if (monster.DifficultyLife == 0) return;
-            monster.MaxHP = monster.CurrentHP = Times(monster.MaxHP, monster.DifficultyLife);
+            monster.MaxHP = monster.CurrentHP = Times(monster.MaxHP, LifeOf(monster));
         }
 
         private static void Scale(Fighter monster, double life, double damage)
         {
             monster.DifficultyLife = life;
             monster.DifficultyDamage = damage;
-            monster.CurrentHP = Times(monster.CurrentHP, life);
-            monster.MaxHP = Times(monster.MaxHP, life);
+            monster.CurrentHP = Times(monster.CurrentHP, LifeOf(monster));
+            monster.MaxHP = Times(monster.MaxHP, LifeOf(monster));
         }
+
+        /// <summary>What a monster's life was multiplied by: the difficulty, and its rarity if it is Ascended.</summary>
+        internal static double LifeOf(Fighter monster) => monster.DifficultyLife * (monster.Ascended?.Life ?? 1);
+
+        /// <summary>What a monster's blows are multiplied by, before what its modifiers add.</summary>
+        internal static double DamageOf(Fighter monster) => monster.DifficultyDamage * (monster.Ascended?.Damage ?? 1);
 
         internal static int Times(int value, double factor)
             => value <= 0 ? value : (int)Math.Clamp(Math.Round((double)value * factor), 1, int.MaxValue);
@@ -103,13 +110,12 @@ namespace Jondo.Unity.Server.Ascendia
         /// A blow of the monster's on the other side. One on its own side, or on itself, is left as it is:
         /// those are how a monster's own mechanics spend its life.
         /// </summary>
-        internal static int Blow(Fighter attacker, Fighter target, int damage, BlowFrom from = BlowFrom.Attacker)
+        internal static int Blow(Fighter attacker, Fighter target, int damage, BlowFrom from = BlowFrom.Attacker, FightInstance? fight = null)
         {
             if (damage <= 0 || attacker == null || attacker.DifficultyDamage == 0 || attacker.TeamId == target.TeamId
                 || from == BlowFrom.Target) return damage;
-            double factor = from == BlowFrom.AttackerLife
-                ? attacker.DifficultyDamage / attacker.DifficultyLife : attacker.DifficultyDamage;
-            return Times(damage, factor);
+            double factor = DamageOf(attacker) * AscendedMonsters.DamageFactor(fight, attacker);
+            return Times(damage, from == BlowFrom.AttackerLife ? factor / LifeOf(attacker) : factor);
         }
 
         /// <summary>A fight's experience at its difficulty, after everything else.</summary>

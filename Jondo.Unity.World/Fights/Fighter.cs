@@ -108,6 +108,9 @@ namespace Jondo.Unity.World.Fights
         public double DifficultyLife { get; set; }
         public double DifficultyDamage { get; set; }
 
+        /// <summary>What makes this monster an Ascended one; null for every other fighter.</summary>
+        public AscendedState? Ascended { get; set; }
+
         /// <summary>
         /// What every spell it casts is modified by, whatever the spell: a dream's "Sorts : +1
         /// Portée maximale" (281), "-1 de relance" (286), "+1 lancer par tour" (290) or "par

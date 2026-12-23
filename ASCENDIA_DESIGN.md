@@ -103,6 +103,10 @@ Modifiers, with configurable strength, duration, cooldown and targets, no endles
 **Regenerator** (heals each turn), **Volatile** (explodes when defeated), **Commander** (strengthens nearby allies),
 **Phantom** (invisible from time to time).
 
+Readings made while building it, for the owner to correct: a dungeon's bosses are not regular monsters, so they are never
+Ascended, and neither are the groups that a quest or a person placed; what an Ascended Monster summons has the difficulty and
+not the rarity; in a dungeon fought in waves, only the first wave has them.
+
 ## 6. Ascension Shards
 
 Common, Uncommon, Rare, Epic and Legendary, as original items in distinct colours.

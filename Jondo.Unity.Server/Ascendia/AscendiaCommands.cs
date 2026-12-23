@@ -17,6 +17,22 @@ namespace Jondo.Unity.Server.Ascendia
         {
             CommandHandler.RegisterModCommand(".difficulty", Roles.Jugador, Difficulty);
             CommandHandler.RegisterModCommand(".ascension", Roles.Jugador, Ascension);
+            CommandHandler.RegisterModCommand(".ascended", Roles.Jugador, Ascended);
+        }
+
+        /// <summary>The Ascended Monsters of the fight the character is in, or of the map it stands on, with what their modifiers do.</summary>
+        internal static string Ascended(ModCommandRequest request)
+        {
+            if (!AscendedMonsters.Enabled) return "Ascended Monsters are off on this server.";
+            if (SessionRegistry.FindByCharacter(request.CharacterId) is not { } me) return "";
+            if (FightHandler.FightOf(request.CharacterId) is { } fight)
+                return AscendedMonsters.Describe(fight, explained: true) is { Length: > 0 } here ? here : "There are no Ascended Monsters in this fight.";
+            using (SessionContext.Push(me))
+            {
+                var groups = MobSpawnManager.GetMobsForMap(me.State.MapId)
+                    .Select(group => AscendedMonsters.Describe(group, explained: true)).Where(text => text.Length > 0).ToList();
+                return groups.Count == 0 ? "There are no Ascended Monsters on this map." : "Ascended Monsters on this map:\n" + string.Join("\n", groups);
+            }
         }
 
         internal static string Ascension(ModCommandRequest request)

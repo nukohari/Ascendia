@@ -11,7 +11,10 @@ In order. A phase is finished and tested before the next one starts. The rules a
   - [ ] A window for choosing the difficulty, with the phase 8 interface
 - [x] **4. Ascension levels.** Server side. To check in the real client: how it draws them, and its word for them
   - [ ] Needs the owner: the experience curve and the maximum level. The game's own are in place provisionally
-- [ ] **5. Ascended Monsters and modifiers.** `Archimonsters.cs` and `MobSpawnManager.cs` are the model for groups
+- [x] **5. Ascended Monsters and modifiers.** Server side. To check in the real client: the sizes, the messages, the tooltip
+  and each modifier
+  - [ ] The coloured auras. The client has to draw them, so they need JondoFix and the owner's PC
+  - [ ] Needs the owner: how strong the modifiers are. The design gives no figures, so the present ones are provisional
 - [ ] **6. Ascension Shards.** Payment safe against repetition, conversion, trading, bank
 - [ ] **7. Spell Ascension, server side**
 - [ ] **8. Spell Ascension interface and damage lines.** First find out what the client can show through JondoFix
@@ -25,6 +28,8 @@ In order. A phase is finished and tested before the next one starts. The rules a
 | Decision | Needed for |
 |---|---|
 | Ascension experience curve and maximum level | Phase 4 |
+| Strength, duration and range of the seven monster modifiers | Phase 5 |
+| Whether dungeon bosses can be Ascended. They cannot now, because the design says regular monsters | Phase 5 |
 | Exclusive crafting materials of the higher difficulties | Phase 6 or 9 |
 | Ascended equipment: statistics and recipes | Phase 9 |
 | Infernal Dofus: recipe and upgrade costs | Phase 10 |

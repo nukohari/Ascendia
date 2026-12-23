@@ -5,8 +5,9 @@ Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 
 prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANCE_CONFIG.md](BALANCE_CONFIG.md),
 [TODO.md](TODO.md).
 
-**Stopping point:** phases 2, 3 and 4 are built and tested on the server side, on `claude/project-thread-6jo1n1`, which stacks on
-`claude/project-thread-0irk7p`. Not installed on the owner's PC and not seen in the real client. Next is phase 5.
+**Stopping point:** phases 2 to 5 are built and tested on the server side. Phases 2 to 4 are on `claude/project-thread-6jo1n1`,
+which stacks on `claude/project-thread-0irk7p`; phase 5 is on `claude/ascendia-phase-5`, on top of them. None is installed on the
+owner's PC or seen in the real client. Next is phase 6. Phase 5's coloured auras are not done.
 
 | | |
 |---|---|
@@ -89,6 +90,46 @@ Known limits:
 - Waves, dungeon regrowth and adventure-mode fights use the same code as the tested cases, but were not played.
 - `Start-Server.ps1` now adds new settings to an existing file. That part ran on Linux in PowerShell 7.6 with a stand-in for the
   server; it has not run on Windows.
+
+## Phase 5: Ascended Monsters
+
+| What | Where and how |
+|---|---|
+| Rarity of each monster | `AscendedMonsters.cs`, setting `AscendedMonsters`. Drawn once, when a group is first seen (`MobSpawnManager.SettleAscended`), and kept on the group's member |
+| Until defeated | Looking again, losing or leaving changes nothing. A group the server loads at each start is drawn from its number, a seed kept for this world and how often it was defeated, so a restart gives the same answer. Groups that appear while the server runs disappear with it, as in JondoEmu |
+| Strength | In the same step as the difficulty (`WorldDifficulty.cs`), so it cannot happen twice |
+| Modifiers | `Handlers/FightAscended.cs`. A heal is not damage, Vampiric has a limit, and a Volatile monster explodes once, so none can feed itself |
+| Shown before the fight | A larger size on the map, `.ascended`, and the group's tooltip in JondoFix |
+| Shown in the fight | A list as it starts, `.ascended`, and the game's own shield, heal, damage and invisibility effects |
+
+**Database change:** migration `20261224-ascended-monsters` adds the tables `AscendiaWorld` and `AscendedDefeats` and changes nothing
+else. To remove them, with the server stopped:
+
+```sql
+DROP TABLE AscendiaWorld; DROP TABLE AscendedDefeats;
+DELETE FROM JondoMigrations WHERE Name = '20261224-ascended-monsters';
+```
+
+Automated results on Linux, 2026-12-23. **None of this has been seen in the real client.**
+
+_Full suites still running._
+
+The unit tests draw a million monsters at each end of every level range and compare each rarity with the design's chance. They
+also cover the 1,000 x 5 x 4 example, each modifier, chained explosions, and a rarity surviving a restart and changing after a
+defeat. The baseline run gives every monster from level 21 the Legendary rarity in its temporary configuration, reads their size on
+the map and the tooltip's answer, wins a Legendary fight on Exalted whose monster had 8 times its life, and finds the same
+rarities and modifiers on a map after a restart.
+
+Known limits:
+
+- **The coloured auras are not made.** The client has to draw them, which needs JondoFix and the game's own files. The size is a
+  stand-in, not the design's.
+- **The JondoFix part has not been compiled.** It needs the client's files, which are only on the owner's PC. The server's answer to
+  it is tested.
+- Two groups with the same monsters on one map cannot be told apart by the tooltip, which then shows both.
+- Rarity and modifier names are in English, and the monsters' names in the messages are in Spanish.
+- Changing the chances or the modifiers redraws the groups at the next start.
+- Dungeon rooms, party fights and doubles use the same code as the tested cases, but were not played.
 
 ## Earlier answers: rates, professions and gear
 
@@ -218,5 +259,6 @@ The log showed no error that affected play. The client's one unrecognized reques
 
 1. The owner decides about the music and artwork in issue 3.
 2. Install phases 2 to 4 on the owner's PC, after a copy of their characters, and check them in the real client.
-3. Phase 5, in the order of [TODO.md](TODO.md).
-4. `ascendia/phase-1` has not been merged into `main`.
+3. There, compile JondoFix with phase 5 and make the coloured auras.
+4. Phase 6, in the order of [TODO.md](TODO.md).
+5. `ascendia/phase-1` has not been merged into `main`.

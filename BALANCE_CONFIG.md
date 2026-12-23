@@ -39,15 +39,49 @@ Each difficulty has:
 | `ascendant` | 4 | 2.5 | 4 | 100 |
 | `transcendent` | 5 | 3 | 5 | 150 |
 
+### Ascended Monsters
+
+Under `ascendedMonsters`. The lists `rarities`, `chances` and `modifiers` are each replaced whole.
+
+| id | life | damage | modifiers | lookScale |
+|---|---|---|---|---|
+| `common` | 1.25 | 1.1 | 0 | 106 |
+| `uncommon` | 1.5 | 1.2 | 1 | 112 |
+| `rare` | 2 | 1.35 | 1 | 118 |
+| `epic` | 3 | 1.5 | 2 | 124 |
+| `legendary` | 4 | 2 | 3 | 130 |
+
+`life` and `damage` multiply with the difficulty's. `colour` is the rarity's in messages and the tooltip. `lookScale` is the
+size the monster is drawn at, in percent of its own; it is **not in the design**, and 100 turns it off.
+
+`chances` has one entry per range of monster levels, starting at `fromLevel`, with each rarity's chance in `percent`. They
+exclude each other, so they may add up to 100 at most; what is left is an ordinary monster. The shipped ones are the design's.
+
+**Every figure of the modifiers is provisional, awaiting the owner's approval.** The design names them without figures.
+
+| id | strength | Other figures | What it does |
+|---|---|---|---|
+| `berserker` | 50 | | Up to 50% more damage, in proportion to the health it lacks |
+| `vampiric` | 20 | limit 10 | Heals 20% of the damage it deals, at most 10% of its health between two of its turns |
+| `armored` | 8 | duration 1, cooldown 1 | A shield of 8% of its health as its turn starts. A new one replaces the old |
+| `regenerator` | 5 | cooldown 1 | Heals 5% of its health as its turn starts |
+| `volatile` | 15 | range 2 | When defeated, enemies within 2 cells lose 15% of their own health. The last monster's explosion leaves at least 1 |
+| `commander` | 15 | range 3 | Its allies within 3 cells deal 15% more damage. Two Commanders count as one |
+| `phantom` | | duration 1, cooldown 3 | Invisible from the end of its turn to its next one, every third turn |
+
+`duration` and `cooldown` count the monster's own turns. `targets` is `self`, `allies` (without itself), `enemies` or `all`, and
+those other than itself have to be within `range` cells. A Berserker's only target is itself.
+
 ## `config/server_settings.json`
 
-The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress` and `AscensionLevels`, which are only in the file.
+The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress`, `AscensionLevels` and `AscendedMonsters`, which are only in the file.
 Ascendia's values come from `ascendia/server_settings.example.json`. Bonuses are percentages on top: 200 is 3x.
 
 | Name | Now | What it does |
 |---|---|---|
 | `AccountsPerAddress` | 1 | Accounts connected at once from one IP address. 0 removes the limit |
 | `AscensionLevels` | true | Past level 200 only fights above Normal give experience. Off, those levels work as in JondoEmu |
+| `AscendedMonsters` | true | The world's monsters can be Ascended. Off, none is |
 | `ExperienceBonusPercent` | 200 | 3x experience |
 | `AlternateExperienceBonusPercent` | 400 | 5x, in place of the 3x, for a character below the account's highest |
 | `DropBonusPercent`, `KamasBonusPercent` | 200 | 3x drops and kamas |

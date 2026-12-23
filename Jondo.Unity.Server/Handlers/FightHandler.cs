@@ -383,6 +383,7 @@ namespace Jondo.Unity.Server.Handlers
             // the map, the ilh for his party and the members who follow him in. See FightJoin.cs.
             await OpenFightOnMapAsync(fight, mobGroup, casillaDeRol);
             await Ascendia.WorldDifficulty.TellAsync(SessionContext.Current, fight);
+            await Ascendia.AscendedMonsters.TellAsync(SessionContext.Current, fight);
         }
 
         /// <summary>Starts a fight's placement deadline.</summary>
@@ -1599,6 +1600,7 @@ namespace Jondo.Unity.Server.Handlers
                 monsterFighter.Agility *= factor;
                 monsterFighter.Initiative *= factor;
             }
+            monsterFighter.Ascended = Ascendia.AscendedMonsters.InFight(member);
             monsterFighter.CurrentHP = monsterFighter.MaxHP;
             monsterFighter.Otras[Fighter.CaracteristicaDeErosion] = Fighter.ErosionBase;
             monsterFighter.CurrentAP = monsterFighter.MaxAP;
@@ -4045,6 +4047,7 @@ namespace Jondo.Unity.Server.Handlers
             // has been hit since his previous turn.
             await TurnStartHooksAsync(stream, fight, fighter, statesThatFellNow);
             await DispararAsync(stream, fight, fighter, Managers.EffectEngine.AfterTheTurnBegan);
+            await AscendedTurnStartAsync(fight, fighter);
 
             // A poison can kill here, at the start of its victim's turn -- a JondoBot Sram's
             // Arsénico does. Nothing looked: the dead player was handed his turn and the fight
@@ -11833,7 +11836,7 @@ namespace Jondo.Unity.Server.Handlers
                     Managers.EffectEngine.ModoDeDano.VidaDelObjetivo or Managers.EffectEngine.ModoDeDano.DanoSufrido
                         => Ascendia.WorldDifficulty.BlowFrom.Target,
                     _ => Ascendia.WorldDifficulty.BlowFrom.Attacker,
-                });
+                }, fight);
             }
 
             // THE KINDS OF THIS BLOW, for the rows that name one: "D" any, "DM"/"DCAC" from
@@ -12052,6 +12055,8 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
+            await AscendedLeechAsync(fight, caster, target, aplicado);
+
             // HurtAsync will send the life sheet only once, after all the spell's lines.
             // Here only this individual component is applied and announced.
 
@@ -12161,6 +12166,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task AlMatarAsync(NetworkStream stream, FightInstance fight, Fighter killer, Fighter dead)
         {
             await RefreshPortalsAsync(fight);
+            await AscendedExplosionAsync(stream, fight, dead);
             if (killer == null || !killer.IsAlive || killer == dead) return;
             var antes = fight.TriggeringAttacker;
             fight.TriggeringAttacker = dead;
@@ -12285,6 +12291,7 @@ namespace Jondo.Unity.Server.Handlers
             await ChallengeWatcher.DamagedAsync(fight, quien, aplicado, caster, elemento,
                                                 shieldLoss: absorcion.ShieldLoss);
             await ATodosAsync(fight, CombatActions.Damage(caster.Id, efecto, quien.Id, aplicado, elemento, erosionado, absorcion.ShieldLoss));
+            await AscendedLeechAsync(fight, caster, quien, aplicado);
             await RefrescarLaVidaAsync(stream, fight, quien, caster);
             if (quien.IsAlive) return;
 
@@ -12343,7 +12350,7 @@ namespace Jondo.Unity.Server.Handlers
                                                    Fighter crashedInto = null)
         {
             if (quien == null || !quien.IsAlive || dano <= 0) return;
-            dano = Ascendia.WorldDifficulty.Blow(quienEmpuja, quien, dano);
+            dano = Ascendia.WorldDifficulty.Blow(quienEmpuja, quien, dano, fight: fight);
 
             // The collision is a trigger whatever it costs: PD on the one pushed, and PMD too when he
             // crashed into a fighter; PPD on the one he was pushed into. Klim and Obsidiantre are
@@ -12408,6 +12415,7 @@ namespace Jondo.Unity.Server.Handlers
                                                 shieldLoss: absorcion.ShieldLoss);
 
             await ATodosAsync(fight, CombatActions.PushDamage(quienEmpuja.Id, quien.Id, aplicado, erosionado, absorcion.ShieldLoss));
+            await AscendedLeechAsync(fight, quienEmpuja, quien, aplicado);
 
             if (aplicado > 0 && quienEmpuja.TeamId != quien.TeamId) quien.LeHanPegado = true;
 
@@ -13887,6 +13895,8 @@ namespace Jondo.Unity.Server.Handlers
 
                 var monster = BuildMonsterFighter(member, fight.SiguienteIdDeInvocado(), cell);
                 shape(monster);
+                // A later wave is drawn again from the group whose Ascended Monsters came first: they are not met twice.
+                monster.Ascended = null;
                 Ascendia.WorldDifficulty.ScaleArrival(fight, monster);
                 monster.Wave = wave;
                 fight.Join(monster);
@@ -15111,6 +15121,9 @@ namespace Jondo.Unity.Server.Handlers
             await ActitudesQueLoVigilanAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
             await EngancheAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
             await NonPlayingSummonsAnswerAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
+
+            // An Ascended Phantom hides now, still in its own turn: the row then falls as its next one starts.
+            await AscendedTurnEndAsync(fight, ending);
 
             // And the turn-end glyphs under him (402). His turn is over by then: what a glyph makes
             // him cast is put outside it and lives through his next turn.

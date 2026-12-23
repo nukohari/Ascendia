@@ -30,6 +30,9 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>The world difficulties, weakest first. The first is where everybody starts.</summary>
         public IReadOnlyList<Difficulty> Difficulties { get; init; } = [];
 
+        /// <summary>The Ascended Monsters: rarities, how often each appears, and what their modifiers do.</summary>
+        public AscendedFigures AscendedMonsters { get; init; } = new();
+
         private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
         private static readonly JsonDocumentOptions Lenient = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
         private static AscendiaBalance? _current;
@@ -80,6 +83,7 @@ namespace Jondo.Unity.Server.Ascendia
             foreach (var d in Difficulties)
                 Require(d.Id.Length > 0 && d.Name.Length > 0 && d.Life > 0 && d.Damage > 0 && d.Experience >= 0 && d.ExtraShardChance >= 0,
                     $"difficulty \"{d.Id}\" has a figure out of range");
+            AscendedMonsters.Check(Require);
         }
 
         private static void Require(bool holds, string what)

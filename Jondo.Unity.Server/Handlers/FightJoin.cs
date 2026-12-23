@@ -665,6 +665,7 @@ namespace Jondo.Unity.Server.Handlers
                 await SendFightEntryAsync(who, fight, joining: true);
             }
             await Ascendia.WorldDifficulty.TellAsync(who, fight);
+            await Ascendia.AscendedMonsters.TellAsync(who, fight);
 
             // Where he stands, with the side he faces: the enemies first and him last, as every
             // kmk of a placement move is (follow 152, dungeon 135, challenge 51).

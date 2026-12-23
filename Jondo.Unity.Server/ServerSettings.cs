@@ -53,6 +53,12 @@ namespace Jondo.Unity.Server
         /// </summary>
         public bool AscensionLevels { get; set; }
 
+        /// <summary>
+        /// Monsters of the world's groups may be Ascended: stronger, with modifiers of their own
+        /// (<see cref="Ascendia.AscendedMonsters"/>). Off, none is.
+        /// </summary>
+        public bool AscendedMonsters { get; set; }
+
         /// <summary>Disable the 60-minute automatic dungeon search ban for leaving or being kicked from a group.</summary>
         public bool DisableDungeonSearchPenalties { get; set; }
 
