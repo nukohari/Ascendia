@@ -31,10 +31,15 @@ namespace Jondo.Unity.Server.Managers
     {
         private const int MaxLevelWithPoints = CharacteristicRules.MaxLevelWithStats;
 
-        /// <summary>Hands over kamas and says so. Returns false when there was nothing to give.</summary>
-        public static async Task<bool> GiveKamasAsync(NetworkStream stream, long kamas)
+        /// <summary>
+        /// Hands over kamas and says so. Returns false when there was nothing to give.
+        /// <paramref name="serverBonus"/> puts the server's kamas bonus on top: for what a reward pays,
+        /// not for a purse opened or a fixed sum handed over in a conversation.
+        /// </summary>
+        public static async Task<bool> GiveKamasAsync(NetworkStream stream, long kamas, bool serverBonus = false)
         {
             if (kamas <= 0) return false;
+            if (serverBonus) kamas = ServerSettings.WithBonus(kamas, ServerSettings.Current.KamasBonusPercent);
 
             var state = SessionContext.State;
             state.Kamas += kamas;
@@ -56,10 +61,11 @@ namespace Jondo.Unity.Server.Managers
                                                            bool limited = false)
         {
             if (experience <= 0) return false;
-            if (serverBonus) experience = ServerSettings.WithBonus(experience, ServerSettings.Current.ExperienceBonusPercent);
 
             var session = SessionContext.Current;
             var state = session.State;
+            int rate = AccountCatchUp.ExperienceBonusPercent(state);
+            if (serverBonus) experience = ServerSettings.WithBonus(experience, rate);
             if (limited) experience = ExperienceLimit.ApplyFor(state.CharacterId, experience);
             if (experience <= 0) return false;
             state.Experience += experience;
@@ -78,6 +84,7 @@ namespace Jondo.Unity.Server.Managers
 
                 // And what the new level opens, in the book and on the bar.
                 await Handlers.SpellHandler.SendSpellsAndBarAsync(session);
+                await Handlers.ExperienceLimitHandler.RateChangedAsync(session, rate);
             }
 
             await CharacteristicsMessages.Live.SendAsync(session);

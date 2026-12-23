@@ -1,4 +1,15 @@
 {
   "ServerName": "Ascendia",
-  "WelcomeMessage": "Welcome to Ascendia (local development server)."
+  "WelcomeMessage": "Welcome to Ascendia (local development server).",
+  "ExperienceBonusPercent": 200,
+  "AlternateExperienceBonusPercent": 400,
+  "DropBonusPercent": 200,
+  "KamasBonusPercent": 200,
+  "StartingJobLevel": 200,
+  "GearDrops": true,
+  "GearDropPercentTo20": 25,
+  "GearDropPercentTo50": 15,
+  "GearDropPercentTo100": 10,
+  "GearDropPercentTo150": 5,
+  "GearDropPercentTo200": 2
 }

@@ -21,7 +21,7 @@ namespace Jondo.Unity.Server.Handlers
         public static Task SetAsync(GameSession session, int percentage)
         {
             return session.SendAsync(Settings(ExperienceLimit.Set(session.CharacterId, percentage),
-                                              CombatExperience.BonusPercent(session.State)));
+                                              CombatExperience.ShownBonusPercent(session.State)));
         }
 
         /// <summary>
@@ -32,8 +32,18 @@ namespace Jondo.Unity.Server.Handlers
         {
             int now = CombatExperience.BonusPercent(session.State);
             if (now == before) return;
-            await session.SendAsync(Settings(ExperienceLimit.Of(session.CharacterId), now));
+            await session.SendAsync(Settings(ExperienceLimit.Of(session.CharacterId), CombatExperience.ShownBonusPercent(session.State)));
             Program.LogDebug($"[Experience] Bonus {before} % -> {now} % for character {session.CharacterId}.");
+        }
+
+        /// <summary>The hox again when a level gained ended the account's catch-up rate (<see cref="AccountCatchUp"/>).</summary>
+        public static async Task RateChangedAsync(GameSession session, int before)
+        {
+            int now = AccountCatchUp.ExperienceBonusPercent(session.State);
+            if (now == before) return;
+
+            await session.SendAsync(Settings(ExperienceLimit.Of(session.CharacterId), CombatExperience.ShownBonusPercent(session.State)));
+            Program.LogDebug($"[Experience] Server rate +{before} % -> +{now} % for character {session.CharacterId}.");
         }
 
         /// <summary>

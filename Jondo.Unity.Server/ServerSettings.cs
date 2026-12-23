@@ -58,6 +58,12 @@ namespace Jondo.Unity.Server
 
         /// <summary>Extra experience for everybody, in percent: what fights, quests and rewards give.</summary>
         public int ExperienceBonusPercent { get; set; }
+
+        /// <summary>
+        /// The experience bonus of a character below the level of the account's highest other one, in percent,
+        /// in place of <see cref="ExperienceBonusPercent"/> where it is higher (<see cref="Managers.AccountCatchUp"/>).
+        /// </summary>
+        public int AlternateExperienceBonusPercent { get; set; }
         
         /// <summary>Extra job experience for everybody, in percent: what gathering, crafting and breeding give.</summary>
         public int JobExperienceBonusPercent { get; set; }
@@ -65,7 +71,7 @@ namespace Jondo.Unity.Server
         /// <summary>Extra chance of every item a monster drops, in percent.</summary>
         public int DropBonusPercent { get; set; }
 
-        /// <summary>Extra kamas from fights, in percent.</summary>
+        /// <summary>Extra kamas from fights, quests, achievements and raids, in percent.</summary>
         public int KamasBonusPercent { get; set; }
 
         /// <summary>
@@ -84,6 +90,24 @@ namespace Jondo.Unity.Server
 
         /// <summary>The chance, in percent, that a monster drops a random handful when random loot is on.</summary>
         public double RandomLootChancePercent { get; set; } = 10;
+
+        /// <summary>Every monster beaten gets one roll for a piece of gear near its level (<see cref="Managers.GearDrops"/>).</summary>
+        public bool GearDrops { get; set; }
+
+        /// <summary>The chance of a gear roll that lands on a piece of level 1 to 20, in percent. <see cref="DropBonusPercent"/> does not raise it.</summary>
+        public double GearDropPercentTo20 { get; set; } = 25;
+
+        /// <summary>The same for a piece of level 21 to 50.</summary>
+        public double GearDropPercentTo50 { get; set; } = 15;
+
+        /// <summary>The same for a piece of level 51 to 100.</summary>
+        public double GearDropPercentTo100 { get; set; } = 10;
+
+        /// <summary>The same for a piece of level 101 to 150.</summary>
+        public double GearDropPercentTo150 { get; set; } = 5;
+
+        /// <summary>The same for a piece of level 151 to 200.</summary>
+        public double GearDropPercentTo200 { get; set; } = 2;
 
         /// <summary>
         /// The haven bag's lottery machine (<see cref="Managers.Lottery"/>): on, it draws a piece of
@@ -173,6 +197,12 @@ namespace Jondo.Unity.Server
 
         /// <summary>How many kamas a player starts with.</summary>
         public long StartingKamas { get; set; } = 1_000_000L;
+
+        /// <summary>
+        /// The level no profession is below, for every character, new or not. Applied as the professions are
+        /// read and never written down: lowered again, each one is back at what its character earned.
+        /// </summary>
+        public int StartingJobLevel { get; set; } = 1;
 
         /// <summary>Give each new character an Adventurer's Set.</summary>
         public bool StartingAdventurerSet { get; set; } = true;

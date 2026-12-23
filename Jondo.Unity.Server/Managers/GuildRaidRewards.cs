@@ -171,7 +171,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 var steps = GuildRaidCatalogue.RewardsOf(raidId).Where(r => owed.Contains(r.Id)).ToList();
                 long kamas = steps.Sum(r => r.Kamas), experience = steps.Sum(r => r.Experience);
-                await CharacterRewards.GiveKamasAsync(stream, kamas);
+                await CharacterRewards.GiveKamasAsync(stream, kamas, serverBonus: true);
                 await CharacterRewards.GiveExperienceAsync(stream, experience);
                 foreach (var step in steps)
                 foreach (var item in step.Items)

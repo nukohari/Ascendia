@@ -53,6 +53,7 @@ internal sealed class ServerSettingsView : UserControl
         var s = Editor.Edited;
         var rates = Card("Rates",
             Number("Xp", null, s.ExperienceBonusPercent, 0, 10000, 10, "%", v => s.ExperienceBonusPercent = (int)v),
+            Number("AltXp", "AltXpHint", s.AlternateExperienceBonusPercent, 0, 10000, 10, "%", v => s.AlternateExperienceBonusPercent = (int)v),
             Number("JobXp", null, s.JobExperienceBonusPercent, 0, 10000, 10, "%", v => s.JobExperienceBonusPercent = (int)v),
             Number("Drop", null, s.DropBonusPercent, 0, 10000, 10, "%", v => s.DropBonusPercent = (int)v),
             Number("Kamas", null, s.KamasBonusPercent, 0, 10000, 10, "%", v => s.KamasBonusPercent = (int)v), CardHint("RatesHint"));
@@ -65,6 +66,7 @@ internal sealed class ServerSettingsView : UserControl
         var startingBonuses = Card("StartingBonuses",
             Number("StartingKamas", "StartingKamasHint", s.StartingKamas, 0, 1_000_000_000L, 1, "", v => s.StartingKamas = (long)v),
             Number("StartingScrollStats", "StartingScrollStatsHint", s.StartingScrollStats, 0, 10_000, 1, "", v => s.StartingScrollStats = (int)v),
+            Number("StartingJobLevel", "StartingJobLevelHint", s.StartingJobLevel, 1, JobExperience.MaxLevel, 1, "", v => s.StartingJobLevel = (int)v),
             Toggle("StartingAdventurerSet", "StartingAdventurerSetHint", s.StartingAdventurerSet, v => s.StartingAdventurerSet = v));
         var conquests = Card("Conquests",
             Number("Weakened", "WeakenedHint", s.PrismWeakenedHours, 0, 168, 1, "h", v => s.PrismWeakenedHours = (int)v),
@@ -85,6 +87,18 @@ internal sealed class ServerSettingsView : UserControl
         var loot = Toggle("RandomLoot", "RandomLootHint", s.RandomLoot, v => { s.RandomLoot = v; LootState(v); });
         LootState(s.RandomLoot);
         var lootCard = Card("Loot", loot, chance, rarities, levels);
+        var gearChances = new[]
+        {
+            Number("Gear20", null, Percent(s.GearDropPercentTo20), 0, 100, 1, "%", v => s.GearDropPercentTo20 = (double)v, 2),
+            Number("Gear50", null, Percent(s.GearDropPercentTo50), 0, 100, 1, "%", v => s.GearDropPercentTo50 = (double)v, 2),
+            Number("Gear100", null, Percent(s.GearDropPercentTo100), 0, 100, 1, "%", v => s.GearDropPercentTo100 = (double)v, 2),
+            Number("Gear150", null, Percent(s.GearDropPercentTo150), 0, 100, 1, "%", v => s.GearDropPercentTo150 = (double)v, 2),
+            Number("Gear200", null, Percent(s.GearDropPercentTo200), 0, 100, 1, "%", v => s.GearDropPercentTo200 = (double)v, 2),
+        };
+        void GearState(bool on) { foreach (var row in gearChances) row.IsEnabled = on; }
+        var gearCard = Card("Gear",
+            [Toggle("GearDrops", "GearDropsHint", s.GearDrops, v => { s.GearDrops = v; GearState(v); }), .. gearChances]);
+        GearState(s.GearDrops);
         var lobbyMax = Number("LobbyBotsMax", "LobbyBotsMaxHint", s.MaxLobbyBots, 1, 64, 1, "", v => s.MaxLobbyBots = (int)v);
         var raids = Card("Raids",
             Number("RaidMin", "RaidMinHint", s.RaidMinPlayers, 0, 16, 1, "", v => s.RaidMinPlayers = (int)v),
@@ -101,7 +115,7 @@ internal sealed class ServerSettingsView : UserControl
             Toggle("OpenWorld", "OpenWorldHint", s.OpenWorld, v => s.OpenWorld = v, out var openWorld));
         // «Open world» as this page was built or last saved: the Mods page has a row for it too.
         bool openWorldBase = s.OpenWorld;
-        foreach (var card in new[] { rates, lootCard, characters, conquests, raids, bots, welcomeCard, startingBonuses, world })
+        foreach (var card in new[] { rates, gearCard, lootCard, characters, conquests, raids, bots, welcomeCard, startingBonuses, world })
             _cards.Children.Add(card);
         var scroll = new ScrollViewer { Name = "SettingsScroll", Content = _cards, HorizontalScrollBarVisibility = Avalonia.Controls.Primitives.ScrollBarVisibility.Disabled };
         scroll.SizeChanged += (_, _) =>
@@ -131,6 +145,9 @@ internal sealed class ServerSettingsView : UserControl
         Content = layout;
         ServerSettingsActions.AttachShortcuts(this, () => _actions);
     }
+
+    /// <summary>A chance from the file as the editor can hold it.</summary>
+    private static decimal Percent(double value) => (decimal)(double.IsFinite(value) ? Math.Clamp(value, 0, 100) : 0);
 
     private TextBlock Note(string key)
     {

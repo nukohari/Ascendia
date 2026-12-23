@@ -14467,7 +14467,9 @@ namespace Jondo.Unity.Server.Handlers
                     if (upToTwoHundred > 0) GameState.CharacterRemainingPoints += upToTwoHundred * 5;
                     Program.LogDebug($"[Fight] Level up! {GameState.CharacterLevel} -> {newLevel} " +
                                      $"(+{upToTwoHundred * 5} points).");
+                    int rate = AccountCatchUp.ExperienceBonusPercent(session.State);
                     GameState.CharacterLevel = newLevel;
+                    await ExperienceLimitHandler.RateChangedAsync(session, rate);
 
                     // And the window, which is what the player expects to see on levelling up.
                     await session.SendAsync(new Game.CharacterLevelUpEvent(newLevel));
@@ -15429,6 +15431,17 @@ namespace Jondo.Unity.Server.Handlers
                     if (TirarPorcentaje() >= probabilidad) continue;
                     loot.TryGetValue(drop.Item, out int q);
                     loot[drop.Item] = q + 1;
+                }
+
+                // And the server's gear (its settings): one roll, whatever the passes, and without the
+                // server's drop bonus, which its own chances leave out.
+                if (ServerSettings.Current.GearDrops
+                    && Managers.GearDrops.Roll(monster.Level, ServerSettings.Current,
+                        chance => WithAlmanax(Math.Min(100.0, chance * prospecting * (100.0 + Math.Max(0, extra)) / 100.0)),
+                        Random.Shared) is int gear)
+                {
+                    loot.TryGetValue(gear, out int q);
+                    loot[gear] = q + 1;
                 }
 
                 // And the server's random loot (its settings), which the challenges and the drop
