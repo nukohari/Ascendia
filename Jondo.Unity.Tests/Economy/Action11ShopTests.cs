@@ -241,6 +241,8 @@ public sealed class Action11ShopTests
     private static void Load()
     {
         Npcs.Initialize();
+        // Ascendia hides Tokageko; his shop stays, for whoever brings him back.
+        Jondo.Unity.Server.Ascendia.HiddenNpcs.UseForTests([]);
         NpcShops.Initialize();
         TokenShops.Initialize();
         EffectFields.Initialize();

@@ -70,6 +70,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static bool VisibleNow(Spawn spawn)
         {
+            if (Ascendia.HiddenNpcs.Hides(spawn.MapId, spawn.NpcId)) return false;
             if (!NpcHarvests.Visible(spawn.MapId, spawn.NpcId, Jondo.Unity.Server.Network.SessionContext.State.CharacterId)) return false;
             if (spawn.NpcId is 1527 or 1528 or 1529 && !KwismasRace.Visible(spawn,
                 Jondo.Unity.Server.Network.SessionContext.State.CharacterId, Managers.Quests.Log?.Run(KwismasRace.Quest))) return false;
@@ -261,6 +262,7 @@ namespace Jondo.Unity.Server.Managers
             // they would be left without a look, because what is read from NpcTemplates is only what is
             // needed for the ones already placed.
             SembrarLosDelMundo(connection);
+            Ascendia.HiddenNpcs.Load();
             FleasterHideAndSeek.RefreshHideouts();
             SembrarLasLuminomaquinas();
             NpcDialogues.Load();
@@ -622,7 +624,7 @@ namespace Jondo.Unity.Server.Managers
             var all = Of(mapId);
             foreach (var spawn in all)
             {
-                if (!string.IsNullOrEmpty(spawn.Criterion)) return all.Where(VisibleNow).ToList();
+                if (!string.IsNullOrEmpty(spawn.Criterion) || Ascendia.HiddenNpcs.Hides(mapId, spawn.NpcId)) return all.Where(VisibleNow).ToList();
             }
             return all;
         }
