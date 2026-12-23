@@ -158,6 +158,38 @@ One earlier baseline run failed at the Legendary fight, because the automated pl
 after a monster took one. Another could not win it with starting equipment. The automated player now tries a shorter walk and spends
 its characteristic points first; the server was right both times.
 
+## Phase 6: Ascension Shards
+
+| What | Where and how |
+|---|---|
+| The five items | `content/ascendia/items.json`, read by the server (`AscendiaItems.cs`) and by JondoFix. The client can only show items it has a template for, so they take the place of five markers of a 2019 event (21829 to 21833) that nothing gives or asks for |
+| The reward | `AscensionShards.Roll`, with the rest of the loot, for each winner apart: one for each Ascended Monster, and the difficulty's extra |
+| Never twice | `AscensionShards.Pay`: one transaction, once per fight and character. If it fails nothing is written and it can be tried again |
+| Lost connection | Paid into the bag that is read at the next login |
+| Ten into one | The Ascension window (`ascendia/shards`) or `.shards common`. One transaction. Refused in a fight, an exchange or a workshop |
+| Trade, bank, marketplace | The game's own: they are ordinary resources (type 15) |
+
+A shard with an effect on it, as a bound one will have, is never used for this, nor stacked with the others.
+
+**Database change:** migration `20261225-ascendia-items` adds the table `AscendiaReplacedItems`, which keeps what those five templates
+were. They are put back at each start before the file is applied, so a start with `AscendedMonsters` off restores them.
+To remove it afterwards, with the server stopped:
+
+```sql
+DROP TABLE AscendiaReplacedItems;
+DELETE FROM JondoMigrations WHERE Name = '20261225-ascendia-items';
+```
+
+Automated results on Linux, 2026-12-23. **None of this has been seen in the real client.**
+
+| Suite | Result |
+|---|---|
+| `Jondo.Unity.Tests` | 9,788 passed, 30 of them new |
+| `Jondo.Unity.Server.Tests` | 1,329 passed |
+| Baseline run, `Ascendia.Smoke` | 39 passed, 2 of them new |
+
+Known limits: a party fight was tested in the unit tests, not played. The pictures are placeholders drawn for Ascendia.
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are
@@ -287,5 +319,5 @@ The log showed no error that affected play. The client's one unrecognized reques
 1. The owner decides about the music and artwork in issue 3.
 2. Install with the next version: the smaller emblem, the English monster names and no message box.
 3. Find out why the chat stops showing messages after "change character".
-4. Phase 6, in the order of [TODO.md](TODO.md).
+4. See phase 6 in the owner's game, then phase 7, in the order of [TODO.md](TODO.md).
 5. `ascendia/phase-1` has not been merged into `main`.

@@ -20,7 +20,9 @@ In order. A phase is finished and tested before the next one starts. The rules a
   - [x] The coloured auras (JondoFix/AscendedAuras.cs): seen in the owner's client under a Common one, too faint
   - [ ] To check in the real client: the stronger ring. The emblem over the groups shows; the owner will send their own picture
   - [ ] Needs the owner: how strong the modifiers are. The design gives no figures, so the present ones are provisional
-- [ ] **6. Ascension Shards.** Payment safe against repetition, conversion, trading, bank
+- [ ] **6. Ascension Shards.** Written and tested on the server
+  - [ ] To check in the real client: names, pictures, the end of a fight, the bag, the buttons in the Ascension window, the
+    marketplace and a trade
 - [ ] **7. Spell Ascension, server side**
 - [ ] **8. Spell Ascension interface and damage lines.** First find out what the client can show through JondoFix
 - [ ] **9. Equipment sources and the Ascended crafting foundation.** Review where gear comes from now

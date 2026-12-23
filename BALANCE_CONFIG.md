@@ -28,7 +28,7 @@ Each difficulty has:
 | `name` | What players see and type after `.difficulty` |
 | `life`, `damage` | What the monsters' life and damage are multiplied by |
 | `experience` | Multiplies the fight's experience after every other bonus |
-| `extraShardChance` | Percent. **Not used yet**: shards come in phase 6 |
+| `extraShardChance` | Percent, for each Ascended Monster beaten: the chance of one more shard. Each whole 100 is a sure one |
 
 | id | life | damage | experience | extraShardChance |
 |---|---|---|---|---|
@@ -56,6 +56,9 @@ size the monster is drawn at, in percent of its own; it is **not in the design**
 
 `chances` has one entry per range of monster levels, starting at `fromLevel`, with each rarity's chance in `percent`. They
 exclude each other, so they may add up to 100 at most; what is left is an ordinary monster. The shipped ones are the design's.
+
+`shard` is the item a defeated one gives, from [items.json](content/ascendia/items.json), and `shardsForNext` how many of one rarity
+make one of the next: 10. At 0 the server has no shards. The server's drop rate does not multiply them.
 
 **Every figure of the modifiers is provisional, awaiting the owner's approval.** The design names them without figures.
 
