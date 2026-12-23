@@ -1,7 +1,12 @@
 # Ascendia: development progress
 
 Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 2026-12-23** (22:57 their time on
-2026-12-22). Phase 2 started the same day with faster progression, on `claude/project-thread-0irk7p`.
+2026-12-22). Phase 2 started the same day with faster progression, on `claude/project-thread-0irk7p`. The owner's master
+prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANCE_CONFIG.md](BALANCE_CONFIG.md),
+[TODO.md](TODO.md).
+
+**Stopping point:** phases 2 and 3 are built and tested on the server side, on `claude/project-thread-6jo1n1`, which stacks on
+`claude/project-thread-0irk7p`. Not installed on the owner's PC and not seen in the real client. Next is phase 4.
 
 | | |
 |---|---|
@@ -32,7 +37,56 @@ Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 
 - Port 8888 refuses callers that are not on this computer (`ServerBinding.Admits`), unless `JONDO_PUBLIC_BIND` is set.
 - Nothing in combat, progression, spells, items or the protocol was changed.
 
-## Phase 2: progression
+## Phases 2 and 3 of the master prompt
+
+Ascendia's own code is in `Jondo.Unity.Server/Ascendia/` and its figures in `content/ascendia/balance.json`.
+
+| What | Where and how |
+|---|---|
+| One account per address | `MonoAccount.cs`, setting `AccountsPerAddress`. Checked at the launch, when the client picks the server, and when it presents its ticket. The last one decides, under the session registry's lock. There is no stored lock to go stale: the place is the live connection |
+| Vanished clients | TCP keep-alive on the game socket, about a minute |
+| Lasting catch-up level | `AscendiaStore.cs`. Database triggers keep the highest level each character ever reached |
+| Difficulties | `WorldDifficulty.cs`. The fight stores its difficulty and each monster what it was multiplied by, which is what prevents doing it twice |
+| Choosing one | `AscendiaCommands.cs`: `.difficulty` |
+
+**Database change:** migration `20261223-ascendia-progress` adds the tables `CharacterAscendia` and `AscendiaLevelHistory` and two
+triggers on `Characters`. It changes no existing row, and the server backs the database up at each start. An older server does
+not use them and should run with them in place, which has not been tried. To remove them, with the server stopped:
+
+```sql
+DROP TRIGGER AscendiaLevelOnCreation; DROP TRIGGER AscendiaLevelOnChange;
+DROP TABLE AscendiaLevelHistory; DROP TABLE CharacterAscendia;
+DELETE FROM JondoMigrations WHERE Name = '20261223-ascendia-progress';
+```
+
+Automated results on Linux, 2026-12-23. **None of this has been seen in the real client.**
+
+| Suite | Result |
+|---|---|
+| Solution build | 0 errors |
+| `Jondo.Unity.Tests` | 9,708 passed, 44 of them new |
+| `Jondo.Unity.Server.Tests` | 1,329 passed |
+| Protocol (connection, game) and quest replay | 36, 254 and 3 passed |
+| Baseline run, `Ascendia.Smoke` | 30 passed, 5 of them new |
+
+The baseline run saw a second account refused at its launch and again by the server, let in after the first one left, and
+a won Exalted fight whose monster had twice its life. Its players connect from different local addresses (127.0.0.1 and
+127.0.0.2). Unit tests cover simultaneous logins, each difficulty's life, damage and experience, multiplying only once,
+summons, the party leader's choice, the refusal during a fight, and the choice surviving a restart.
+
+Found by the baseline run and fixed: JondoEmu checks itself at startup by opening two accounts from one address, so with
+the new limit the server refused to start.
+
+Known limits:
+
+- The monster tooltip shows the experience of Normal.
+- Somebody who gets past the launcher is refused without an explanation in the game.
+- An administrator's `.level` also raises the stored highest level.
+- Waves, dungeon regrowth and adventure-mode fights use the same code as the tested cases, but were not played.
+- `Start-Server.ps1` now adds new settings to an existing file. That part ran on Linux in PowerShell 7.6 with a stand-in for the
+  server; it has not run on Windows.
+
+## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are
 still JondoEmu's, so the inherited tests keep measuring its behaviour.
@@ -40,7 +94,7 @@ still JondoEmu's, so the inherited tests keep measuring its behaviour.
 | Rate | Where |
 |---|---|
 | 3x experience, drops, kamas | JondoEmu's own settings. Quest, achievement, raid and Koliseo kamas, and Koliseo experience, now follow them too |
-| 5x for additional characters | `Managers/AccountCatchUp.cs`. In place of the 3x, judged when experience is paid, against the account's highest other character |
+| 5x for additional characters | `Managers/AccountCatchUp.cs`. In place of the 3x, judged when experience is paid, against the highest level another character of the account ever reached |
 | Professions at 200 | `StartingJobLevel`, applied when professions are read. Nothing is written, so lowering it gives back what was earned |
 | Gear from monsters | `Managers/GearDrops.cs`: 3,442 pieces (equipment, weapons, trophies, dofus, prysmaradites, pets). Not cosmetics, bred mounts or quest tools |
 | Client display | The client multiplies its tooltips by a figure the server sends, which now includes the server's rate (315% or 525%) |
@@ -159,5 +213,6 @@ The log showed no error that affected play. The client's one unrecognized reques
 ## Next steps
 
 1. The owner decides about the music and artwork in issue 3.
-2. The later phases follow the owner's own design and build on this branch.
-3. `ascendia/phase-1` has not been merged into `main`.
+2. Install phases 2 and 3 on the owner's PC, after a copy of their characters, and check them in the real client.
+3. Phase 4, in the order of [TODO.md](TODO.md).
+4. `ascendia/phase-1` has not been merged into `main`.
