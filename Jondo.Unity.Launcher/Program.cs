@@ -62,6 +62,8 @@ namespace Jondo.Unity.Launcher
         {
             if (args is ["--prepare-client-mod-build", var clientDirectory, .. { Length: <= 1 } modClient])
                 return Setup.ClientModBuild.PrepareAsync(clientDirectory, modClient.FirstOrDefault()).GetAwaiter().GetResult();
+            if (args is ["--download-client", var downloadDirectory])
+                return Setup.ClientFetch.RunAsync(downloadDirectory).GetAwaiter().GetResult();
             if (args is ["--prepare-client-data", var clientVersion, var dataDirectory])
                 return Setup.ClientDataBuild.PrepareAsync(clientVersion, dataDirectory).GetAwaiter().GetResult();
 

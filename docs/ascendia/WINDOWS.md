@@ -61,6 +61,15 @@ accounts and characters are not touched.
 
 ## 4. Prepare the game client
 
+If you do not have 3.6.10.11, this downloads it from Ankama's servers (about 12 GB) into a folder of its own. Run it again
+after an interruption and it carries on:
+
+```powershell
+.\ascendia\Get-Client.ps1 -ClientDir "D:\Games\Dofus-3.6.10.11"
+```
+
+Then prepare it:
+
 ```powershell
 .\ascendia\Prepare-Client.ps1 -ClientDir "D:\Games\Dofus-3.6.10.11"
 ```
