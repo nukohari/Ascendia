@@ -56,7 +56,7 @@ With the server stopped:
 .\ascendia\Test-Baseline.ps1
 ```
 
-It plays the server on a temporary copy of the data and should end with `25 passed, 0 failed, 0 not run`. Your own
+It plays the server on a temporary copy of the data and should end with `30 passed, 0 failed, 0 not run`. Your own
 accounts and characters are not touched.
 
 ## 4. Prepare the game client
@@ -104,8 +104,20 @@ the server cannot change it. Everything outside the game says Ascendia.
 | Gear | One roll per monster beaten, for a random piece within ten levels of it. Level 1-20: 25%, 21-50: 15%, 51-100: 10%, 101-150: 5%, 151-200: 2%. The 3x does not apply; prospecting, challenges and the Almanax do |
 
 Change them on the **Settings** page of the server window, then save and restart. Bonuses are percentages on top, so 200%
-is 3x. After an update from Phase 1, `Start-Server.ps1` adds these rates to `config\server_settings.json` once and keeps the
-old file beside it as `server_settings.json.before-rates`.
+is 3x. After an update, `Start-Server.ps1` adds the settings that are new to `config\server_settings.json` once and keeps the
+old file beside it, with the date in its name.
+
+## World difficulty
+
+Type `.difficulty` in the chat to see yours, and `.difficulty Mythic` to change it. The choices are Normal, Awakened,
+Exalted, Mythic, Ascendant and Transcendent. It is remembered, and cannot be changed during a fight. In a party the leader's
+choice counts. [BALANCE_CONFIG.md](../../BALANCE_CONFIG.md) has the figures and how to change them.
+
+## One account at a time
+
+Only one account can play from an IP address at once. The launcher says so when a second one tries. If a game has just
+crashed, wait up to two minutes. To test two accounts on one computer, set `AccountsPerAddress` to 2 in
+`config\server_settings.json` and restart the server.
 
 ## If something goes wrong
 
