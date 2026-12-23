@@ -112,7 +112,13 @@ DELETE FROM JondoMigrations WHERE Name = '20261224-ascended-monsters';
 
 Automated results on Linux, 2026-12-23. **None of this has been seen in the real client.**
 
-_Full suites still running._
+| Suite | Result |
+|---|---|
+| Solution build | 0 errors |
+| `Jondo.Unity.Tests` | 9,755 passed, 37 of them new |
+| `Jondo.Unity.Server.Tests` | 1,329 passed |
+| Protocol (connection, game) and quest replay | 36, 254 and 3 passed |
+| Baseline run, `Ascendia.Smoke` | 35 passed, 4 of them new |
 
 The unit tests draw a million monsters at each end of every level range and compare each rarity with the design's chance. They
 also cover the 1,000 x 5 x 4 example, each modifier, chained explosions, and a rarity surviving a restart and changing after a
