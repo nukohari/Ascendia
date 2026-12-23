@@ -1,3 +1,17 @@
+# Ascendia
+
+**Ascendia** is a customized community server built on [JondoEmu](https://github.com/Keka-Bron/JondoEmu), for Dofus
+Unity **3.6.10.11**. It is in local development and is not open to players.
+
+- [Install and run it on Windows](docs/ascendia/WINDOWS.md)
+- [Progress, test results and known issues](DEVELOPMENT_PROGRESS.md)
+- [Licence, attribution and third-party rights](NOTICE.md)
+
+Ascendia has no releases yet, so the installer described below does not install it. Everything from here on is JondoEmu's
+own README, kept as it was.
+
+---
+
 <p align="center">
   <a href="https://discord.gg/NMtXeTnkr"><img src="https://img.shields.io/badge/Discord-Join%20the%20Jondo%20server-5865F2?style=for-the-badge&logo=discord&logoColor=white" alt="Join the Jondo Discord server"></a>
 </p>
