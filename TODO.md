@@ -8,14 +8,14 @@ In order. A phase is finished and tested before the next one starts. The rules a
 - [x] **2. One account per address, 3x and 5x experience.** Server side. To check in the real client: the launcher's refusal
 - [x] **3. World difficulties.** The owner's game showed three times the life on Mythic
   - [ ] The monster tooltip still shows Normal's experience (`Network/ControlApiMonsterTooltip.cs` and JondoFix)
-  - [ ] The buttons for difficulty and Ascension (JondoFix/AscendiaHud.cs): written, to compile and check in the real client
+  - [ ] The buttons for difficulty and Ascension (JondoFix/AscendiaHud.cs): written and compiled, to check in the real client
   - [ ] After "change character" the client's chat stops showing the server's messages, JondoEmu's own too. Seen once; the
     likely cause is the change without restarting the game. The buttons' on-screen notices do not depend on the chat
 - [x] **4. Ascension levels.** Seen in the owner's game: experience on Awakened, none on Normal
   - [ ] Needs the owner: the experience curve and the maximum level. The game's own are in place provisionally
 - [x] **5. Ascended Monsters and modifiers.** Server side. To check in the real client: the sizes, the messages, the tooltip
   and each modifier
-  - [ ] The coloured auras (JondoFix/AscendedAuras.cs): written, to compile and check in the real client
+  - [ ] The coloured auras (JondoFix/AscendedAuras.cs): written and compiled, to check in the real client
   - [ ] Needs the owner: how strong the modifiers are. The design gives no figures, so the present ones are provisional
 - [ ] **6. Ascension Shards.** Payment safe against repetition, conversion, trading, bank
 - [ ] **7. Spell Ascension, server side**

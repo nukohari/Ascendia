@@ -7,8 +7,8 @@ prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANC
 
 **Stopping point:** phases 2 to 5 are built and tested on the server side. Phases 2 to 4 are on `claude/project-thread-6jo1n1`,
 which stacks on `claude/project-thread-0irk7p`; phase 5 is on `claude/ascendia-phase-5`, on top of them. Phases 2 to 4 are installed on
-the owner's PC and played there. Phase 5's coloured auras and the difficulty and Ascension buttons are written, but not compiled
-against the client or seen in it. Phase 6 waits for that.
+the owner's PC and played there. Phase 5's coloured auras and the difficulty and Ascension buttons are written and compile
+against the client, but have not been seen in it. Phase 6 waits for that.
 
 | | |
 |---|---|
@@ -129,8 +129,8 @@ rarities and modifiers on a map after a restart.
 
 Known limits:
 
-- **The auras and the buttons have not been compiled or seen in the client.** It needs the client's files, which are only on the
-  owner's PC. The server's answers to them are tested. The tooltip's part compiled there without errors.
+- **The auras and the buttons have not been seen in the client.** They compile on the owner's PC against it, with 0 errors and 0
+  warnings, and the server's answers to them are tested. If only the leader of a group has its aura, look at `ClientNames.Followers`.
 - Two groups with the same monsters on one map cannot be told apart by the tooltip, which then shows both.
 - Rarity and modifier names are in English, and the monsters' names in the messages are in Spanish.
 - Changing the chances or the modifiers redraws the groups at the next start.
@@ -283,7 +283,7 @@ The log showed no error that affected play. The client's one unrecognized reques
 ## Next steps
 
 1. The owner decides about the music and artwork in issue 3.
-2. Compile JondoFix on the owner's PC, install phase 5 there after a copy of their characters, and check the auras, buttons and
+2. Install phase 5 and its JondoFix on the owner's PC, after a copy of their characters, and check the auras, buttons and
    notices in the real client.
 3. Find out why the chat stops showing messages after "change character".
 4. Phase 6, in the order of [TODO.md](TODO.md).

@@ -77,8 +77,8 @@ namespace JondoFix
         internal static System.Collections.Generic.List<UnityEngine.GameObject> Followers(UnityEngine.GameObject actor)
         {
             var found = new System.Collections.Generic.List<UnityEngine.GameObject>();
-            var followers = actor.GetComponent<Il2CppCore.Rendering.Entity.Entity>()?.dgdd?.dgox;
-            for (int i = 0; followers != null && i < followers.Count; i++) found.Add(followers[i]?.dgpf?.gameObject);
+            var followers = actor.GetComponentInChildren<Il2CppCore.Rendering.Entity.Sprites.EntitySprite>()?.dghn?.dgdd?.dgox;
+            for (int i = 0; followers != null && i < followers.Count; i++) found.Add(followers[i]?.dgpf?.dgda?.gameObject);
             return found;
         }
 
