@@ -4,6 +4,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
+using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Ascendia;
 using Jondo.Unity.Server.Handlers;
@@ -22,6 +23,7 @@ public sealed class SpellAscensionCombatTests
 {
     private const long Map = 191105026;
     private static long _next = 8_997_100_000;
+    private static readonly Jondo.Unity.Protocol.Game.Wire.GameCodec Codec = new();
 
     private static readonly ConcurrentDictionary<long, FightInstance> Active =
         (ConcurrentDictionary<long, FightInstance>)typeof(FightHandler).GetField("_activeFights", BindingFlags.NonPublic | BindingFlags.Static)!.GetValue(null)!;
@@ -47,6 +49,101 @@ public sealed class SpellAscensionCombatTests
                 tirada: [new() { EffectId = effect, EffectUid = 900301, DiceNum = 100, DiceSide = 100, Element = 1, TargetMask = "A" }]);
             return target.MaxHP - target.CurrentHP;
         }
+    }
+
+    // ─── The added lines ────────────────────────────────────────────────────────
+
+    private static readonly SpellEffect Earth10 = new() { EffectId = 97, EffectUid = 900302, DiceNum = 10, DiceSide = 10, Element = 1, TargetMask = "A", Triggers = "I" },
+                                        Air10 = new() { EffectId = 98, EffectUid = 900303, DiceNum = 10, DiceSide = 10, Element = 4, TargetMask = "A", Triggers = "I" };
+
+    /// <summary>What the target loses to a spell of the rows given, with a Flame Strike that always draws 6 when asked for.</summary>
+    private static async Task<int> Struck(bool flame, SpellEffect[] rows, Action<Fighter, Fighter>? with = null, bool critical = false, int times = 1,
+        string trigger = EffectEngine.AlLanzar, int castSpell = 1, params string[] also)
+    {
+        var fight = new FightInstance(1, 1);
+        var (caster, target) = (Player(1, 300), Monster(-1, 301));
+        if (flame) caster.AddedDamageLines[1] = [new(2, 6, 6)];
+        foreach (string id in also) SpellAscension.Give(caster, 1, Enhancement(id));
+        with?.Invoke(caster, target);
+        fight.AddPlayer(caster);
+        fight.AddMonster(target);
+        fight.Strikes = SpellAscension.StrikesOf(caster, 1);
+        for (int n = 0; n < times; n++) await FightHandler.HurtAsync(null, fight, caster, castSpell, 1, target, target.CellId, critical, rows, trigger);
+        return target.MaxHP - target.CurrentHP;
+    }
+
+    [Fact]
+    public async Task An_added_line_falls_once_on_a_target_however_many_lines_the_spell_has()
+    {
+        Assert.Equal((10, 16), (await Struck(false, [Earth10]), await Struck(true, [Earth10])));
+        Assert.Equal((20, 26), (await Struck(false, [Earth10, Air10]), await Struck(true, [Earth10, Air10])));
+        // The spell set off again within the cast adds no second one.
+        Assert.Equal(36, await Struck(true, [Earth10], times: 3));
+        Assert.Equal(10, await Struck(true, [Earth10], castSpell: 2));
+    }
+
+    [Fact]
+    public async Task An_added_line_grows_with_its_own_element_and_flat_damage()
+    {
+        // Intelligence and Fire damage are the added line's alone; general damage goes on both.
+        Assert.Equal(10 + 12, await Struck(true, [Earth10], (c, _) => c.Intelligence = 100));
+        Assert.Equal(20 + 6, await Struck(true, [Earth10], (c, _) => c.Strength = 100));
+        Assert.Equal(10 + 12 + 2 * 50, await Struck(true, [Earth10], (c, _) => { c.Intelligence = 100; c.FlatDamage = 50; }));
+        // And the target's resistance to its element.
+        Assert.Equal(10 + 6, await Struck(true, [Earth10], (_, t) => t.FireResPct = 0));
+        Assert.Equal(10 + 3, await Struck(true, [Earth10], (_, t) => t.FireResPct = 50));
+        // On a critical hit the critical damage goes on it as on any line.
+        Assert.Equal((10 + 6 + 40, 10 + 6), (await Struck(true, [Earth10], (c, _) => c.CriticalDamage = 20, critical: true), await Struck(true, [Earth10], (c, _) => c.CriticalDamage = 20)));
+        // "+10% base damage" is the spell's own: the added line keeps its die.
+        Assert.Equal(11 + 6, await Struck(true, [Earth10], also: ["damage10"]));
+    }
+
+    [Fact]
+    public async Task An_added_line_follows_no_poison_fixed_amount_or_summon()
+    {
+        Assert.Equal(10, await Struck(true, [new() { EffectId = 97, EffectUid = 900304, DiceNum = 10, DiceSide = 10, Element = 1, TargetMask = "A", Triggers = "TB" }], trigger: "TB"));
+        Assert.Equal(10, await Struck(true, [new() { EffectId = 1064, EffectUid = 900305, DiceNum = 10, DiceSide = 10, Element = 1, TargetMask = "A", Triggers = "I" }]));
+
+        // A summon that casts the very same spell has none of its own.
+        var fight = new FightInstance(1, 1);
+        var (caster, summon, target) = (Player(1, 300), Monster(-2, 302), Monster(-1, 301));
+        summon.TeamId = caster.TeamId;
+        caster.AddedDamageLines[1] = [new(2, 6, 6)];
+        fight.AddPlayer(caster);
+        fight.AddMonster(target);
+        fight.Strikes = SpellAscension.StrikesOf(caster, 1);
+        await FightHandler.HurtAsync(null, fight, summon, 1, 1, target, target.CellId, tirada: [Earth10]);
+        Assert.Equal(10, target.MaxHP - target.CurrentHP);
+        Assert.Null(SpellAscension.StrikesOf(summon, 1));
+    }
+
+    [Fact]
+    public async Task Lines_of_different_elements_all_fall_each_within_its_figures()
+    {
+        for (int n = 0; n < 40; n++)
+            Assert.InRange(await Struck(false, [Earth10], also: ["earthen", "tidal", "neutral"]), 10 + 15, 10 + 24);
+    }
+
+    [Fact]
+    public async Task A_cast_deals_the_added_line_to_everybody_in_its_area_and_no_more_after_it()
+    {
+        var spell = Pick("flame", s => s.AlcanceMinimo <= 1 && s.AlcanceMaximo >= 1 && s.Cost < 12, rows => rows.All(r => !EffectEngine.EsDeDano(r.EffectId) || r.Element is 0 or 1 or 3 or 4) && rows.Any(r => EffectEngine.GrowsWithTheCaster(r.EffectId) && r.Forma == Zone.Circulo && r.Tamano >= 1 && r.TamanoMinimo == 0 && r.TargetMask == "A"));
+        var (from, to) = Cells((f, t) => MapGeometry.Distance(f, t) == 1 && Straight(f, t));
+        int beside = Walk.First(c => MapGeometry.Distance(to, c) == 1 && c != from);
+        var cast = await Cast(spell.Id, from, to, "flame", others: [beside]);
+        Assert.Equal((1, 1), (cast.Fire[0], cast.Fire[1]));
+        Assert.Null(cast.Fight.Strikes);
+        Assert.Equal(0, (await Cast(spell.Id, from, to, null, others: [beside])).Fire.Sum());
+    }
+
+    [Fact]
+    public async Task Whoever_cast_is_told_of_a_shortened_wait_at_once()
+    {
+        var spell = Pick("cooldown", s => s.AlcanceMinimo <= 1 && s.AlcanceMaximo >= 1 && s.Cost < 8);
+        var (from, to) = Cells((f, t) => MapGeometry.Distance(f, t) == 1 && Straight(f, t));
+        Assert.Empty((await Cast(spell.Id, from, to, null)).Told);
+        var told = Assert.Single((await Cast(spell.Id, from, to, "cooldown")).Told);
+        Assert.Contains(told.Cooldowns, c => c.SpellId == spell.Id && c.Cooldown == spell.Limits.Intervalo - 1);
     }
 
     [Fact]
@@ -190,7 +287,9 @@ public sealed class SpellAscensionCombatTests
             Assert.Equal(0, (await Cast(spell.Id, from, to, enhancement)).Casts);
     }
 
-    private sealed record Result(int Casts, int Spent, int Wait, bool[] Hurt);
+    /// <param name="Fire">How many blows of plain fire damage each monster was told to have taken.</param>
+    /// <param name="Told">What the caster was told of its waits.</param>
+    private sealed record Result(int Casts, int Spent, int Wait, bool[] Hurt, int[] Fire, List<FightSpellCooldownEvent> Told, FightInstance Fight);
 
     /// <summary>A level 200 character casts at a monster on a cell, some times over in one turn.</summary>
     private static async Task<Result> Cast(int spell, int from, int to, string? enhancement, int ap = 12, int times = 1, int[]? others = null)
@@ -203,8 +302,7 @@ public sealed class SpellAscensionCombatTests
         caster.MaxAP = caster.CurrentAP = ap;
         if (enhancement != null)
         {
-            var worn = Enhancement(enhancement);
-            caster.SpellEnhancements[(spell, SpellAscension.AspectOf(worn))] = worn.Value;
+            SpellAscension.Give(caster, spell, Enhancement(enhancement));
         }
         fight.AddPlayer(caster);
         var monsters = (others ?? []).Prepend(to).Select((cell, i) => Monster(-1 - i, cell)).ToList();
@@ -212,14 +310,23 @@ public sealed class SpellAscensionCombatTests
         Active[fight.FightId] = fight;
         fight.StartFight();
         int before = caster.CurrentAP;
+        var sent = new List<GameEvent>();
         try
         {
             using (SessionContext.Push(pipe.Session))
                 for (int n = 0; n < times; n++) await FightHandler.CastAsync(pipe.ToClient, fight, to, spell);
+            for (int quiet = 0; quiet < 5; quiet++)
+            {
+                for (; pipe.FromServer.DataAvailable; quiet = 0)
+                    if (Codec.Decode(await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer)).Content is GameEvent e) sent.Add(e);
+                await Task.Delay(2);
+            }
         }
         finally { Active.TryRemove(fight.FightId, out _); }
         return new(caster.LanzadosEsteTurno.GetValueOrDefault(spell), before - caster.CurrentAP, caster.Recarga.GetValueOrDefault(spell),
-                   monsters.Select(m => m.CurrentHP < m.MaxHP).ToArray());
+                   monsters.Select(m => m.CurrentHP < m.MaxHP).ToArray(),
+                   monsters.Select(m => sent.OfType<GameActionFightEvent>().Count(e => e.ActionType == 99 && e.Payload is FightActionCaseLifePointsLost lost && lost.Value.TargetId == m.Id)).ToArray(),
+                   sent.OfType<FightSpellCooldownEvent>().Where(e => e.CharacterId == me).ToList(), fight);
     }
 
     private static Fighter Player(long id, int cell) => new()

@@ -125,6 +125,9 @@ namespace Jondo.Unity.World.Fights
         /// <summary>What Ascendia's enhancements add to single spells of a character, for the whole fight.</summary>
         public Dictionary<(int Spell, SpellAspect Aspect), int> SpellEnhancements { get; } = new();
 
+        /// <summary>The damage lines Ascendia's enhancements add to single spells of a character, for the whole fight.</summary>
+        public Dictionary<int, List<AddedDamageLine>> AddedDamageLines { get; } = new();
+
         /// <summary>What one spell's enhancements hold for an aspect.</summary>
         public int Enhancement(int spell, SpellAspect aspect)
             => SpellEnhancements.TryGetValue((spell, aspect), out int value) ? value : 0;

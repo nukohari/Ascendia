@@ -6013,6 +6013,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.PortalBonusPercent = proyeccion is { } porElPortal ? Jondo.Unity.World.Fights.PortalNetwork.BonusPercent(porElPortal.Chain) : 0;
             fight.ProjectedFrom = proyeccion is { } throughThePortals ? throughThePortals.Chain[throughThePortals.Chain.Count - 1].Cell : -1;
             fight.CastLanded = spell != 0 ? new FightInstance.CastSnapshot(caster.Id, spell, CellsOfEverybody(fight)) : null;
+            fight.Strikes = Ascendia.SpellAscension.StrikesOf(caster, spell);
             try
             {
                 if (Managers.ForgelanceCombat.Is(caster) && spell != 0)
@@ -6035,6 +6036,7 @@ namespace Jondo.Unity.Server.Handlers
                 fight.PortalBonusPercent = 0;
                 fight.ProjectedFrom = -1;
                 fight.CastLanded = null;
+                fight.Strikes = null;
             }
 
             await GivenAwayAsync(fight, caster, castFrom, unseenBefore);
@@ -6054,6 +6056,12 @@ namespace Jondo.Unity.Server.Handlers
 
             int cierre = fight.SiguienteAccion();
             await ATodosAsync(fight, new Game.SequenceEndEvent(cierre, caster.Id));
+
+            // A wait that an enhancement shortened: the client greys a spell out by its own data, which left the
+            // spell looking ready while the server refused it. Told what is left, it greys it out.
+            if (caster.Enhancement(spell, Jondo.Unity.World.Fights.SpellAspect.CastIntervalDown) > 0
+                && caster.Recarga.GetValueOrDefault(spell) > 0)
+                await SessionContext.Current.SendAsync(SpellCooldowns(caster.Id, caster));
 
             Program.LogDebug($"[Fight] Casts spell {spell} (grade {grade}, level row {spellLevel}) at cell " +
                              $"{cell} for {cost} AP; {caster.CurrentAP} left.");
@@ -9787,6 +9795,8 @@ namespace Jondo.Unity.Server.Handlers
                         c.CriticalDamage, c.DamageSpellBonus,
                         fromTurnTrigger: disparador != Managers.EffectEngine.AlLanzar,
                         turnTrigger: disparador, ignoreReappliedShield: c.IgnoreReappliedShield);
+                    if (orderedForgelance)
+                        await StrikesAsync(stream, fight, c.Caster ?? quienLanza, c.HechizoOrigen, c.Efecto, c.Sobre, c.DamageDistance, c.CriticalDamage);
                     if (c.Sobre.IsAlive && c.Sobre.CurrentHP != lifeBefore)
                         await RefrescarLaVidaAsync(stream, fight, c.Sobre, quienLanza);
                     continue;
@@ -11334,11 +11344,33 @@ namespace Jondo.Unity.Server.Handlers
                                                                    StringComparison.OrdinalIgnoreCase),
                                    turnTrigger: disparador);
             }
+            if (string.Equals(disparador, Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase))
+                foreach (var (row, _, who, away) in golpes)
+                    await StrikesAsync(stream, fight, caster, spell, row, who, away, critico);
 
             foreach (var estado in vidasAntes.Values)
             {
                 if (estado.Fighter.CurrentHP != estado.Vida)
                     await RefrescarLaVidaAsync(stream, fight, estado.Fighter, caster);
+            }
+        }
+
+        /// <summary>
+        /// The damage lines Ascendia added to the spell being cast (<see cref="FightInstance.Strikes"/>), on somebody a line
+        /// of its own has just hit. Each falls once on each target of the cast, whatever hits him again meanwhile.
+        /// </summary>
+        /// <param name="line">The spell's line that hit him: the added ones reach and fall off as it does.</param>
+        private static async Task StrikesAsync(NetworkStream stream, FightInstance fight, Fighter caster, int spell,
+                                               Managers.SpellEffect line, Fighter target, int away, bool critical)
+        {
+            if (fight.Strikes is not { } strikes || strikes.Caster != caster.Id || strikes.Spell != spell
+                || !Managers.EffectEngine.GrowsWithTheCaster(line.EffectId) || !target.IsAlive || !strikes.Struck.Add(target.Id)) return;
+            foreach (var (added, drawn) in strikes.Lines)
+            {
+                if (!target.IsAlive) return;
+                // No bonus of the spell's own goes on it: its base is its die.
+                await UnGolpeAsync(stream, fight, caster, spell, Ascendia.SpellAscension.RowOf(added, line), added.Element, target,
+                                   drawn, away, critical, capturedSpellBonus: 0, addedLine: true);
             }
         }
 
@@ -11541,7 +11573,8 @@ namespace Jondo.Unity.Server.Handlers
                                                Fighter target, int sacadoDelDado, int lejosDelCentro,
                                                bool critical, int? capturedSpellBonus = null,
                                                bool fulmina = false, bool fromTurnTrigger = false,
-                                               string turnTrigger = null, bool ignoreReappliedShield = false)
+                                               string turnTrigger = null, bool ignoreReappliedShield = false,
+                                               bool addedLine = false)
         {
             Fighter selectedTarget = target;
             // A copy goes at the first point of damage and takes none; a poison, which arrives
@@ -11668,7 +11701,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // Ascendia's "+5% base damage", on the die like a better spell's: neither a fixed amount
             // nor a share of a life grows with it.
-            if (spell != 0 && !deSuVida)
+            if (spell != 0 && !deSuVida && !addedLine)
                 baseDamage = Ascendia.SpellAscension.Grown(baseDamage, caster.Enhancement(spell, Jondo.Unity.World.Fights.SpellAspect.BaseDamagePercent));
 
             // And whatever has been added to THAT spell by a buff: effect 293, "+#3 basic damage".

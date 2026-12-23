@@ -1674,6 +1674,17 @@ namespace Jondo.Unity.World.Fights
         /// </remarks>
         public sealed record CastSnapshot(long Caster, int Spell, IReadOnlyDictionary<long, int> Cells);
 
+        /// <summary>
+        /// The damage lines Ascendia adds to the cast being resolved, each with its draw, and who has taken them already.
+        /// Null outside a cast that has any.
+        /// </summary>
+        public CastStrikes Strikes { get; set; }
+
+        public sealed record CastStrikes(long Caster, int Spell, IReadOnlyList<(AddedDamageLine Line, int Drawn)> Lines)
+        {
+            public HashSet<long> Struck { get; } = new HashSet<long>();
+        }
+
         /// <summary>The cells of the cast <paramref name="caster"/> is resolving of <paramref name="spell"/>, or null.</summary>
         public IReadOnlyDictionary<long, int> CellsAtCast(long caster, int spell)
             => CastLanded is { } landed && landed.Caster == caster && landed.Spell == spell ? landed.Cells : null;

@@ -63,6 +63,11 @@
       { "id": "casts",       "name": "+1 cast per target",    "rarity": "rare",      "family": "castsPerTarget", "effect": "castsPerTarget", "value": 1 },
       { "id": "area",        "name": "+1 area",               "rarity": "epic",      "family": "area",           "effect": "area",           "value": 1 },
       { "id": "cooldown",    "name": "-1 turn of cooldown",   "rarity": "epic",      "family": "cooldown",       "effect": "cooldown",       "value": 1 },
+      { "id": "earthen",     "name": "Earthen Strike",        "rarity": "epic",      "family": "earthenStrike",  "effect": "strike",         "value": 5, "most": 8, "element": "earth" },
+      { "id": "flame",       "name": "Flame Strike",          "rarity": "epic",      "family": "flameStrike",    "effect": "strike",         "value": 5, "most": 8, "element": "fire" },
+      { "id": "tidal",       "name": "Tidal Strike",          "rarity": "epic",      "family": "tidalStrike",    "effect": "strike",         "value": 5, "most": 8, "element": "water" },
+      { "id": "wind",        "name": "Wind Strike",           "rarity": "epic",      "family": "windStrike",     "effect": "strike",         "value": 5, "most": 8, "element": "air" },
+      { "id": "neutral",     "name": "Neutral Strike",        "rarity": "epic",      "family": "neutralStrike",  "effect": "strike",         "value": 5, "most": 8, "element": "neutral" },
       { "id": "ap",          "name": "-1 AP",                 "rarity": "legendary", "family": "actionPoints",   "effect": "actionPoints",   "value": 1 },
       { "id": "sight",       "name": "No line of sight",      "rarity": "legendary", "family": "lineOfSight",    "effect": "lineOfSight",    "value": 1 },
       { "id": "linear",      "name": "No linear restriction", "rarity": "legendary", "family": "linear",         "effect": "linear",         "value": 1 }

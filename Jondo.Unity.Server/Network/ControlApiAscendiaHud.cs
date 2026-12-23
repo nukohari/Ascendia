@@ -39,6 +39,35 @@ namespace Jondo.Unity.Server.Network
             finally { me.UnoCadaVez.Release(); }
         }
 
+        /// <summary>
+        /// { spell, do, enhancement, slot }: a spell's slots and enhancements, after doing what is asked: "slot" opens the
+        /// next one, "unlock" and "equip" an enhancement, "remove" what a slot holds. Without "do" it only tells.
+        /// </summary>
+        private static Respuesta AscendSpells(string cuerpo, long account)
+        {
+            if (InTheWorld(account) is not { } me) return Mal(409, "world");
+            if (!SpellAscension.Enabled) return Mal(404, "spells");
+            int spell = (int)Math.Clamp(Numero(cuerpo, "spell"), 0, int.MaxValue), slot = (int)Math.Clamp(Numero(cuerpo, "slot"), 0, SpellAscensionFigures.MostSlots);
+            string what = Texto(cuerpo, "do") ?? "";
+            var enhancement = AscendiaBalance.Current.SpellAscension.Enhancement(Texto(cuerpo, "enhancement"));
+            if (what is "unlock" or "equip" && enhancement == null) return Mal(400, "enhancement");
+            if (what is not ("" or "slot" or "unlock" or "equip" or "remove")) return Mal(400, "do");
+            if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
+            try
+            {
+                using (SessionContext.Push(me))
+                    return Bien(SpellAscensionWindow.Of(me, spell, what switch
+                    {
+                        "slot" => SpellAscension.OpenSlotAsync(me, spell).GetAwaiter().GetResult(),
+                        "unlock" => SpellAscension.UnlockAsync(me, spell, enhancement!).GetAwaiter().GetResult(),
+                        "equip" => SpellAscension.Equip(me, spell, enhancement!, slot),
+                        "remove" => SpellAscension.Remove(me, spell, slot),
+                        _ => "",
+                    }));
+            }
+            finally { me.UnoCadaVez.Release(); }
+        }
+
         private static object ShardsOf(GameSession me)
         {
             var figures = AscendiaBalance.Current.AscendedMonsters;
@@ -71,6 +100,7 @@ namespace Jondo.Unity.Server.Network
                 leaders = counts == chosen ? "" : counts.Name,
                 difficulties = AscendiaBalance.Current.Difficulties.Select(d => new { id = d.Id, name = d.Name, life = d.Life, damage = d.Damage, experience = d.Experience }),
                 shards = ShardsOf(me),
+                spells = SpellAscension.Enabled,
                 ascension = new
                 {
                     on,

@@ -8,13 +8,19 @@ namespace Jondo.Unity.Server.Ascendia
     /// <param name="Rarity">The rarity it is, and whose cost unlocks it.</param>
     /// <param name="Family">A spell carries one of a family at a time: the ranks of one bonus share it.</param>
     /// <param name="Effect">What it does, one of <see cref="Known"/>. Which spells can take it follows from this.</param>
-    /// <param name="Value">How much of it; 1 for what is only switched on.</param>
-    public sealed record SpellEnhancement(string Id, string Name, string Rarity, string Family, string Effect, int Value)
+    /// <param name="Value">How much of it; 1 for what is only switched on; the least a damage line deals.</param>
+    /// <param name="Most">The most a damage line deals.</param>
+    /// <param name="Element">A damage line's element, one of <see cref="Elements"/>.</param>
+    public sealed record SpellEnhancement(string Id, string Name, string Rarity, string Family, string Effect, int Value, int Most = 0, string Element = "")
     {
         public const string Damage = "damage", Healing = "healing", Range = "range", CastsPerTarget = "castsPerTarget", Area = "area",
-                            Cooldown = "cooldown", ActionPoints = "actionPoints", LineOfSight = "lineOfSight", Linear = "linear";
+                            Cooldown = "cooldown", ActionPoints = "actionPoints", LineOfSight = "lineOfSight", Linear = "linear",
+                            Strike = "strike";
 
-        internal static readonly string[] Known = [Damage, Healing, Range, CastsPerTarget, Area, Cooldown, ActionPoints, LineOfSight, Linear];
+        internal static readonly string[] Known = [Damage, Healing, Range, CastsPerTarget, Area, Cooldown, ActionPoints, LineOfSight, Linear, Strike];
+
+        /// <summary>The elements as the catalogue numbers them.</summary>
+        internal static readonly string[] Elements = ["neutral", "earth", "fire", "water", "air"];
     }
 
     /// <summary>Spell Ascension's part of content/ascendia/balance.json. Every cost is so many shards of each rarity.</summary>
@@ -47,6 +53,8 @@ namespace Jondo.Unity.Server.Ascendia
                 require(SpellEnhancement.Known.Contains(e.Effect), $"enhancement \"{e.Id}\" does something the server does not know: \"{e.Effect}\"");
                 require(e.Value is > 0 and <= 1000, $"enhancement \"{e.Id}\" has a value out of range");
                 require(Unlocks.ContainsKey(e.Rarity), $"enhancement \"{e.Id}\" is of a rarity without an unlocking cost");
+                require(e.Effect != SpellEnhancement.Strike || SpellEnhancement.Elements.Contains(e.Element) && e.Most >= e.Value && e.Most <= 1000,
+                    $"enhancement \"{e.Id}\" is a damage line, and needs an element ({string.Join(", ", SpellEnhancement.Elements)}) and a most that is not under its value");
             }
         }
     }

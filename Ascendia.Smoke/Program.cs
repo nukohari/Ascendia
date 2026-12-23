@@ -349,6 +349,41 @@ await Step("spells: a slot and -1 AP are bought for one spell, worn, and paid by
     Failure.Unless(paid.Count > 0 && paid.All(p => p == cost - 1), $"casts of a {cost} AP spell cost {string.Join(", ", paid)}");
     return $"1000 Uncommon, 500 Common and 30 Legendary taken; {paid.Count} cast(s) cost {cost - 1} AP instead of {cost}; no change in a fight";
 });
+await Step("spells: the window shows the slot and the figures, and does what the command does", async () =>
+{
+    var (_, seen) = await WindowAsync();
+    var spell = seen.GetProperty("spell");
+    var ap = spell.GetProperty("figures").EnumerateArray().Single(f => f.GetProperty("name").GetString() == "AP cost");
+    int plain = int.Parse(ap.GetProperty("plain").GetString()!), now = int.Parse(ap.GetProperty("now").GetString()!);
+    Failure.Unless(spell.GetProperty("slots")[0].GetProperty("worn").GetProperty("id").GetString() == "ap" && now == plain - 1, $"it shows {spell}");
+    int count = seen.GetProperty("spells").GetArrayLength();
+
+    Failure.Unless(Said(await WindowAsync("remove", slot: 1)).Contains("is empty") && Said(await WindowAsync("equip", "ap", 1)).Contains("in slot 1"), "the enhancement did not come out and go back in");
+    Failure.Unless(Said(await WindowAsync("unlock", "flame")).Contains("You have"), "an enhancement was given without the shards");
+    var epic = Shards(21832);
+    await ana.SayAsync(".item 21832 100");
+    await Player.UntilAsync(() => Shards(21832) == epic + 100, "the shards of the test");
+    Failure.Unless(Said(await WindowAsync("unlock", "flame")).Contains("is unlocked") && Shards(21832) == epic, "Flame Strike was not sold for 100 Epic");
+    Failure.Unless((await WindowAsync("unlock", "gold")).Code == HttpStatusCode.BadRequest && (await WindowAsync("burn")).Code == HttpStatusCode.BadRequest
+        && (await Host.PostAsync("ascendia/spells", new { token = "not-a-token", spell = IopSpell })).Status == HttpStatusCode.Unauthorized, "a request that makes no sense was taken");
+    return $"{count} spells; {plain} AP and {now} with -1 AP; Flame Strike sold for 100 Epic";
+
+    static string Said((HttpStatusCode Code, System.Text.Json.JsonElement Body) answer) => answer.Body.GetProperty("said").GetString()!;
+    Task<(HttpStatusCode Code, System.Text.Json.JsonElement Body)> WindowAsync(string what = "", string enhancement = "", int slot = 0)
+        => Host.PostAsync("ascendia/spells", new Dictionary<string, object> { ["token"] = anaToken, ["spell"] = IopSpell, ["do"] = what, ["enhancement"] = enhancement, ["slot"] = slot });
+});
+await Step("spells: Flame Strike hits no more than once with each cast", async () =>
+{
+    // Test setup: only the added line in the slot, so that every blow of fire is its own.
+    var (_, put) = await Host.PostAsync("ascendia/spells", new { token = anaToken, spell = IopSpell, @do = "equip", enhancement = "flame", slot = 1 });
+    Failure.Unless(put.GetProperty("spell").GetProperty("slots")[0].GetProperty("worn").GetProperty("id").GetString() == "flame", $"answered {put.GetProperty("said")}");
+    int mark = ana.Mark;
+    var tally = await FightUntilAsync(won: 1, monsterLevel: 20);
+    int fire = ana.Blows(mark, 99), casts = ana.Spent(mark).Count;
+    Failure.Unless(fire > 0 && fire <= casts, $"{casts} cast(s) dealt {fire} blow(s) of fire");
+    await SpellAsync("equip ap 1", "in slot 1");
+    return $"{casts} cast(s), {fire} blow(s) of Fire";
+});
 await Step("persistence: both leave, note the state", async () =>
 {
     ana.Dispose();

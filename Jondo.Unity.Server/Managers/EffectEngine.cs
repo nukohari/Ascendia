@@ -2669,7 +2669,7 @@ namespace Jondo.Unity.Server.Managers
         private const int CuraDelMejorElemento = 3002;
 
         /// <summary>Is it one of the five fixed heals?</summary>
-        private static bool EsCuraFija(int efecto) => CurasFijas.Contains(efecto);
+        internal static bool EsCuraFija(int efecto) => CurasFijas.Contains(efecto);
 
         /// <summary>Whether an effect is one of the fixed heals, fire's (108) and its five siblings (2998 to 3002).</summary>
         internal static bool IsFixedHeal(int effect) => CurasFijas.Contains(effect);

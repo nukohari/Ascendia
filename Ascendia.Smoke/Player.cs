@@ -121,6 +121,10 @@ internal sealed class Player(IPAddress? from = null) : IDisposable
         => _seen.Skip(from).OfType<GameActionFightEvent>().Where(a => a.SourceId == Id && a.ActionType == 102)
             .Select(a => a.Payload).OfType<FightActionCasePointsVariation>().Where(v => v.Value.TargetId == Id).Select(v => -v.Value.Delta).ToList();
 
+    /// <summary>How many blows of one of the damage effects it has dealt since that mark.</summary>
+    public int Blows(int from, int effect)
+        => _seen.Skip(from).OfType<GameActionFightEvent>().Count(a => a.SourceId == Id && a.ActionType == effect && a.Payload is FightActionCaseLifePointsLost);
+
     public static async Task UntilAsync(Func<bool> done, string what, int seconds = 20)
     {
         for (var end = DateTime.UtcNow.AddSeconds(seconds); DateTime.UtcNow < end; await Task.Delay(50)) if (done()) return;

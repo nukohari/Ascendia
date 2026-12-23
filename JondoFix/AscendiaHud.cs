@@ -14,15 +14,15 @@ using UnityEngine.UIElements;
 namespace JondoFix
 {
     /// <summary>
-    /// Ascendia's two buttons, in a box attached to the game's menu bar: the world difficulty, chosen in the window it
-    /// opens, and the character's Ascension, in another.
+    /// Ascendia's buttons, in a box attached to the game's menu bar, each with its window: the world difficulty, the
+    /// character's Ascension and its spells' (AscendiaSpells.cs).
     /// </summary>
     /// <remarks>
     /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>, <c>ascendia/shards</c>); this asks as the
     /// session's own account, draws the answer and sends the choice. The box is one more piece of the client's own menu, in its colours and with tiles of its size: it goes where the player puts the
     /// menu, upright or lying, and is there while it is. The pictures are files that can be replaced: see AscendiaArt.
     /// </remarks>
-    internal static class AscendiaHud
+    internal static partial class AscendiaHud
     {
         /// <summary>How much larger than its grid of buttons the menu's own frame can be, with its handle.</summary>
         private const float FrameMargin = 60f;
@@ -30,12 +30,12 @@ namespace JondoFix
         private static readonly Color Frame = new Color(0.243f, 0.251f, 0.329f, 1f), Tile = new Color(0.302f, 0.314f, 0.463f, 1f), TileLit = new Color(0.40f, 0.42f, 0.60f, 1f);
         private static readonly Color Gold = new Color(0.94f, 0.72f, 0.24f), Sapphire = new Color(0.27f, 0.51f, 0.94f), Faint = new Color(0.78f, 0.79f, 0.88f);
         private const float Again = 2f, WhenOff = 60f;
-        private static readonly string[] Buttons = { "difficulty", "ascension" };
+        private static readonly string[] Buttons = { "difficulty", "ascension", "spells" };
 
         private sealed class State
         {
             public string Said = "", Difficulty = "", Leaders = "", Ascension = "";
-            public bool Fighting, AscensionOn;
+            public bool Fighting, AscensionOn, SpellsOn;
             public int Level = -1;
             public float Progress;
             public long Gained, Needed;
@@ -53,6 +53,7 @@ namespace JondoFix
         {
             ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 760f, 600f),
             ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 620f, 690f),
+            ["spells"] = new AscendiaWindow("JondoAscendiaSpells", "Spell Ascension", 1080f, 820f),
         };
         /// <summary>What each window shows, to draw it again only when that changes.</summary>
         private static readonly Dictionary<string, string> Drawn = new Dictionary<string, string>();
@@ -76,6 +77,7 @@ namespace JondoFix
                 foreach (var window in Windows.Values) if (window.IsOpen) window.Close();
                 return;
             }
+            TickSpells();
             if (!_asking && Time.realtimeSinceStartup - _askedAt >= (_off ? WhenOff : Again)) Ask("ascendia/hud");
             if (!shown)
             {
@@ -188,7 +190,7 @@ namespace JondoFix
             float between = 4f;
             if (slots.Count > 1) between = Mathf.Clamp(upright ? slots[1].yMin - slots[0].yMax : slots[1].xMin - slots[0].xMax, 2f, 12f);
 
-            var names = Buttons.Where(n => n != "ascension" || _state.AscensionOn || _state.Shards.Count > 0).ToList();
+            var names = Buttons.Where(n => n switch { "ascension" => _state.AscensionOn || _state.Shards.Count > 0, "spells" => _state.SpellsOn, _ => true }).ToList();
             float along = names.Count * size + (names.Count + 1) * between, across = upright ? frame.width : frame.height;
             // Across, where the menu has its own: so the tiles stay in line with its buttons.
             float inset = slots.Count == 0 ? (across - size) / 2f : upright ? slots[0].xMin - frame.xMin : slots[0].yMin - frame.yMin;
@@ -234,7 +236,7 @@ namespace JondoFix
         private static void Dress(string name)
         {
             if (Icons.TryGetValue(name, out var icon))
-                AscendiaArt.Back(icon, name, name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : new Color(0.16f, 0.36f, 0.80f));
+                AscendiaArt.Back(icon, name, name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : name == "spells" ? new Color(0.45f, 0.24f, 0.72f) : new Color(0.16f, 0.36f, 0.80f));
         }
 
         // ─── The windows ────────────────────────────────────────────────────────────────
@@ -245,6 +247,12 @@ namespace JondoFix
             if (window.IsOpen) window.Close();
             else if (_state != null && window.Open())
             {
+                if (which == "spells")
+                {
+                    OpenSpells();
+                    Place();
+                    return;
+                }
                 Drawn.Remove(which);
                 _state.Said = "";
                 Draw();
@@ -258,7 +266,7 @@ namespace JondoFix
         {
             foreach (var pair in Windows)
             {
-                if (!pair.Value.IsOpen) continue;
+                if (!pair.Value.IsOpen || pair.Key == "spells") continue;
                 string now = AscendiaArt.Version + "|" + (pair.Key == "difficulty"
                     ? string.Join("|", SaidIn("difficulty"), _state.Difficulty, _state.Leaders, _state.Fighting, string.Join(",", _state.Difficulties))
                     : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension, _state.Fighting, SaidIn("ascension"), string.Join(",", _state.Shards)));
@@ -401,7 +409,15 @@ namespace JondoFix
 
         private static VisualElement Combine(string rarity, string text, int times, bool can)
         {
-            can &= !_state.Fighting;
+            return Press(text, can && !_state.Fighting, () =>
+            {
+                // One press, one combination: the next waits for the server's answer.
+                if (!_choosing) Ask("ascendia/shards", "ascension", ("rarity", rarity), ("times", times));
+            });
+        }
+
+        private static VisualElement Press(string text, bool can, Action press)
+        {
             var button = new VisualElement();
             button.style.height = new StyleLength(34f);
             button.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
@@ -411,11 +427,7 @@ namespace JondoFix
             AscendiaArt.Back(button, can ? "button" : "button_off", can ? new Color(0.42f, 0.33f, 0.14f, 1f) : new Color(0.23f, 0.24f, 0.33f, 1f));
             Round(button, 4f);
             Write(button, text, 17f, can ? Color.white : new Color(0.5f, 0.51f, 0.6f)).pickingMode = PickingMode.Ignore;
-            if (can) button.AddManipulator(new Clickable(AdminItemsUi.Do(() =>
-            {
-                // One press, one combination: the next waits for the server's answer.
-                if (!_choosing) Ask("ascendia/shards", "ascension", ("rarity", rarity), ("times", times));
-            })).Cast<IManipulator>());
+            if (can) OnPress(button, press);
             return button;
         }
 
@@ -477,6 +489,7 @@ namespace JondoFix
                 Each = shards ? purse.GetProperty("each").GetInt32() : 0,
                 Shards = !shards ? new List<(string, string, string, int, string)>() : purse.GetProperty("list").EnumerateArray().Select(s => (s.GetProperty("id").GetString(),
                     s.GetProperty("name").GetString(), s.GetProperty("colour").GetString(), s.GetProperty("held").GetInt32(), s.GetProperty("next").GetString())).ToList(),
+                SpellsOn = root.TryGetProperty("spells", out var spells) && spells.GetBoolean(),
                 Said = root.GetProperty("said").GetString() ?? "",
                 Fighting = root.GetProperty("fighting").GetBoolean(),
                 Difficulty = root.GetProperty("difficulty").GetString() ?? "",

@@ -89,6 +89,8 @@ namespace Jondo.Unity.Server.Ascendia
                 SpellEnhancement.ActionPoints => spell.Cost > 1 ? null : "This spell already costs 1 AP or less.",
                 SpellEnhancement.LineOfSight => Has(SpellLevelFlags.CastTestLos) && spell.AlcanceMaximo > 1 ? null : "This spell needs no line of sight.",
                 SpellEnhancement.Linear => Has(SpellLevelFlags.CastInLine | SpellLevelFlags.CastInDiagonal) ? null : "This spell is not cast in a line.",
+                SpellEnhancement.Strike => rows.Any(r => !r.ForClientOnly && EffectEngine.GrowsWithTheCaster(r.EffectId) && r.RespondeA(EffectEngine.AlLanzar) && r.Delay == 0)
+                    ? null : "This spell deals no damage of its own when it is cast.",
                 _ => "The server does not know this enhancement.",
             };
         }
@@ -127,12 +129,35 @@ namespace Jondo.Unity.Server.Ascendia
         internal static void Enhance(Fighter fighter)
         {
             fighter.SpellEnhancements.Clear();
+            fighter.AddedDamageLines.Clear();
             if (!Enabled) return;
             foreach (var (spell, made) in Load(fighter.Id))
                 foreach (string id in made.Unlocked.Where(u => u.Value > 0 && u.Value <= made.Slots).Select(u => u.Key))
                     // One the figures no longer have, or that the spell's grade no longer takes, does nothing.
-                    if (Figures.Enhancement(id) is { } worn && Refusal(worn, spell, fighter.Level) == null)
-                        fighter.SpellEnhancements[(spell, AspectOf(worn))] = worn.Value;
+                    if (Figures.Enhancement(id) is { } worn && Refusal(worn, spell, fighter.Level) == null) Give(fighter, spell, worn);
+        }
+
+        internal static void Give(Fighter fighter, int spell, SpellEnhancement worn)
+        {
+            if (worn.Effect != SpellEnhancement.Strike) fighter.SpellEnhancements[(spell, AspectOf(worn))] = worn.Value;
+            else (fighter.AddedDamageLines.TryGetValue(spell, out var lines) ? lines : fighter.AddedDamageLines[spell] = [])
+                .Add(new(Array.IndexOf(SpellEnhancement.Elements, worn.Element), worn.Value, worn.Most));
+        }
+
+        /// <summary>The lines added to a spell, drawn for one cast of it: everybody it hits takes the same draw. Null without any.</summary>
+        internal static FightInstance.CastStrikes? StrikesOf(Fighter caster, int spell)
+            => caster.AddedDamageLines.TryGetValue(spell, out var lines)
+                ? new(caster.Id, spell, lines.Select(l => (l, Random.Shared.Next(l.Min, l.Max + 1))).ToList()) : null;
+
+        /// <summary>The effects that are plain damage of an element, by the element's number.</summary>
+        private static readonly int[] PlainDamage = [100, 97, 99, 96, 98];
+
+        /// <summary>An added line as a row of the spell, with the zone of the row it follows.</summary>
+        internal static SpellEffect RowOf(AddedDamageLine line, SpellEffect follows)
+        {
+            var row = follows.ComoEfecto(PlainDamage[line.Element], line.Min, line.Max, 0);
+            row.Element = line.Element;
+            return row;
         }
 
         /// <summary>A figure with so many percent more, rounded up, so that it is one more at least.</summary>

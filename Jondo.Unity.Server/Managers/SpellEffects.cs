@@ -93,7 +93,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public int Delay { get; set; }
 
-        public int Element { get; init; }
+        public int Element { get; internal set; }
 
         /// <summary>Whether it can be dispelled. It goes to the client minus one, which is how it was measured.</summary>
         public int Dispellable { get; init; }

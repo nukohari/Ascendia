@@ -216,6 +216,9 @@ public sealed class SpellAscensionTests : IDisposable
         Assert.NotNull(Why("linear", plain with { Flags = 0 }, blow));
         Assert.Null(Why("linear", plain with { Flags = SpellLevelFlags.CastInDiagonal }, blow));
 
+        Assert.Null(Why("flame", plain, blow));
+        foreach (var row in new SpellEffect[] { new() { EffectId = 97, Triggers = "TB" }, new() { EffectId = 97, Triggers = "I", Delay = 1 }, new() { EffectId = 1064, Triggers = "I" }, new() { EffectId = 108, Triggers = "I" } })
+            Assert.NotNull(Why("flame", plain, [row]));    // a poison, a blow that waits, a fixed amount, a heal
         Assert.NotNull(Why("damage5", plain, [new() { EffectId = 1064, Triggers = "I" }]));    // a fixed amount
         Assert.NotNull(Why("damage5", plain, [new() { EffectId = 950, Triggers = "I" }]));
         Assert.Null(Why("healing5", plain, [new() { EffectId = 108, Triggers = "I" }]));
@@ -365,6 +368,55 @@ public sealed class SpellAscensionTests : IDisposable
         static string Say(string text) => AscendiaCommands.Spell(new ModCommandRequest(Me, Me, 0, text, "en"));
     }
 
+    // ─── The window ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task The_window_shows_every_spell_its_slots_and_both_figures()
+    {
+        var me = Playing(Me);
+        int spell = Taking("ap", also: ["damage10", "flame", "sight"]);
+        await Prepare(me, spell, 2, "ap", "flame", "damage10");
+        Equip(me, spell, "flame", 1);
+
+        var seen = System.Text.Json.JsonSerializer.SerializeToElement(SpellAscensionWindow.Of(me, spell, "hello"));
+        Assert.Equal("hello", seen.GetProperty("said").GetString());
+        Assert.Equal(SpellAscension.SpellsOf(me).Count, seen.GetProperty("spells").GetArrayLength());
+        Assert.All(seen.GetProperty("spells").EnumerateArray(), s => Assert.True(s.GetProperty("icon").GetInt32() > 0));
+        var row = seen.GetProperty("spells").EnumerateArray().Single(s => s.GetProperty("id").GetInt32() == spell);
+        Assert.Equal([AscendiaBalance.Current.AscendedMonsters.Rarity("epic")!.Colour, "-", ""], row.GetProperty("slots").EnumerateArray().Select(x => x.GetString()));
+
+        var one = seen.GetProperty("spell");
+        var slots = one.GetProperty("slots").EnumerateArray().ToList();
+        Assert.Equal("flame", slots[0].GetProperty("worn").GetProperty("id").GetString());
+        Assert.Equal((true, false, true), (slots[1].GetProperty("open").GetBoolean(), slots[1].GetProperty("next").GetBoolean(), slots[2].GetProperty("next").GetBoolean()));
+        var kinds = one.GetProperty("enhancements").EnumerateArray().ToDictionary(e => e.GetProperty("id").GetString()!);
+        Assert.Equal(Figures.Enhancements.Count, kinds.Count);
+        Assert.Equal((true, 1), (kinds["flame"].GetProperty("unlocked").GetBoolean(), kinds["flame"].GetProperty("slot").GetInt32()));
+        Assert.Equal((true, 0), (kinds["ap"].GetProperty("unlocked").GetBoolean(), kinds["ap"].GetProperty("slot").GetInt32()));
+        Assert.False(kinds["sight"].GetProperty("unlocked").GetBoolean());
+        Assert.NotEqual("", kinds["healing5"].GetProperty("refusal").GetString());
+
+        Equip(me, spell, "ap", 2);
+        var figures = SpellAscensionWindow.FiguresOf(Me, spell, Level).ToDictionary(f => f.Name);
+        Assert.Equal(int.Parse(figures["AP cost"].Plain) - 1, int.Parse(figures["AP cost"].Now));
+        Assert.Equal(figures["Base damage"].Plain + ", 5 to 8 Fire", figures["Base damage"].Now);
+        Assert.Equal(figures["Range"].Plain, figures["Range"].Now);
+    }
+
+    [Fact]
+    public void Every_class_spell_can_be_shown()
+    {
+        foreach (int breed in SpellTable.ClassBreeds)
+            foreach (int spell in SpellTable.PairsOf(breed).SelectMany(p => new[] { p.Base, p.Variant }).Where(s => SpellTable.GradeFor(s, Level) > 0))
+            {
+                var figures = SpellAscensionWindow.FiguresOf(Me, spell, Level);
+                Assert.Contains(figures, f => f.Name == "AP cost");
+                Assert.All(figures, f => Assert.Equal(f.Plain, f.Now));
+                _output.WriteLine($"{spell} {SpellAscension.NameOf(spell)}: " + string.Join("; ", figures.Select(f => $"{f.Name} {f.Now}")));
+            }
+        Assert.All(Figures.Enhancements, e => Assert.NotEqual("", SpellAscensionWindow.Explain(e)));
+    }
+
     // ─── The figures ────────────────────────────────────────────────────────────
 
     [Theory]
@@ -374,6 +426,8 @@ public sealed class SpellAscensionTests : IDisposable
     [InlineData("""{ "enhancements": [ { "id": "x", "name": "X", "rarity": "common", "family": "x", "effect": "flying", "value": 1 } ] }""")]
     [InlineData("""{ "enhancements": [ { "id": "x", "name": "X", "rarity": "golden", "family": "x", "effect": "area", "value": 1 } ] }""")]
     [InlineData("""{ "enhancements": [ { "id": "x", "name": "X", "rarity": "common", "family": "x", "effect": "area", "value": 0 } ] }""")]
+    [InlineData("""{ "enhancements": [ { "id": "x", "name": "X", "rarity": "epic", "family": "x", "effect": "strike", "value": 5, "most": 8, "element": "gold" } ] }""")]
+    [InlineData("""{ "enhancements": [ { "id": "x", "name": "X", "rarity": "epic", "family": "x", "effect": "strike", "value": 5, "most": 4, "element": "fire" } ] }""")]
     public void A_mistake_in_them_stops_the_server(string changes)
     {
         string shipped = System.IO.File.ReadAllText(Paths.ContentFile(AscendiaBalance.File));
