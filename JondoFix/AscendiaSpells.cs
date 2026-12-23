@@ -20,7 +20,11 @@ namespace JondoFix
     internal static partial class AscendiaHud
     {
         private const float SpellsAgain = 4f, ConfirmFor = 5f;
-        private static readonly Color Dark = new Color(0.08f, 0.09f, 0.14f, 1f), Good = new Color(0.6f, 0.95f, 0.6f), Off = new Color(0.55f, 0.56f, 0.65f);
+        private static readonly Color Dark = new Color(0.08f, 0.09f, 0.14f, 1f), Good = new Color(0.6f, 0.95f, 0.6f), Off = new Color(0.55f, 0.56f, 0.65f),
+                                      Chosen = new Color(0.42f, 0.33f, 0.14f, 1f);
+
+        /// <summary>How wide the right half is, beside its scroll bar.</summary>
+        private const float AboutWidth = 650f;
 
         /// <summary>A line of the list: its background and its three marks.</summary>
         private sealed class SpellRow
@@ -107,7 +111,7 @@ namespace JondoFix
         {
             var window = Windows["spells"];
             if (!window.IsOpen) return;
-            AscendiaArt.Back(window.Body, "window_spells", Color.clear);
+            Ground(window.Body, "spells");
             if (_spells == null)
             {
                 if (window.Body.childCount == 0 || _spellsSaid.Length > 0)
@@ -143,11 +147,18 @@ namespace JondoFix
             // Without it the lists would push the window's bottom down instead of scrolling.
             halves.style.minHeight = new StyleLength(0f);
             into.Add(halves);
+            var well = new VisualElement();
+            well.style.width = new StyleLength(338f);
+            well.style.flexShrink = new StyleFloat(0f);
+            well.style.marginRight = new StyleLength(16f);
+            well.style.paddingLeft = well.style.paddingTop = well.style.paddingBottom = new StyleLength(9f);
+            well.style.paddingRight = new StyleLength(5f);
+            AscendiaArt.Back(well, "panel", Dark);
+            halves.Add(well);
             _spellList = new ScrollView(ScrollViewMode.Vertical);
-            _spellList.style.width = new StyleLength(330f);
-            _spellList.style.flexShrink = new StyleFloat(0f);
-            _spellList.style.marginRight = new StyleLength(18f);
-            halves.Add(_spellList);
+            _spellList.style.flexGrow = new StyleFloat(1f);
+            _spellList.style.flexBasis = new StyleLength(0f);
+            well.Add(_spellList);
             _spellAbout = new ScrollView(ScrollViewMode.Vertical);
             _spellAbout.style.flexGrow = new StyleFloat(1f);
             _spellAbout.style.flexBasis = new StyleLength(0f);
@@ -166,7 +177,8 @@ namespace JondoFix
                     int id = spell.GetProperty("id").GetInt32();
                     var line = Box(_spellList, 46f);
                     line.style.marginBottom = new StyleLength(4f);
-                    line.Add(MonsterGroupTooltip.SpellIcon(spell.GetProperty("icon").GetInt32(), 38f));
+                    line.style.marginRight = new StyleLength(4f);
+                    line.Add(Framed(spell.GetProperty("icon").GetInt32(), 38f));
                     var name = Write(line, spell.GetProperty("name").GetString(), 17f, Color.white);
                     name.style.flexGrow = name.style.flexShrink = new StyleFloat(1f);
                     name.style.flexBasis = new StyleLength(0f);
@@ -177,10 +189,9 @@ namespace JondoFix
                     {
                         var mark = new VisualElement();
                         mark.pickingMode = PickingMode.Ignore;
-                        mark.style.width = mark.style.height = new StyleLength(14f);
-                        mark.style.marginRight = new StyleLength(5f);
+                        mark.style.width = mark.style.height = new StyleLength(22f);
+                        mark.style.marginRight = new StyleLength(2f);
                         mark.style.flexShrink = new StyleFloat(0f);
-                        Round(mark, 3f);
                         line.Add(mark);
                         marks.Add(mark);
                     }
@@ -199,129 +210,256 @@ namespace JondoFix
             foreach (var spell in spells)
             {
                 int id = spell.GetProperty("id").GetInt32();
-                AscendiaArt.Back(SpellRows[id].Line, id == _spell ? "row_current" : "row", id == _spell ? new Color(0.42f, 0.33f, 0.14f, 1f) : Tile);
+                if (id == _spell) Light(SpellRows[id].Line, "row_current", Chosen, "row_current", Chosen);
+                else Light(SpellRows[id].Line, "row", Tile, "row_hover", TileLit);
                 int i = 0;
-                foreach (var slot in spell.GetProperty("slots").EnumerateArray())
-                {
-                    string holds = slot.GetString();
-                    // Closed: a dark square. Open and empty: an outline. Taken: the colour of what is in it.
-                    var mark = SpellRows[id].Marks[i++];
-                    mark.style.backgroundColor = new StyleColor(holds.Length > 1 ? Parsed(holds) : Dark);
-                    Outline(mark, 2f, holds.Length > 0 ? Color.white : Dark);
-                }
+                foreach (var slot in spell.GetProperty("slots").EnumerateArray()) Socket(SpellRows[id].Marks[i++], slot.GetString());
             }
+        }
+
+        /// <summary>A slot as a gem: a lock for a closed one, a plus for an empty one, or what is in it by its rarity.</summary>
+        private static void Socket(VisualElement mark, string holds)
+            => AscendiaArt.Back(mark, holds.Length == 0 ? "socket_closed" : holds == "-" ? "socket_open" : "socket_" + holds, holds.Length == 0 ? Dark : holds == "-" ? TileLit : Gold);
+
+        private static VisualElement Socket(VisualElement into, string holds, float size)
+        {
+            var mark = Picture(into, size);
+            Socket(mark, holds);
+            return mark;
+        }
+
+        private static VisualElement Picture(VisualElement into, float size)
+        {
+            var picture = new VisualElement();
+            picture.pickingMode = PickingMode.Ignore;
+            picture.style.width = picture.style.height = new StyleLength(size);
+            picture.style.flexShrink = new StyleFloat(0f);
+            into.Add(picture);
+            return picture;
+        }
+
+        /// <summary>A spell's picture in its gold frame.</summary>
+        private static VisualElement Framed(int icon, float size)
+        {
+            var place = new VisualElement();
+            place.pickingMode = PickingMode.Ignore;
+            place.style.width = place.style.height = new StyleLength(size);
+            place.style.flexShrink = new StyleFloat(0f);
+            var spell = MonsterGroupTooltip.SpellIcon(icon, size * 0.84f);
+            spell.style.position = new StyleEnum<Position>(Position.Absolute);
+            spell.style.left = spell.style.top = new StyleLength(size * 0.08f);
+            place.Add(spell);
+            var frame = Picture(place, size);
+            frame.style.position = new StyleEnum<Position>(Position.Absolute);
+            frame.style.left = frame.style.top = new StyleLength(0f);
+            AscendiaArt.Back(frame, "frame", Color.clear);
+            return place;
+        }
+
+        /// <summary>
+        /// A text of as many lines as it needs in a width. The client measures a text that wraps as one line, and what comes
+        /// after was drawn over the second: so its height is worked out here, with letters taken a little wider than they are.
+        /// </summary>
+        private static VisualElement Words(VisualElement into, string text, float size, Color colour, float width, bool bold = false)
+        {
+            var label = Write(into, text, size, colour, bold);
+            label.pickingMode = PickingMode.Ignore;
+            label.style.width = new StyleLength(width);
+            label.style.height = new StyleLength(Lines(text, size, width, bold) * LineOf(size));
+            return label;
+        }
+
+        private static float LineOf(float size) => Mathf.Ceil(size * 1.32f);
+
+        private static int Lines(string text, float size, float width, bool bold)
+        {
+            float letter = size * (bold ? 0.62f : 0.57f), at = 0f;
+            int lines = 1;
+            foreach (string word in text.Split(' '))
+            {
+                float length = word.Length * letter;
+                if (at > 0f && at + letter + length > width)
+                {
+                    lines++;
+                    at = length;
+                }
+                else at += (at > 0f ? letter : 0f) + length;
+            }
+            return lines;
+        }
+
+        /// <summary>A cost: each shard's picture and how many, in the rarity's colour, or all grey when there are too few.</summary>
+        private static void Price(VisualElement into, JsonElement price, JsonElement shards, bool can)
+        {
+            foreach (var part in price.EnumerateArray())
+            {
+                string id = part.GetProperty("id").GetString();
+                var picture = Picture(into, 24f);
+                picture.style.marginRight = new StyleLength(4f);
+                AscendiaArt.Back(picture, "shard_" + id, Color.clear);
+                string colour = shards.EnumerateArray().First(s => s.GetProperty("id").GetString() == id).GetProperty("colour").GetString();
+                var count = Write(into, Number(part.GetProperty("count").GetInt32()), 15f, can ? Parsed(colour) : Off, true);
+                count.pickingMode = PickingMode.Ignore;
+                count.style.marginRight = new StyleLength(10f);
+            }
+        }
+
+        private static string Number(int count) => count.ToString("N0", System.Globalization.CultureInfo.InvariantCulture);
+
+        private static void Divider(VisualElement into)
+        {
+            var line = new VisualElement();
+            line.style.height = new StyleLength(12f);
+            line.style.flexShrink = new StyleFloat(0f);
+            line.style.marginTop = line.style.marginBottom = new StyleLength(8f);
+            AscendiaArt.Back(line, "divider", Color.clear);
+            into.Add(line);
+        }
+
+        /// <summary>A sunken panel.</summary>
+        private static VisualElement Well(VisualElement into)
+        {
+            var well = new VisualElement();
+            well.style.flexShrink = new StyleFloat(0f);
+            well.style.marginTop = new StyleLength(8f);
+            well.style.paddingLeft = well.style.paddingRight = well.style.paddingTop = well.style.paddingBottom = new StyleLength(8f);
+            AscendiaArt.Back(well, "panel", Dark);
+            into.Add(well);
+            return well;
         }
 
         private static void DrawSpell(VisualElement into, JsonElement all, JsonElement spell)
         {
             bool fighting = all.GetProperty("fighting").GetBoolean();
+            var shards = all.GetProperty("shards");
             var head = AdminItemsUi.Row();
             head.style.alignItems = new StyleEnum<Align>(Align.Center);
             head.style.flexShrink = new StyleFloat(0f);
+            head.style.height = new StyleLength(76f);
             into.Add(head);
-            head.Add(MonsterGroupTooltip.SpellIcon(spell.GetProperty("icon").GetInt32(), 56f));
-            Write(head, spell.GetProperty("name").GetString(), 26f, Color.white, true).style.marginLeft = new StyleLength(12f);
-
+            head.Add(Framed(spell.GetProperty("icon").GetInt32(), 64f));
+            var title = new VisualElement();
+            title.style.marginLeft = new StyleLength(14f);
+            head.Add(title);
+            Words(title, spell.GetProperty("name").GetString(), 26f, Color.white, AboutWidth - 80f, true);
             string note = fighting ? "Nothing can be changed during a fight." : _spellsSaid;
-            var told = Write(into, note.Length > 0 ? note : "Open a slot, unlock an enhancement and put it in. What you unlock stays yours.", 17f, fighting ? Gold : note.Length > 0 ? Good : Faint);
-            told.style.marginTop = told.style.marginBottom = new StyleLength(8f);
+            Words(title, note.Length > 0 ? note : "What you unlock stays yours.", 15f, fighting ? Gold : note.Length > 0 ? Good : Faint, AboutWidth - 80f);
+            Divider(into);
 
             // ─── The slots ───
             var slots = AdminItemsUi.Row();
             slots.style.alignItems = new StyleEnum<Align>(Align.Stretch);
             slots.style.flexShrink = new StyleFloat(0f);
             into.Add(slots);
-            int nth = 0;
+            int count = spell.GetProperty("slots").GetArrayLength(), nth = 0;
+            float cardWidth = (AboutWidth - 8f * (count - 1)) / count, inside = cardWidth - 24f;
             foreach (var slot in spell.GetProperty("slots").EnumerateArray())
             {
                 int number = ++nth;
-                bool open = slot.GetProperty("open").GetBoolean();
+                bool open = slot.GetProperty("open").GetBoolean(), chosen = open && _slot == number, can = slot.GetProperty("can").GetBoolean();
                 var worn = slot.GetProperty("worn");
-                var box = new VisualElement();
-                box.style.flexGrow = new StyleFloat(1f);
-                box.style.flexBasis = new StyleLength(0f);
-                box.style.minHeight = new StyleLength(112f);
-                box.style.marginRight = new StyleLength(nth < 3 ? 8f : 0f);
-                box.style.paddingLeft = box.style.paddingRight = box.style.paddingTop = box.style.paddingBottom = new StyleLength(8f);
-                box.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween);
-                AscendiaArt.Back(box, open ? "slot" : "slot_closed", open ? Tile : Dark);
-                Round(box, 4f);
-                Outline(box, 2f, open && _slot == number ? Gold : worn.ValueKind == JsonValueKind.Object ? Parsed(worn.GetProperty("colour").GetString()) : Color.clear);
-                slots.Add(box);
-                Write(box, $"Slot {number}", 15f, Faint).pickingMode = PickingMode.Ignore;
-                if (worn.ValueKind == JsonValueKind.Object)
+                bool taken = worn.ValueKind == JsonValueKind.Object;
+                var card = new VisualElement();
+                card.style.width = new StyleLength(cardWidth);
+                card.style.height = new StyleLength(150f);
+                card.style.flexShrink = new StyleFloat(0f);
+                card.style.marginRight = new StyleLength(nth < count ? 8f : 0f);
+                card.style.paddingLeft = card.style.paddingRight = new StyleLength(12f);
+                card.style.paddingTop = card.style.paddingBottom = new StyleLength(9f);
+                Round(card, 6f);
+                if (!open) AscendiaArt.Back(card, "slot_closed", Dark);
+                else Light(card, chosen ? "slot_chosen" : "slot", chosen ? Chosen : Tile, "slot_chosen", TileLit);
+                slots.Add(card);
+
+                var top = AdminItemsUi.Row();
+                top.style.height = new StyleLength(66f);
+                top.style.alignItems = new StyleEnum<Align>(Align.Center);
+                top.pickingMode = PickingMode.Ignore;
+                card.Add(top);
+                Socket(top, !open ? "" : taken ? worn.GetProperty("rarity").GetString() : "-", 56f);
+                var said = new VisualElement();
+                said.pickingMode = PickingMode.Ignore;
+                said.style.marginLeft = new StyleLength(10f);
+                top.Add(said);
+                Words(said, $"Slot {number}", 14f, Faint, inside - 66f);
+                Words(said, taken ? worn.GetProperty("name").GetString() : open ? "Empty" : "Closed", 16f,
+                    taken ? Parsed(worn.GetProperty("colour").GetString()) : open ? Color.white : Faint, inside - 66f, true);
+
+                var middle = AdminItemsUi.Row();
+                middle.style.height = new StyleLength(28f);
+                middle.style.alignItems = new StyleEnum<Align>(Align.Center);
+                middle.pickingMode = PickingMode.Ignore;
+                card.Add(middle);
+                if (chosen) Write(middle, "The next one goes here", 14f, Gold).pickingMode = PickingMode.Ignore;
+                else if (!open) Price(middle, slot.GetProperty("price"), shards, can || !slot.GetProperty("next").GetBoolean());
+
+                VisualElement button = null;
+                if (taken) button = Press("Take out", !fighting, () => AskSpells("remove", slot: number));
+                else if (slot.GetProperty("next").GetBoolean()) button = Spend("slot", "Open", !fighting && can, () => AskSpells("slot"));
+                if (button != null)
                 {
-                    Write(box, worn.GetProperty("name").GetString(), 18f, Parsed(worn.GetProperty("colour").GetString()), true).pickingMode = PickingMode.Ignore;
-                    box.Add(Press("Take out", !fighting, () => AskSpells("remove", slot: number)));
+                    button.style.marginRight = new StyleLength(0f);
+                    button.style.marginTop = new StyleLength(4f);
+                    card.Add(button);
                 }
-                else if (open) Write(box, "Empty", 18f, Color.white).pickingMode = PickingMode.Ignore;
-                else if (slot.GetProperty("next").GetBoolean())
-                {
-                    string cost = slot.GetProperty("cost").GetString();
-                    Write(box, cost, 15f, slot.GetProperty("can").GetBoolean() ? Color.white : Off).pickingMode = PickingMode.Ignore;
-                    box.Add(Spend("slot", "Open", !fighting && slot.GetProperty("can").GetBoolean(), () => AskSpells("slot")));
-                }
-                else Write(box, "Closed", 18f, Off).pickingMode = PickingMode.Ignore;
-                if (open) OnPress(box, () =>
+                if (open) OnPress(card, () =>
                 {
                     _slot = _slot == number ? 0 : number;
                     DrawSpells();
                 });
             }
 
-            var held = AdminItemsUi.Row();
+            var held = Well(into);
+            held.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             held.style.alignItems = new StyleEnum<Align>(Align.Center);
-            held.style.flexShrink = new StyleFloat(0f);
-            held.style.marginTop = new StyleLength(10f);
-            into.Add(held);
-            Write(held, "Your shards", 16f, Faint).style.marginRight = new StyleLength(6f);
-            foreach (var shard in all.GetProperty("shards").EnumerateArray())
+            held.style.height = new StyleLength(42f);
+            held.style.paddingLeft = new StyleLength(14f);
+            Write(held, "Your shards", 15f, Faint).style.marginRight = new StyleLength(8f);
+            foreach (var shard in shards.EnumerateArray())
             {
-                var picture = new VisualElement();
-                picture.style.width = picture.style.height = new StyleLength(28f);
-                picture.style.flexShrink = new StyleFloat(0f);
-                picture.style.marginLeft = new StyleLength(12f);
-                picture.style.marginRight = new StyleLength(4f);
+                var picture = Picture(held, 28f);
+                picture.style.marginLeft = new StyleLength(10f);
+                picture.style.marginRight = new StyleLength(6f);
                 AscendiaArt.Back(picture, "shard_" + shard.GetProperty("id").GetString(), Color.clear);
-                held.Add(picture);
-                Write(held, shard.GetProperty("held").GetInt32().ToString("N0", System.Globalization.CultureInfo.InvariantCulture), 16f, Parsed(shard.GetProperty("colour").GetString()), true);
+                Write(held, Number(shard.GetProperty("held").GetInt32()), 16f, Parsed(shard.GetProperty("colour").GetString()), true);
             }
 
             // ─── The figures ───
-            into.Add(Figures("", "Base", "Now", Faint, 15f, 14f));
+            var table = Well(into);
+            Figures(table, "", "Base", "Now", false, true);
+            int line = 0;
             foreach (var figure in spell.GetProperty("figures").EnumerateArray())
-            {
-                string plain = figure.GetProperty("plain").GetString(), now = figure.GetProperty("now").GetString();
-                into.Add(Figures(figure.GetProperty("name").GetString(), plain, now, plain == now ? Color.white : Good, 16f, 3f));
-            }
+                Figures(table, figure.GetProperty("name").GetString(), figure.GetProperty("plain").GetString(), figure.GetProperty("now").GetString(), line++ % 2 == 0, false);
+            Divider(into);
 
             // ─── The enhancements ───
-            Write(into, "Enhancements", 20f, Color.white, true).style.marginTop = new StyleLength(14f);
-            Write(into, _slot > 0 ? $"The next one you put in goes in slot {_slot}." : "Click an open slot to choose where the next one goes.", 15f, Faint);
+            Words(into, "Enhancements", 20f, Color.white, AboutWidth, true);
+            Words(into, _slot > 0 ? $"The next one you put in goes in slot {_slot}." : "Click an open slot to choose where the next one goes.", 14f, Faint, AboutWidth);
             foreach (var one in spell.GetProperty("enhancements").EnumerateArray().OrderBy(e => e.GetProperty("refusal").GetString().Length > 0))
             {
                 string id = one.GetProperty("id").GetString(), refusal = one.GetProperty("refusal").GetString();
                 bool fits = refusal.Length == 0, unlocked = one.GetProperty("unlocked").GetBoolean(), can = one.GetProperty("can").GetBoolean();
                 int slot = one.GetProperty("slot").GetInt32();
-                var line = Box(into, 0f);
-                line.style.minHeight = new StyleLength(50f);
-                line.style.marginTop = new StyleLength(5f);
-                line.style.paddingTop = line.style.paddingBottom = new StyleLength(5f);
-                AscendiaArt.Back(line, "row", fits ? Tile : Dark);
+                // What stands on its right: a price and a button, one of them, or nothing.
+                float width = AboutWidth - 66f - (!fits && !unlocked ? 0f : fits && !unlocked ? 200f : 110f);
+                string about = fits ? one.GetProperty("about").GetString() : refusal;
+                var row = Box(into, 36f + Lines(about, 14f, width, false) * LineOf(14f));
+                row.style.marginTop = new StyleLength(5f);
+                AscendiaArt.Back(row, fits ? "row" : "row_off", fits ? Tile : Dark);
+                Socket(row, fits ? one.GetProperty("rarity").GetString() : "", 34f);
                 var words = new VisualElement();
-                words.style.flexGrow = words.style.flexShrink = new StyleFloat(1f);
-                words.style.flexBasis = new StyleLength(0f);
-                words.style.marginRight = new StyleLength(8f);
-                line.Add(words);
-                Write(words, one.GetProperty("name").GetString(), 17f, fits ? Parsed(one.GetProperty("colour").GetString()) : Off, true);
-                Write(words, fits ? one.GetProperty("about").GetString() : refusal, 14f, fits ? Faint : Off);
-                if (slot > 0) Write(line, $"In slot {slot}", 16f, Good).style.marginRight = new StyleLength(8f);
-                else if (unlocked && fits) line.Add(Press("Put in", !fighting, () => AskSpells("equip", id, _slot)));
-                else if (unlocked) Write(line, "Unlocked", 16f, Off).style.marginRight = new StyleLength(8f);
+                words.style.flexGrow = new StyleFloat(1f);
+                words.style.marginLeft = new StyleLength(10f);
+                row.Add(words);
+                Words(words, one.GetProperty("name").GetString(), 17f, fits ? Parsed(one.GetProperty("colour").GetString()) : Off, width, true);
+                Words(words, about, 14f, fits ? Faint : Off, width);
+                if (slot > 0) Write(row, $"In slot {slot}", 16f, Good, true).style.marginRight = new StyleLength(14f);
+                else if (unlocked && fits) row.Add(Press("Put in", !fighting, () => AskSpells("equip", id, _slot)));
+                else if (unlocked) Write(row, "Unlocked", 16f, Off).style.marginRight = new StyleLength(14f);
                 else if (fits)
                 {
-                    Write(line, one.GetProperty("cost").GetString(), 15f, can ? Color.white : Off).style.marginRight = new StyleLength(8f);
-                    line.Add(Spend("unlock " + id, "Unlock", can && !fighting, () => AskSpells("unlock", id)));
+                    Price(row, one.GetProperty("price"), shards, can);
+                    row.Add(Spend("unlock " + id, "Unlock", can && !fighting, () => AskSpells("unlock", id)));
                 }
             }
         }
@@ -336,14 +474,21 @@ namespace JondoFix
                 DrawSpells();
             });
 
-        private static VisualElement Figures(string name, string plain, string now, Color colour, float size, float above)
+        /// <summary>A line of the figures: what it is, the spell's own, and what the slots make of it.</summary>
+        private static void Figures(VisualElement into, string name, string plain, string now, bool shaded, bool heading)
         {
+            float size = heading ? 14f : 16f, first = 160f, width = (AboutWidth - 36f - first) / 2f;
             var line = AdminItemsUi.Row();
             line.style.flexShrink = new StyleFloat(0f);
-            line.style.marginTop = new StyleLength(above);
-            foreach (var (text, width, shade) in new[] { (name, 24f, Faint), (plain, 38f, name.Length == 0 ? Faint : Color.white), (now, 38f, colour) })
-                Write(line, text, size, shade).style.width = new StyleLength(new Length(width, LengthUnit.Percent));
-            return line;
+            line.style.alignItems = new StyleEnum<Align>(Align.Center);
+            line.style.paddingLeft = new StyleLength(10f);
+            line.style.height = new StyleLength(4f + LineOf(size) * Math.Max(Lines(plain, size, width - 10f, false), Lines(now, size, width - 10f, plain != now)));
+            if (shaded) line.style.backgroundColor = new StyleColor(new Color(0.59f, 0.65f, 1f, 0.07f));
+            Round(line, 3f);
+            into.Add(line);
+            Words(line, name, size, Faint, first);
+            Words(line, plain, size, heading ? Gold : Color.white, width - 10f).style.marginRight = new StyleLength(10f);
+            Words(line, now, size, heading ? Gold : plain == now ? Color.white : Good, width - 10f, plain != now && !heading);
         }
 
         /// <summary>A line with rounded corners to put things side by side in.</summary>
@@ -357,12 +502,6 @@ namespace JondoFix
             Round(line, 4f);
             into.Add(line);
             return line;
-        }
-
-        private static void Outline(VisualElement element, float width, Color colour)
-        {
-            element.style.borderLeftWidth = element.style.borderRightWidth = element.style.borderTopWidth = element.style.borderBottomWidth = new StyleFloat(width);
-            element.style.borderLeftColor = element.style.borderRightColor = element.style.borderTopColor = element.style.borderBottomColor = new StyleColor(colour);
         }
 
         private static Color Parsed(string colour) => ColorUtility.TryParseHtmlString(colour, out var parsed) ? parsed : Color.white;

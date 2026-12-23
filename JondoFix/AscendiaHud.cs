@@ -27,7 +27,7 @@ namespace JondoFix
         /// <summary>How much larger than its grid of buttons the menu's own frame can be, with its handle.</summary>
         private const float FrameMargin = 60f;
         /// <summary>The menu's colours: its frame and its tiles, as they are on the screen.</summary>
-        private static readonly Color Frame = new Color(0.243f, 0.251f, 0.329f, 1f), Tile = new Color(0.302f, 0.314f, 0.463f, 1f), TileLit = new Color(0.40f, 0.42f, 0.60f, 1f);
+        private static readonly Color Frame = new Color(0.243f, 0.251f, 0.329f, 1f), Tile = new Color(0.302f, 0.314f, 0.463f, 1f), TileLit = new Color(0.40f, 0.42f, 0.60f, 1f), TileUnder = new Color(0.47f, 0.49f, 0.70f, 1f);
         private static readonly Color Gold = new Color(0.94f, 0.72f, 0.24f), Sapphire = new Color(0.27f, 0.51f, 0.94f), Faint = new Color(0.78f, 0.79f, 0.88f);
         private const float Again = 2f, WhenOff = 60f;
         private static readonly string[] Buttons = { "difficulty", "ascension", "spells" };
@@ -47,6 +47,9 @@ namespace JondoFix
         private static readonly ConcurrentQueue<Action> ToUnity = new ConcurrentQueue<Action>();
         private static readonly Dictionary<string, VisualElement> Tiles = new Dictionary<string, VisualElement>();
         private static readonly Dictionary<string, VisualElement> Icons = new Dictionary<string, VisualElement>();
+        /// <summary>Under each icon, the same picture in black, a little lower: the shadow the game's own icons have.</summary>
+        private static readonly Dictionary<string, VisualElement[]> Shadows = new Dictionary<string, VisualElement[]>();
+        private static readonly (float Lower, float Dark)[] ShadowLayers = { (3f, 0.28f), (1.5f, 0.45f) };
         private static VisualElement _menu, _bar;
         private static State _state;
         private static readonly Dictionary<string, AscendiaWindow> Windows = new Dictionary<string, AscendiaWindow>
@@ -69,6 +72,7 @@ namespace JondoFix
         {
             while (ToUnity.TryDequeue(out var action)) action();
             AscendiaWindow.Tick();
+            TickLights();
             if (MonsterGroupTooltip.Token.Length == 0 || Time.frameCount % 6 != 0) return;
 
             bool shown = MenuShown();
@@ -158,17 +162,31 @@ namespace JondoFix
                 Round(_bar, 4f);
                 Tiles.Clear();
                 Icons.Clear();
+                Shadows.Clear();
                 foreach (string name in Buttons)
                 {
                     var tile = new VisualElement();
                     tile.name = "JondoAscendia_" + name;
                     tile.style.position = new StyleEnum<Position>(Position.Absolute);
                     Round(tile, 3f);
-                    var icon = new VisualElement();
-                    icon.pickingMode = PickingMode.Ignore;
-                    icon.style.position = new StyleEnum<Position>(Position.Absolute);
-                    icon.style.left = icon.style.right = icon.style.top = icon.style.bottom = new StyleLength(2f);
-                    tile.Add(icon);
+                    VisualElement Layer(float lower)
+                    {
+                        var layer = new VisualElement();
+                        layer.pickingMode = PickingMode.Ignore;
+                        layer.style.position = new StyleEnum<Position>(Position.Absolute);
+                        layer.style.left = layer.style.right = new StyleLength(2f);
+                        layer.style.top = new StyleLength(2f + lower);
+                        layer.style.bottom = new StyleLength(2f - lower);
+                        tile.Add(layer);
+                        return layer;
+                    }
+                    Shadows[name] = ShadowLayers.Select(s =>
+                    {
+                        var shadow = Layer(s.Lower);
+                        shadow.style.unityBackgroundImageTintColor = new StyleColor(new Color(0f, 0f, 0f, s.Dark));
+                        return shadow;
+                    }).ToArray();
+                    var icon = Layer(0f);
                     tile.AddManipulator(new Clickable(AdminItemsUi.Do(() => Toggle(name))).Cast<IManipulator>());
                     Tiles[name] = tile;
                     Icons[name] = icon;
@@ -205,7 +223,7 @@ namespace JondoFix
                 tile.style.top = new StyleLength(upright ? step : inset);
                 tile.style.width = tile.style.height = new StyleLength(size);
                 bool lit = Windows[name].IsOpen;
-                AscendiaArt.Back(tile, lit ? "menu_tile_open" : "menu_tile", lit ? TileLit : Tile);
+                Light(tile, lit ? "menu_tile_open" : "menu_tile", lit ? TileLit : Tile, "menu_tile_hover", TileUnder);
             }
 
             AscendiaArt.Back(_bar, upright ? "menu_box" : "menu_box_lying", Frame);
@@ -235,11 +253,67 @@ namespace JondoFix
         /// <summary>A button's picture. Without it the button is still there to press.</summary>
         private static void Dress(string name)
         {
+            if (Shadows.TryGetValue(name, out var shadows))
+                foreach (var shadow in shadows) AscendiaArt.Back(shadow, name, Color.clear);
             if (Icons.TryGetValue(name, out var icon))
                 AscendiaArt.Back(icon, name, name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : name == "spells" ? new Color(0.45f, 0.24f, 0.72f) : new Color(0.16f, 0.36f, 0.80f));
         }
 
+        // ─── What lights up under the mouse ─────────────────────────────────────────────
+
+        private sealed class Lit
+        {
+            public VisualElement Element;
+            public string Plain, Under;
+            public Color PlainColour, UnderColour;
+        }
+
+        private static readonly Dictionary<IntPtr, Lit> Lights = new Dictionary<IntPtr, Lit>();
+        private static IntPtr _under;
+
+        /// <summary>Gives an element its background, and another while the mouse is on it.</summary>
+        private static void Light(VisualElement element, string plain, Color colour, string under, Color underColour)
+        {
+            var lit = new Lit { Element = element, Plain = plain, PlainColour = colour, Under = AscendiaArt.Picture(under) != null || AscendiaArt.Picture(plain) == null ? under : plain, UnderColour = underColour };
+            Lights[element.Pointer] = lit;
+            Show(lit);
+        }
+
+        private static void Show(Lit lit)
+        {
+            bool under = lit.Element.Pointer == _under;
+            AscendiaArt.Back(lit.Element, under ? lit.Under : lit.Plain, under ? lit.UnderColour : lit.PlainColour);
+        }
+
+        /// <summary>Every frame: the mouse is read here, as the windows' dragging does.</summary>
+        private static void TickLights()
+        {
+            if (Lights.Count == 0) return;
+            var now = IntPtr.Zero;
+            foreach (var on in Windows.Values.Where(w => w.IsOpen).Select(w => w.Body).Append(_bar))
+            {
+                if (on?.panel == null || !AdminItemsUi.PanelPointer(on, out var at)) continue;
+                for (var hit = on.panel.Pick(at); hit != null && now == IntPtr.Zero; hit = hit.hierarchy.parent)
+                    if (Lights.ContainsKey(hit.Pointer)) now = hit.Pointer;
+                if (now != IntPtr.Zero) break;
+            }
+            if (now != _under)
+            {
+                var before = _under;
+                _under = now;
+                foreach (var pointer in new[] { before, now })
+                    if (Lights.TryGetValue(pointer, out var lit) && lit.Element.panel != null) Show(lit);
+            }
+            // What a window drew before and has replaced since.
+            if (Time.frameCount % 300 == 0)
+                foreach (var gone in Lights.Where(l => l.Value.Element.panel == null).Select(l => l.Key).ToList()) Lights.Remove(gone);
+        }
+
         // ─── The windows ────────────────────────────────────────────────────────────────
+
+        /// <summary>A window's own background, or the one they share.</summary>
+        private static void Ground(VisualElement body, string window)
+            => AscendiaArt.Back(body, AscendiaArt.Picture("window_" + window) != null ? "window_" + window : "window", Color.clear);
 
         private static void Toggle(string which)
         {
@@ -270,7 +344,7 @@ namespace JondoFix
                 string now = AscendiaArt.Version + "|" + (pair.Key == "difficulty"
                     ? string.Join("|", SaidIn("difficulty"), _state.Difficulty, _state.Leaders, _state.Fighting, string.Join(",", _state.Difficulties))
                     : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension, _state.Fighting, SaidIn("ascension"), string.Join(",", _state.Shards)));
-                AscendiaArt.Back(pair.Value.Body, "window_" + pair.Key, Color.clear);
+                Ground(pair.Value.Body, pair.Key);
                 if (Drawn.TryGetValue(pair.Key, out string had) && had == now) continue;
                 Drawn[pair.Key] = now;
                 pair.Value.Body.Clear();
@@ -296,7 +370,8 @@ namespace JondoFix
                 row.style.height = new StyleLength(50f);
                 row.style.marginTop = new StyleLength(6f);
                 string back = current ? "row_current" : "row";
-                AscendiaArt.Back(row, back, current ? new Color(0.42f, 0.33f, 0.14f, 1f) : Tile);
+                if (current) AscendiaArt.Back(row, back, new Color(0.42f, 0.33f, 0.14f, 1f));
+                else Light(row, back, Tile, "row_hover", TileLit);
                 row.style.borderLeftWidth = new StyleFloat(AscendiaArt.Picture(back) != null ? 0f : 5f);
                 row.style.borderLeftColor = new StyleColor(current ? Gold : Tile);
                 Round(row, 4f);
@@ -421,10 +496,12 @@ namespace JondoFix
             var button = new VisualElement();
             button.style.height = new StyleLength(34f);
             button.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            button.style.paddingLeft = button.style.paddingRight = new StyleLength(12f);
+            button.style.paddingLeft = button.style.paddingRight = new StyleLength(16f);
             button.style.marginRight = new StyleLength(8f);
             button.style.flexShrink = new StyleFloat(0f);
-            AscendiaArt.Back(button, can ? "button" : "button_off", can ? new Color(0.42f, 0.33f, 0.14f, 1f) : new Color(0.23f, 0.24f, 0.33f, 1f));
+            button.style.alignItems = new StyleEnum<Align>(Align.Center);
+            if (can) Light(button, "button", new Color(0.42f, 0.33f, 0.14f, 1f), "button_hover", new Color(0.56f, 0.44f, 0.18f, 1f));
+            else AscendiaArt.Back(button, "button_off", new Color(0.23f, 0.24f, 0.33f, 1f));
             Round(button, 4f);
             Write(button, text, 17f, can ? Color.white : new Color(0.5f, 0.51f, 0.6f)).pickingMode = PickingMode.Ignore;
             if (can) OnPress(button, press);

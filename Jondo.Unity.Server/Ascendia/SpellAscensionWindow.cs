@@ -32,9 +32,9 @@ namespace Jondo.Unity.Server.Ascendia
                     id = s,
                     name = SpellAscension.NameOf(s),
                     icon = DreamSpells.IconOf(s),
-                    // Each slot's colour: "" for a closed one, "-" for an empty one.
+                    // What each slot holds, by its rarity: "" for a closed one, "-" for an empty one.
                     slots = Enumerable.Range(1, Figures.Slots.Count).Select(n => made.GetValueOrDefault(s) is not { } of || n > of.Slots ? ""
-                        : Figures.Enhancement(of.In(n)) is { } worn ? Colour(worn.Rarity) : "-"),
+                        : Figures.Enhancement(of.In(n)) is { } worn ? worn.Rarity : "-"),
                 }),
                 spell = chosen == 0 ? null : About(session, chosen, made.GetValueOrDefault(chosen) ?? AscendedSpell.None),
             };
@@ -54,20 +54,21 @@ namespace Jondo.Unity.Server.Ascendia
                     open = i < made.Slots,
                     // Only the next one can be opened.
                     next = i == made.Slots,
-                    cost = SpellAscension.Describe(cost),
+                    price = Price(cost),
                     can = i == made.Slots && Affords(session, cost),
-                    worn = Figures.Enhancement(made.In(i + 1)) is { } worn ? new { id = worn.Id, name = worn.Name, colour = Colour(worn.Rarity) } : null,
+                    worn = Figures.Enhancement(made.In(i + 1)) is { } worn ? new { id = worn.Id, name = worn.Name, rarity = worn.Rarity, colour = Colour(worn.Rarity) } : null,
                 }),
                 enhancements = Figures.Enhancements.Select(e => new
                 {
                     id = e.Id,
                     name = e.Name,
+                    rarity = e.Rarity,
                     colour = Colour(e.Rarity),
                     about = Explain(e),
                     refusal = SpellAscension.Refusal(e, spell, level) ?? "",
                     unlocked = made.Unlocked.ContainsKey(e.Id),
                     slot = made.Unlocked.GetValueOrDefault(e.Id),
-                    cost = SpellAscension.Describe(Figures.Unlocks[e.Rarity]),
+                    price = Price(Figures.Unlocks[e.Rarity]),
                     can = Affords(session, Figures.Unlocks[e.Rarity]),
                 }),
             };
@@ -75,21 +76,25 @@ namespace Jondo.Unity.Server.Ascendia
 
         private static string Colour(string rarity) => AscendiaBalance.Current.AscendedMonsters.Rarity(rarity)?.Colour ?? "#ffffff";
 
+        private static object Price(IReadOnlyDictionary<string, int> cost) => cost.Select(c => new { id = c.Key, count = c.Value });
+
+        private static string Some(int count, string what) => count == 1 ? $"1 {what}" : $"{count} {what}s";
+
         private static bool Affords(GameSession session, IReadOnlyDictionary<string, int> cost)
             => cost.All(c => AscensionShards.Held(session, AscendiaBalance.Current.AscendedMonsters.Rarity(c.Key)!.Shard) >= c.Value);
 
         internal static string Explain(SpellEnhancement e) => e.Effect switch
         {
-            SpellEnhancement.Damage => $"The spell's own damage is {e.Value}% higher before your characteristics.",
-            SpellEnhancement.Healing => $"The spell heals {e.Value}% more.",
-            SpellEnhancement.Range => $"The spell reaches {e.Value} cell(s) farther.",
-            SpellEnhancement.CastsPerTarget => $"{e.Value} more cast(s) on the same target each turn.",
-            SpellEnhancement.Area => $"The area reaches {e.Value} cell(s) farther.",
-            SpellEnhancement.Cooldown => $"Ready again {e.Value} turn(s) sooner, at best every turn.",
+            SpellEnhancement.Damage => $"{e.Value}% more of the spell's own damage.",
+            SpellEnhancement.Healing => $"Heals {e.Value}% more.",
+            SpellEnhancement.Range => $"Reaches {Some(e.Value, "cell")} farther.",
+            SpellEnhancement.CastsPerTarget => $"{Some(e.Value, "more cast")} on the same target each turn.",
+            SpellEnhancement.Area => $"The area reaches {Some(e.Value, "cell")} farther.",
+            SpellEnhancement.Cooldown => $"Ready again {Some(e.Value, "turn")} sooner, at best every turn.",
             SpellEnhancement.ActionPoints => $"Costs {e.Value} AP less, never under 1.",
             SpellEnhancement.LineOfSight => "Can be cast past obstacles and other fighters.",
             SpellEnhancement.Linear => "Can be cast in any direction, not only in a line.",
-            SpellEnhancement.Strike => $"Adds {e.Value} to {e.Most} {ElementName(e.Element)} damage, once on each target the spell hits.",
+            SpellEnhancement.Strike => $"Adds {e.Value} to {e.Most} {ElementName(e.Element)} damage, once on each target.",
             _ => "",
         };
 
@@ -115,10 +120,10 @@ namespace Jondo.Unity.Server.Ascendia
             Tell("Base healing", f => string.Join(", ", rows.Where(r => EffectEngine.Heals(r.EffectId))
                 .Select(r => Dice(r, f.Enhancement(spell, SpellAspect.HealingPercent)) + (EffectEngine.EsCuraFija(r.EffectId) ? "" : "%")).Distinct()));
             Tell("Area", f => rows.Where(SpellAscension.CanWiden).Select(r => r.Tamano).DefaultIfEmpty(0).Max() is var size && size > 0
-                ? $"{size + f.Enhancement(spell, SpellAspect.AreaUp)} cell(s)" : "");
+                ? Some(size + f.Enhancement(spell, SpellAspect.AreaUp), "cell") : "");
             Tell("Casts per turn", f => Count(SpellModifiers.CastsPerTurn(f, spell, limits.PorTurno, 0)));
             Tell("Casts per target", f => Count(SpellModifiers.CastsPerTarget(f, spell, limits.PorObjetivo, 0)));
-            Tell("Cooldown", f => SpellModifiers.CastInterval(f, spell, limits.Intervalo, 0) is > 0 and var turns ? turns == 1 ? "1 turn" : $"{turns} turns" : "");
+            Tell("Cooldown", f => SpellModifiers.CastInterval(f, spell, limits.Intervalo, 0) is > 0 and var turns ? Some(turns, "turn") : "");
             if (limits.AlcanceMaximo > 0)
             {
                 Tell("Line of sight", f => (limits.Flags & SpellLevelFlags.CastTestLos) != 0 && !SpellModifiers.Holds(f, spell, SpellAspect.LineOfSightOff, 0) ? "Needed" : "Not needed");

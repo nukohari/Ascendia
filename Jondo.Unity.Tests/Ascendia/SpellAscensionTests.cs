@@ -383,7 +383,7 @@ public sealed class SpellAscensionTests : IDisposable
         Assert.Equal(SpellAscension.SpellsOf(me).Count, seen.GetProperty("spells").GetArrayLength());
         Assert.All(seen.GetProperty("spells").EnumerateArray(), s => Assert.True(s.GetProperty("icon").GetInt32() > 0));
         var row = seen.GetProperty("spells").EnumerateArray().Single(s => s.GetProperty("id").GetInt32() == spell);
-        Assert.Equal([AscendiaBalance.Current.AscendedMonsters.Rarity("epic")!.Colour, "-", ""], row.GetProperty("slots").EnumerateArray().Select(x => x.GetString()));
+        Assert.Equal(["epic", "-", ""], row.GetProperty("slots").EnumerateArray().Select(x => x.GetString()));
 
         var one = seen.GetProperty("spell");
         var slots = one.GetProperty("slots").EnumerateArray().ToList();
@@ -394,6 +394,8 @@ public sealed class SpellAscensionTests : IDisposable
         Assert.Equal((true, 1), (kinds["flame"].GetProperty("unlocked").GetBoolean(), kinds["flame"].GetProperty("slot").GetInt32()));
         Assert.Equal((true, 0), (kinds["ap"].GetProperty("unlocked").GetBoolean(), kinds["ap"].GetProperty("slot").GetInt32()));
         Assert.False(kinds["sight"].GetProperty("unlocked").GetBoolean());
+        Assert.Equal([("legendary", 30)], kinds["sight"].GetProperty("price").EnumerateArray().Select(p => (p.GetProperty("id").GetString()!, p.GetProperty("count").GetInt32())));
+        Assert.Equal(("rare", "epic"), (slots[2].GetProperty("price")[0].GetProperty("id").GetString()!, slots[0].GetProperty("worn").GetProperty("rarity").GetString()!));
         Assert.NotEqual("", kinds["healing5"].GetProperty("refusal").GetString());
 
         Equip(me, spell, "ap", 2);

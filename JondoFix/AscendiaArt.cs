@@ -32,12 +32,27 @@ namespace JondoFix
         /// <summary>The picture in the file of that name, or null without one that can be read.</summary>
         internal static Texture2D Picture(string name) => Look(name).Picture;
 
+        /// <summary>
+        /// The pictures whose corners and edges are drawn as they are and only the middle stretched, with how many of the
+        /// picture's pixels an edge is. They are drawn at twice the size they are shown at.
+        /// </summary>
+        private static readonly Dictionary<string, int> Edges = new Dictionary<string, int>
+        {
+            ["row"] = 28, ["row_current"] = 28, ["row_hover"] = 28, ["row_off"] = 28, ["shard_row"] = 28,
+            ["button"] = 30, ["button_hover"] = 30, ["button_off"] = 30,
+            ["panel"] = 36, ["slot"] = 36, ["slot_chosen"] = 36, ["slot_closed"] = 36,
+            ["bar"] = 20, ["bar_full"] = 20,
+        };
+
         /// <summary>A background: its picture, stretched over the element, or the colour.</summary>
         internal static void Back(VisualElement element, string name, Color colour)
         {
             var picture = Picture(name);
             element.style.backgroundImage = picture != null ? new StyleBackground(picture) : new StyleBackground(StyleKeyword.None);
             element.style.backgroundColor = new StyleColor(picture != null ? Color.clear : colour);
+            int edge = picture != null && Edges.TryGetValue(name, out int pixels) ? pixels : 0;
+            element.style.unitySliceLeft = element.style.unitySliceRight = element.style.unitySliceTop = element.style.unitySliceBottom = new StyleInt(edge);
+            if (edge > 0) element.style.unitySliceScale = new StyleFloat(0.5f);
         }
 
         /// <summary>

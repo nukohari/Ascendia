@@ -1,8 +1,9 @@
 # Ascendia's pictures
 
 Put a PNG with one of these names in this folder and the game shows it within a few seconds, without restarting. Take it away
-and the present look comes back. Backgrounds are stretched to fit, so keep the proportions. The sizes are twice what is
-shown, to stay sharp.
+and the present look comes back. Backgrounds are stretched to fit, so keep the proportions. Those
+with "edges" keep that many pixels at each side as they are and only stretch the middle, so they fit any size. The
+sizes are twice what is shown, to stay sharp. The buttons' icons get their shadow from the game: leave it out.
 
 | File | Size in pixels | What it is |
 |---|---|---|
@@ -12,18 +13,19 @@ shown, to stay sharp.
 | `menu_box.png` | 66 x 204 | The box behind the three buttons, with the menu upright |
 | `menu_box_lying.png` | 204 x 66 | The same with the menu lying |
 | `menu_tile.png` | 64 x 64 | The square behind each button |
-| `menu_tile_open.png` | 64 x 64 | The same while its window is open |
-| `window_difficulty.png` | 1520 x 1100 | Background of the difficulty window, under its title bar |
-| `window_ascension.png` | 1240 x 1290 | Background of the Ascension window, under its title bar |
-| `window_spells.png` | 2160 x 1550 | Background of the Spell Ascension window, under its title bar |
-| `slot.png`, `slot_closed.png` | 456 x 224 | An open slot of a spell, and one that is not open yet |
-| `row.png` | 1424 x 100 | A line of the difficulty window and of the Spell Ascension one |
-| `row_current.png` | 1424 x 100 | The line of the present difficulty, and of the spell shown |
-| `bar.png` | 1144 x 48 | The empty progress bar |
-| `bar_full.png` | 1144 x 48 | Its filled part, squeezed to the progress |
+| `menu_tile_open.png`, `menu_tile_hover.png` | 64 x 64 | The same while its window is open, and under the mouse |
+| `window.png` | 1080 x 775 | Background of the windows, under their title bar |
+| `window_difficulty.png`, `window_ascension.png`, `window_spells.png` | 1520 x 1100, 1240 x 1290, 2160 x 1550 | One for a single window, in place of `window.png` |
+| `row.png`, `row_hover.png`, `row_current.png`, `row_off.png` | 72 x 72, edges of 28 | A line of the windows: as it is, under the mouse, the chosen one, and one that cannot be used |
+| `shard_row.png` | 72 x 72, edges of 28 | A line of the shards in the Ascension window |
+| `button.png`, `button_hover.png`, `button_off.png` | 72 x 72, edges of 30 | The buttons in the windows: as they are, under the mouse, and when they cannot be pressed |
+| `panel.png` | 88 x 88, edges of 36 | A sunken panel |
+| `slot.png`, `slot_chosen.png`, `slot_closed.png` | 88 x 88, edges of 36 | The card of an open slot, of the one the mouse is on or that is chosen, and of a closed one |
+| `bar.png`, `bar_full.png` | 48 x 48, edges of 20 | The empty progress bar and its filled part |
+| `socket_closed.png`, `socket_open.png`, `socket_common.png` to `socket_legendary.png` | 128 x 128, transparent | A slot as a gem: closed, empty, and with an enhancement of each rarity |
+| `frame.png` | 128 x 128, transparent middle | The frame round a spell's picture |
+| `divider.png` | 1200 x 24, transparent | The line between two parts of a window |
 | `shard_common.png`, `shard_uncommon.png`, `shard_rare.png`, `shard_epic.png`, `shard_legendary.png` | 256 x 256, transparent | The Ascension Shards, by the owner, in the bag and in every window that shows an item |
-| `shard_row.png` | 1144 x 100 | A line of the shards in the Ascension window |
-| `button.png`, `button_off.png` | 260 x 68 | The buttons in the windows, and the same when they cannot be pressed |
 | `emblem.png` | 256 x 211, transparent, no empty margin | Over groups with an Ascended Monster whose rarity has no emblem of its own. Draw it in greys: it is tinted |
 | `aura.png` | 512 x 256, transparent | The ring under an Ascended Monster. In greys too |
 | `dorrin.png`, `vaelor.png` | 292 x 490, transparent | Ascendia's characters, by the Astrub zaap until the tutorial island is there. `../characters.json` says where they stand and how tall |
