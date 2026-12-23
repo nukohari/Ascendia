@@ -10,7 +10,7 @@
     { "id": "transcendent", "name": "Transcendent", "life": 5.0, "damage": 3.0,  "experience": 5.0, "extraShardChance": 150 }
   ],
   "ascendedMonsters": {
-    "shardsForNext": 20,
+    "shardsForNext": 100,
     "rarities": [
       { "id": "common",    "name": "Common",    "colour": "#D9D9D9", "life": 1.25, "damage": 1.1,  "modifiers": 0, "lookScale": 106, "shard": 21829 },
       { "id": "uncommon",  "name": "Uncommon",  "colour": "#3FBF4F", "life": 1.5,  "damage": 1.2,  "modifiers": 1, "lookScale": 112, "shard": 21830 },

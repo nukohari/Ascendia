@@ -166,7 +166,7 @@ its characteristic points first; the server was right both times.
 | The reward | `AscensionShards.Roll`, with the rest of the loot, for each winner apart: one for each Ascended Monster, and the difficulty's extra |
 | Never twice | `AscensionShards.Pay`: one transaction, once per fight and character. If it fails nothing is written and it can be tried again |
 | Lost connection | Paid into the bag that is read at the next login |
-| Combining, 20 for 1 | The Ascension window (`ascendia/shards`) or `.shards common`. One transaction. Refused in a fight, an exchange or a workshop |
+| Combining, 100 for 1 | The Ascension window (`ascendia/shards`) or `.shards common`. One transaction. Refused in a fight, an exchange or a workshop |
 | Trade, bank, marketplace | The game's own: they are ordinary resources (type 15) |
 
 A shard with an effect on it, as a bound one will have, is never used for this, nor stacked with the others.

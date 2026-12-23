@@ -58,7 +58,7 @@ size the monster is drawn at, in percent of its own; it is **not in the design**
 exclude each other, so they may add up to 100 at most; what is left is an ordinary monster. The shipped ones are the design's.
 
 `shard` is the item a defeated one gives, from [items.json](content/ascendia/items.json), and `shardsForNext` how many of one rarity
-make one of the next: 20, raised from the plan's 10 after the owner's first play, **awaiting their choice**. At 0 the server has no shards. The server's drop rate does not multiply them.
+make one of the next: 100, the owner's figure after their first play (10 in the first plan). At 0 the server has no shards. The server's drop rate does not multiply them.
 
 **Every figure of the modifiers is provisional, awaiting the owner's approval.** The design names them without figures.
 

@@ -113,15 +113,16 @@ Common, Uncommon, Rare, Epic and Legendary, as original items in distinct colour
 
 - Each Ascended Monster defeated gives every eligible player at least one shard of its rarity, without competition, and the
   difficulty may add more. All rarities are within reach of low levels. A reward is never paid twice.
-- Twenty of one make one of the next, always (ten in the first plan; **awaiting the owner's choice**). Freely tradable, sold, given and banked. Tutorial shards are bound.
+- A hundred of one make one of the next, always (the owner's figure of 2026-12-23; ten in the first plan). Freely tradable, sold, given and banked. Tutorial shards are bound.
 - Assumed: eligible is whoever wins the fight, fallen or disconnected too, but not whoever left it. The 3x drop rate and
   prospecting do not multiply shards. They are made only outside fights and exchanges.
 - Used for spell slots and enhancements, Ascended equipment, and crafting and upgrading Ascended Dofus.
 
 ## 7. Spell Ascension
 
-Up to three slots per spell, unlocked for good with 5 Common, 5 Uncommon and 5 Rare shards. Enhancements are unlocked per
-spell and character for good:
+Up to three slots per spell, unlocked for good. The owner raised the first one on 2026-12-23 to **500 Common and 1,000
+Uncommon** shards, from 5 Common. The other costs, and the ones in the table, are the first plan's and **too low**: new ones
+are proposed to the owner. Enhancements are unlocked per spell and character for good:
 
 | Rarity | Cost | Options |
 |---|---|---|
