@@ -184,7 +184,7 @@ Automated results on Linux, 2026-12-23. **None of this has been seen in the real
 
 | Suite | Result |
 |---|---|
-| `Jondo.Unity.Tests` | 9,788 passed, 30 of them new |
+| `Jondo.Unity.Tests` | 9,788 passed, 29 of them for the shards |
 | `Jondo.Unity.Server.Tests` | 1,329 passed |
 | Baseline run, `Ascendia.Smoke` | 39 passed, 2 of them new |
 
