@@ -53,9 +53,11 @@ The baseline run reads the 3x and 5x figures sent to a client and the profession
 first character level 5 in the temporary database to have something to catch up with. The 5x payment itself is covered by
 the unit tests.
 
-Not verified: anything in the real client (tooltip, profession windows, gear in the end screen), and the step in
-`Start-Server.ps1` that adds the rates to an existing settings file, which has not been run. The client works out quest and
-achievement kamas by itself, so its windows should show them without the 3x.
+Installed on the owner's Windows PC on 2026-12-23 (commit `63f66fe1`): it built, `Start-Server.ps1` added the rates to the
+existing settings file with the other settings unchanged, the server started, and all 5 characters were kept.
+
+Not verified: anything in the real client (rates in play, tooltip, profession windows, gear in the end screen). The client
+works out quest and achievement kamas by itself, so its windows should show them without the 3x.
 
 ## Test results
 
