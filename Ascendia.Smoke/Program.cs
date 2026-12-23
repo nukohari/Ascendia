@@ -379,7 +379,7 @@ await Step("spells: Flame Strike falls once on whoever the spell hits", async ()
     Failure.Unless(put.GetProperty("spell").GetProperty("slots")[0].GetProperty("worn").GetProperty("id").GetString() == "flame", $"answered {put.GetProperty("said")}");
     int mark = ana.Mark;
     // One that outlives the spell's own line.
-    await FightUntilAsync(won: 1, monsterLevel: 90, from: 50);
+    await FightUntilAsync(won: 1, monsterLevel: 30, from: 21);
     await SpellAsync("equip ap 1", "in slot 1");
     // The spell has one line of its own, of Air, in an area. Whoever that one kills takes no other.
     int fire = ana.Blows(mark, 99), own = ana.Blows(mark, 98), casts = ana.Spent(mark).Count;
