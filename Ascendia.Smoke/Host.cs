@@ -1,0 +1,141 @@
+using System.Diagnostics;
+using System.Net;
+using System.Net.NetworkInformation;
+using System.Net.Http.Json;
+using System.Runtime.InteropServices;
+using System.Text.Json;
+using Microsoft.Data.Sqlite;
+using Thrift;
+using Thrift.Protocol;
+using Thrift.Transport.Client;
+using Zaap;
+
+namespace Ascendia.Smoke;
+
+/// <summary>The server under test, on a data root of its own so the developer's databases are never touched.</summary>
+internal sealed class Host : IDisposable
+{
+    private static readonly int[] Ports = [5555, 5556, 6337, 8888, 15881];
+    private static readonly HttpClient Web = new() { Timeout = TimeSpan.FromSeconds(20) };
+    private const string Ready = "ALL EMULATION SERVICES ONLINE";
+    private readonly string _binary;
+    private readonly List<string> _log = [];
+    private Process? _process;
+
+    public string Root { get; } = Path.Combine(Path.GetTempPath(), "ascendia-smoke-" + Guid.NewGuid().ToString("N")[..8]);
+
+    public Host(string repository, string binary)
+    {
+        _binary = binary;
+        var busy = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Select(l => l.Port).Intersect(Ports).ToList();
+        Failure.Unless(busy.Count == 0, $"ports in use: {string.Join(", ", busy)}. Stop the running server first");
+        Directory.CreateDirectory(Root);
+        File.Copy(Path.Combine(repository, ".jondo-root"), Path.Combine(Root, ".jondo-root"));
+        foreach (string folder in new[] { "datos", "content" })
+            foreach (string file in Directory.EnumerateFiles(Path.Combine(repository, folder), "*", SearchOption.AllDirectories))
+            {
+                string copy = Path.Combine(Root, Path.GetRelativePath(repository, file));
+                Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
+                File.Copy(file, copy);
+            }
+    }
+
+    public string Log { get { lock (_log) return string.Join('\n', _log); } }
+
+    public async Task<TimeSpan> StartAsync()
+    {
+        var start = new ProcessStartInfo(_binary, "--headless")
+        {
+            WorkingDirectory = Root, UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = true, RedirectStandardError = true,
+        };
+        start.Environment["JONDO_EMULATOR_ROOT"] = Root;
+        start.Environment.Remove("JONDO_CONTENT_ROOT");
+        start.Environment.Remove("JONDO_PUBLIC_BIND");
+        start.Environment.Remove("JONDO_TEST_KEY");
+        int before = Log.Split(Ready).Length;
+        var clock = Stopwatch.StartNew();
+        _process = Process.Start(start)!;
+        _process.OutputDataReceived += Keep;
+        _process.ErrorDataReceived += Keep;
+        _process.BeginOutputReadLine();
+        _process.BeginErrorReadLine();
+        while (clock.Elapsed < TimeSpan.FromMinutes(5))
+        {
+            Failure.Unless(!_process.HasExited, $"the server left with code {(_process.HasExited ? _process.ExitCode : 0)}\n{Log}");
+            if (Log.Split(Ready).Length > before) return clock.Elapsed;
+            await Task.Delay(250);
+        }
+        throw new Failure("the server was not ready in five minutes");
+    }
+
+    /// <summary>The stop button's own request, and a process that ends by itself with every port closed.</summary>
+    public async Task<TimeSpan> StopAsync(string adminToken)
+    {
+        var clock = Stopwatch.StartNew();
+        await PostAsync("apagar", new { token = adminToken });
+        await _process!.WaitForExitAsync().WaitAsync(TimeSpan.FromSeconds(60));
+        Failure.Unless(_process.ExitCode == 0, $"exit code {_process.ExitCode}");
+        var open = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Select(l => l.Port).Intersect(Ports).ToList();
+        Failure.Unless(open.Count == 0, $"still listening: {string.Join(", ", open)}");
+        return clock.Elapsed;
+    }
+
+    public static async Task<(HttpStatusCode Status, JsonElement Body)> PostAsync(string route, object body)
+    {
+        using var answer = await Web.PostAsJsonAsync($"http://127.0.0.1:8888/api/{route}", body);
+        string text = await answer.Content.ReadAsStringAsync();
+        return (answer.StatusCode, JsonSerializer.Deserialize<JsonElement>(text.Length == 0 ? "{}" : text));
+    }
+
+    /// <summary>A refusal is an answer too: HTTP 200 with "bien" false and its reason.</summary>
+    public static bool Accepted(JsonElement body) => body.TryGetProperty("bien", out var good) && good.GetBoolean();
+
+    public static async Task<string> LoginAsync(string login, string password)
+    {
+        var (_, body) = await PostAsync("entrar", new { usuario = login, clave = password });
+        Failure.Unless(Accepted(body), $"{login} could not log in: {body}");
+        return body.GetProperty("token").GetString()!;
+    }
+
+    /// <summary>The launcher registers the start; the client trades its hash for a game token at Zaap.</summary>
+    public static async Task<string> GameTokenAsync(string launcherToken)
+    {
+        var (_, launch) = await PostAsync("lanzamiento", new { token = launcherToken, idioma = "en" });
+        Failure.Unless(Accepted(launch), $"launch refused: {launch}");
+        using var transport = new TSocketTransport("127.0.0.1", 15881, new TConfiguration());
+        using var protocol = new TBinaryProtocol(transport);
+        using var zaap = new ZaapService.Client(protocol);
+        string session = await zaap.connect("dofus", "dofus3", launch.GetProperty("instancia").GetInt32(), launch.GetProperty("hash").GetString()!);
+        return await zaap.auth_getGameToken(session, 1);
+    }
+
+    public List<object?[]> Query(string database, string sql, params (string Name, object Value)[] values)
+    {
+        using var connection = new SqliteConnection($"Data Source={Path.Combine(Root, "bases", database)};Pooling=False");
+        connection.Open();
+        using var command = connection.CreateCommand();
+        command.CommandText = sql;
+        foreach (var (name, value) in values) command.Parameters.AddWithValue(name, value);
+        using var reader = command.ExecuteReader();
+        var rows = new List<object?[]>();
+        while (reader.Read()) { var row = new object?[reader.FieldCount]; reader.GetValues(row!); rows.Add(row); }
+        return rows;
+    }
+
+    private void Keep(object _, DataReceivedEventArgs line) { if (line.Data != null) lock (_log) _log.Add(line.Data); }
+
+    public void Dispose()
+    {
+        if (_process is { HasExited: false }) { _process.Kill(true); _process.WaitForExit(); }
+        try { Directory.Delete(Root, true); } catch (IOException) { Console.WriteLine($"Left behind: {Root}"); }
+    }
+
+    public static string FindBinary(string repository)
+    {
+        string name = RuntimeInformation.IsOSPlatform(OSPlatform.Windows) ? "Jondo Server.exe" : "Jondo Server";
+        return new[] { Path.Combine("host-artifacts", "bin", "Jondo.Unity.Server"), "publish" }.Select(f => Path.Combine(repository, f)).Where(Directory.Exists)
+            .SelectMany(f => Directory.EnumerateFiles(f, name, SearchOption.AllDirectories))
+            .OrderByDescending(File.GetLastWriteTimeUtc).FirstOrDefault()
+            ?? throw new Failure("no built server found. Build the solution first, or pass --server <path>");
+    }
+}

@@ -1,0 +1,311 @@
+using Ascendia.Smoke;
+using Jondo.Unity.Protocol.Game;
+
+// Ascendia's baseline run. Every line it prints as PASS was observed over the server's real sockets or
+// read back from its database; it says nothing about how the Dofus client draws any of it.
+const int Iop = 8, IopHead = 113, Bag = 63, RingSlot = 2, LevelOneRing = 787;
+
+string repository = Option("--root") ?? FindRepository();
+string binary = Option("--server") ?? Host.FindBinary(repository);
+bool keepLog = args.Contains("--log");
+int passed = 0, failed = 0, skipped = 0;
+bool broken = false;
+
+Console.WriteLine($"Server: {binary}");
+using var host = new Host(repository, binary);
+Player ana = new(), bea = new();
+string anaToken = "", beaToken = "";
+long anaId = 0, beaId = 0;
+List<object?[]> before = [], bagBefore = [], barBefore = [];
+
+await Step("server starts on an empty data root", async () => $"ready in {(await host.StartAsync()).TotalSeconds:0} s", vital: true);
+await Step("server is called Ascendia", () =>
+{
+    string name = (string)host.Query("world.db", "SELECT Name FROM Servers WHERE Id = 290")[0][0]!;
+    Failure.Unless(name == "Ascendia", $"it is called {name}");
+    return Task.FromResult("game server 290 is named Ascendia in the database");
+});
+await Step("accounts: create", async () =>
+{
+    foreach (string login in new[] { "smokeana", "smokebea" })
+    {
+        var (_, body) = await Host.PostAsync("crear-cuenta", new { usuario = login, clave = "Smoke-pass-1", apodo = login + "nick" });
+        Failure.Unless(Host.Accepted(body), $"{login}: {body}");
+    }
+    return "two accounts";
+}, vital: true);
+await Step("accounts: duplicate and wrong password refused", async () =>
+{
+    var (_, twice) = await Host.PostAsync("crear-cuenta", new { usuario = "smokeana", clave = "Smoke-pass-1", apodo = "other" });
+    var (_, wrong) = await Host.PostAsync("entrar", new { usuario = "smokeana", clave = "not-it" });
+    Failure.Unless(!Host.Accepted(twice) && !Host.Accepted(wrong), $"answered {twice} and {wrong}");
+    return $"{twice.GetProperty("motivo")} and {wrong.GetProperty("motivo")}";
+});
+await Step("accounts: log in and reach the character list", async () =>
+{
+    // Staff rights are test setup, for the .teleport that reaches a monster map. Bea stays an ordinary player.
+    host.Query("auth.db", "UPDATE Accounts SET Role = 5 WHERE Login = 'smokeana'");
+    anaToken = await Host.LoginAsync("smokeana", "Smoke-pass-1");
+    beaToken = await Host.LoginAsync("smokebea", "Smoke-pass-1");
+    int a = (await ana.ConnectAsync("smokeana", await Host.GameTokenAsync(anaToken))).Count;
+    int b = (await bea.ConnectAsync("smokebea", await Host.GameTokenAsync(beaToken))).Count;
+    Failure.Unless(a == 0 && b == 0, $"{a} and {b} characters on new accounts");
+    return $"server {ana.ServerId}, both lists empty";
+}, vital: true);
+await Step("characters: create one on each account", async () =>
+{
+    anaId = (await ana.CreateAsync("Smokeana", Iop, IopHead)).Single().Id;
+    beaId = (await bea.CreateAsync("Smokebea", Iop, IopHead)).Single().Id;
+    return $"ids {anaId} and {beaId}";
+}, vital: true);
+await Step("world: both enter", async () =>
+{
+    await ana.EnterAsync(anaId);
+    await bea.EnterAsync(beaId);
+    return $"map {ana.Map}, cells {ana.Cell} and {bea.Cell}";
+}, vital: true);
+await Step("multiplayer: each sees the other", async () =>
+{
+    Failure.Unless(ana.Map == bea.Map, "they start on different maps");
+    await Player.UntilAsync(() => ana.Actors.ContainsKey(beaId) && bea.Actors.ContainsKey(anaId), "each other");
+    return $"on map {ana.Map}";
+});
+await Step("multiplayer: chat crosses", async () =>
+{
+    int mark = ana.Mark;
+    await bea.SayAsync("hello from bea");
+    var line = await ana.ExpectAsync<ChatChannelMessageEvent>(m => m.Content == "hello from bea", mark);
+    Failure.Unless(line.SenderCharacterId == beaId, "wrong sender");
+    return "\"hello from bea\" heard by the other player";
+});
+await Step("movement: walk, seen by the other player", async () =>
+{
+    var floor = Board.Floor(repository, "map_walkable_cells.json", ana.Map);
+    var path = floor.Select(c => Board.Path(ana.Cell, c, floor)).Where(p => p.Count is >= 4 and <= 6).First();
+    int mark = bea.Mark;
+    await ana.WalkAsync(path);
+    Failure.Unless(ana.Cell == path[^1], $"stands on {ana.Cell}, not {path[^1]}");
+    await bea.ExpectAsync<GameMapMovementEvent>(m => m.CharacterId == anaId && (m.Cells[^1] & 0xFFF) == path[^1], mark);
+    return $"{path[0]} to {path[^1]}, {path.Count - 1} cells";
+});
+await Step("movement: cross to the next map", async () =>
+{
+    long left = ana.Map;
+    var (target, path) = WayOut(ana);
+    if (path.Count > 1) await ana.WalkAsync(path);
+    await ana.SendAsync(new MapChangeRequest(checked((int)target), false));
+    // The server settles which map lies on that side; the request only names the side.
+    await Player.UntilAsync(() => ana.Map != left && ana.Actors.ContainsKey(anaId), $"a map beyond {left}");
+    await Player.UntilAsync(() => !bea.Actors.ContainsKey(anaId), "the other player to see it leave");
+    return $"{left} to {ana.Map}, arriving on cell {ana.Cell}";
+});
+await Step("inventory: starting equipment and kamas", async () =>
+{
+    await Player.UntilAsync(() => ana.Bag.Count > 1, "the inventory");
+    return $"{ana.Bag.Count} objects in the bag, {ana.Kamas:N0} kamas";
+});
+int wornUid = 0;
+await Step("equipment: a piece above the character's level is refused", async () =>
+{
+    int amulet = ana.Bag.First(o => o.Value.Gid == 2478).Key;
+    await ana.SendAsync(new ObjectSetPositionRequest(1, amulet, 0));
+    await Task.Delay(1500);
+    Failure.Unless(ana.Bag[amulet].Position == Bag && Stored(amulet) == Bag, "a level 1 character wears the level 5 amulet");
+    return "the level 5 amulet stays in the bag of a level 1 character";
+});
+await Step("equipment: put a level 1 piece on, off and on", async () =>
+{
+    // Test setup: the starting set begins at level 4, so staff rights hand out something wearable.
+    await ana.SayAsync($".item {LevelOneRing}");
+    await Player.UntilAsync(() => Uid("Gid = " + LevelOneRing) is not null, "the ring in the database");
+    wornUid = checked((int)(long)Uid("Gid = " + LevelOneRing)!);
+    ana.Bag.TryAdd(wornUid, (LevelOneRing, Bag));
+    foreach (int position in new[] { RingSlot, Bag, RingSlot })
+    {
+        await ana.SendAsync(new ObjectSetPositionRequest(1, wornUid, position));
+        await Player.UntilAsync(() => ana.Bag[wornUid].Position == position && Stored(wornUid) == position, $"position {position}");
+    }
+    return $"ring {LevelOneRing} worn, taken off and worn again, each time told to the client and stored";
+});
+await Step("combat: a level 1 fight, won with spells", async () =>
+{
+    var tally = await FightUntilAsync(won: 1);
+    return $"won on map {ana.Map}, {tally.Casts} casts, {tally.Damaging} of them reported damage";
+}, vital: true);
+await Step("experience: the win is paid and stored", async () =>
+{
+    long stored = 0;
+    await Player.UntilAsync(() => (stored = (long)Row("Experience")) > 0, "experience in the database");
+    return $"{stored} experience after the first win";
+});
+await Step("leveling: fights raise the level", async () =>
+{
+    if ((long)Row("Level") < 2) await FightUntilAsync(untilLevel: 2);
+    long level = (long)Row("Level");
+    Failure.Unless(level >= 2, "still level 1 after every hunting map");
+    Failure.Unless(ana.Saw<CharacterLevelUpEvent>(0), "the client was never told");
+    return $"level {level}, {Row("Experience")} experience, {Row("RemainingPoints")} points to spend";
+});
+await Step("persistence: both leave, note the state", async () =>
+{
+    ana.Dispose();
+    bea.Dispose();
+    await Task.Delay(3000);
+    before = Sheet(); bagBefore = Items(); barBefore = Bar();
+    return $"map {before[0][1]}, cell {before[0][2]}, level {before[0][0]}, {bagBefore.Count} objects, {barBefore.Count} spells on the bar";
+}, vital: true);
+await Step("server stops when asked", async () => $"exit code 0 and every port closed in {(await host.StopAsync(anaToken)).TotalSeconds:0.0} s", vital: true);
+await Step("server starts again on the same data", async () => $"ready in {(await host.StartAsync()).TotalSeconds:0} s", vital: true);
+await Step("persistence: same character after the restart", async () =>
+{
+    Same("character", before, Sheet());
+    Same("inventory", bagBefore, Items());
+    Same("spell bar", barBefore, Bar());
+    anaToken = await Host.LoginAsync("smokeana", "Smoke-pass-1");
+    ana = new Player();
+    var list = await ana.ConnectAsync("smokeana", await Host.GameTokenAsync(anaToken));
+    Failure.Unless(list.Any(c => c.Id == anaId), "the character is gone from the list");
+    await ana.EnterAsync(anaId);
+    Failure.Unless(ana.Map == (long)before[0][1]!, $"it came back on map {ana.Map}");
+    await Player.UntilAsync(() => ana.Bag.Count == bagBefore.Count, "the whole inventory");
+    Failure.Unless(ana.Bag[wornUid].Position == RingSlot, "the ring is no longer worn");
+    return $"level, experience, kamas, position, {bagBefore.Count} objects and {barBefore.Count} bar slots identical, and it plays";
+});
+await Step("server stops a second time, with a player online", async () => $"exit code 0 in {(await host.StopAsync(anaToken)).TotalSeconds:0.0} s");
+
+ana.Dispose();
+Console.WriteLine($"\n{passed} passed, {failed} failed, {skipped} not run.");
+if (keepLog || failed > 0) { string log = Path.Combine(Path.GetTempPath(), "ascendia-smoke-server.log"); File.WriteAllText(log, host.Log); Console.WriteLine($"Server log: {log}"); }
+return failed + skipped == 0 ? 0 : 1;
+
+async Task Step(string name, Func<Task<string>> run, bool vital = false)
+{
+    if (broken) { skipped++; Console.WriteLine($"SKIP  {name}: an earlier step it needs failed"); return; }
+    try { string seen = await run(); passed++; Console.WriteLine($"PASS  {name}: {seen}"); }
+    catch (Exception ex) { failed++; broken = vital; Console.WriteLine($"FAIL  {name}: {(ex is Failure ? ex.Message : ex)}"); }
+}
+
+object? Uid(string where) => host.Query("world.db", $"SELECT Uid FROM CharacterItems WHERE CharacterId = $i AND {where}", ("$i", anaId)).FirstOrDefault()?[0];
+long Stored(int uid) => (long)host.Query("world.db", "SELECT Position FROM CharacterItems WHERE Uid = $u", ("$u", uid))[0][0]!;
+object Row(string column) => host.Query("world.db", $"SELECT {column} FROM Characters WHERE Id = $i", ("$i", anaId))[0][0]!;
+List<object?[]> Sheet() => host.Query("world.db", "SELECT Level, MapId, CellId, Experience, Kamas, RemainingPoints, Breed, Sex, HeadId, Name FROM Characters WHERE Id = $i", ("$i", anaId));
+List<object?[]> Items() => host.Query("world.db", "SELECT Uid, Gid, Quantity, Position, Effects FROM CharacterItems WHERE CharacterId = $i ORDER BY Uid", ("$i", anaId));
+List<object?[]> Bar() => host.Query("world.db", "SELECT Slot, SpellId FROM CharacterSpellBar WHERE CharacterId = $i ORDER BY Slot", ("$i", anaId));
+
+static void Same(string what, List<object?[]> was, List<object?[]> now)
+{
+    static string Text(List<object?[]> rows) => string.Join('\n', rows.Select(r => string.Join('|', r)));
+    Failure.Unless(Text(was) == Text(now), $"the {what} changed:\n{Text(was)}\nbecame\n{Text(now)}");
+}
+
+(long Target, List<int> Path) WayOut(Player player)
+{
+    using var ways = System.Text.Json.JsonDocument.Parse(File.ReadAllBytes(Path.Combine(repository, "datos", "map_neighbours.json")));
+    var here = ways.RootElement.GetProperty(player.Map.ToString());
+    var edges = Board.Floor(repository, "map_edge_cells.json", player.Map);
+    var floor = Board.Floor(repository, "map_walkable_cells.json", player.Map);
+    floor.UnionWith(edges);
+    var sides = new (string Name, Func<int, bool> On)[]
+    {
+        ("right", c => c % 14 == 13), ("left", c => c % 14 == 0), ("top", c => c < 28), ("bottom", c => c >= 532),
+    };
+    foreach (var (name, on) in sides)
+    {
+        long to = here.GetProperty(name).GetInt64();
+        if (to <= 0) continue;
+        foreach (int cell in edges.Where(on))
+            if (Board.Path(player.Cell, cell, floor) is { Count: > 0 } path) return (to, path);
+    }
+    throw new Failure($"no way out of map {player.Map}");
+}
+
+// One or two monsters, all of them level 1.
+static bool Easy(ActorPositionInformation actor)
+{
+    if (actor.ActorInformation?.ActorCase is not ActorInformationCaseRolePlayActor { Value.ActorCase: RolePlayActorCaseMonsterGroupActor { Value.Identification: var group } }) return false;
+    return group.Underlings.Count <= 1 && group.Underlings.Append(group.MainCreature).All(m => m.Level == 1);
+}
+
+// Hunts easy groups until enough fights are won or the level is reached.
+async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, long untilLevel = long.MaxValue)
+{
+    int wins = 0, casts = 0, damaging = 0;
+    var maps = host.Query("world.db", """
+        SELECT DISTINCT MapId FROM MapMobs WHERE json_array_length(MembersJson) <= 2
+        AND NOT EXISTS (SELECT 1 FROM json_each(MembersJson) WHERE json_extract(value, '$.level') > 1) ORDER BY MapId NOT BETWEEN 153800000 AND 154700000, MapId LIMIT 60
+        """).Select(r => (long)r[0]!).ToList();
+    for (int round = 0; round < 2; round++)
+        foreach (long map in maps)
+        {
+            if (ana.Map != map)
+            {
+                await ana.SayAsync($".teleport {map}");
+                await Player.UntilAsync(() => ana.Map == map && ana.Actors.ContainsKey(anaId), $"hunting map {map}");
+            }
+            await Task.Delay(500);
+            var group = ana.Actors.Values.FirstOrDefault(Easy);
+            if (group == null) continue;
+            var (victory, c, d) = await FightAsync(group.ActorId);
+            casts += c; damaging += d;
+            if (victory) wins++;
+            await Task.Delay(1000);
+            if (wins >= won || (long)Row("Level") >= untilLevel) return (casts, damaging);
+        }
+    return wins >= won ? (casts, damaging) : untilLevel < long.MaxValue ? (casts, damaging) : throw new Failure($"no fight won in {casts} casts");
+}
+
+async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group)
+{
+    int start = ana.Mark, casts = 0, damaging = 0;
+    await ana.SendAsync(new AttackMonsterRequest(group));
+    await ana.ExpectAsync<FightJoinEvent>(from: start);
+    await Task.Delay(1500);
+    // The fight can be on another map than the group stood on.
+    var floor = Board.Floor(repository, "map_fight_cells.json", ana.Map, "f");
+    await ana.SendAsync(new FightReadyRequest(true));
+    int turnFrom = start;
+    for (int turn = 0; turn < 40; turn++)
+    {
+        FightEndEvent? end = null;
+        int mine = 0;
+        await Player.UntilAsync(() => (end = Ended()) != null || (mine = ana.TurnAfter(turnFrom)) > 0, "the next turn or the end", 90);
+        if (end != null) break;
+        turnFrom = mine;
+        await Task.Delay(400);
+        bool walked = false;
+        for (int cast = 0; cast < 2 && Ended() == null && Target() is int target; cast++)
+        {
+            if (Board.Distance(ana.Fighters[anaId], target) > 3)
+            {
+                var others = ana.Fighters.Where(f => f.Key != anaId && !ana.Dead.ContainsKey(f.Key)).Select(f => f.Value).ToHashSet();
+                var path = Board.Path(ana.Fighters[anaId], target, floor.Except(others).ToHashSet());
+                // Three movement points a turn.
+                if (!walked && path.Count > 2) await ana.WalkAsync(path.Take(Math.Min(4, path.Count - 1)).ToList());
+                walked = true;
+                if (Board.Distance(ana.Fighters[anaId], target) > 3) break;
+            }
+            int mark = ana.Mark;
+            await ana.SendAsync(new GameActionFightCastRequest(target, 13110));
+            await Task.Delay(900);
+            if (ana.Acted(mark)) casts++;
+            if (ana.SawDamage(mark)) damaging++;
+        }
+        if (Ended() == null) await ana.SendAsync(new FightTurnFinishRequest(false));
+    }
+    var result = Ended() ?? throw new Failure("the fight did not end in 40 turns");
+    await Player.UntilAsync(() => ana.Actors.ContainsKey(anaId) && ana.Map > 0, "the map after the fight");
+    return (result.Results.Any(r => r.Outcome == FightOutcome.ResultVictory && r.Fighter.FighterId == anaId), casts, damaging);
+
+    FightEndEvent? Ended() => ana.Last<FightEndEvent>(start);
+    int? Target() => ana.Fighters.Where(f => f.Key < 0 && !ana.Dead.ContainsKey(f.Key))
+        .Select(f => (int?)f.Value).OrderBy(c => Board.Distance(ana.Fighters[anaId], c!.Value)).FirstOrDefault();
+}
+
+string? Option(string name) => Array.IndexOf(args, name) is >= 0 and var at && at + 1 < args.Length ? args[at + 1] : null;
+
+static string FindRepository()
+{
+    for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
+        if (File.Exists(Path.Combine(folder.FullName, ".jondo-root")) && Directory.Exists(Path.Combine(folder.FullName, "datos"))) return folder.FullName;
+    throw new Failure("run it from the repository, or pass --root <path>");
+}

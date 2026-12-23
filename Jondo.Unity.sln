@@ -61,6 +61,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Jondo.Dofus2.Data", "Jondo.
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Jondo.Dofus2.Data.Tests", "Jondo.Dofus2.Data.Tests\Jondo.Dofus2.Data.Tests.csproj", "{28794AE2-1DDC-4F0F-AF55-C1403AF260D7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ascendia.Smoke", "Ascendia.Smoke\Ascendia.Smoke.csproj", "{68997291-D995-4E3E-9280-C1A2BA5F4C16}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -407,6 +409,18 @@ Global
 		{28794AE2-1DDC-4F0F-AF55-C1403AF260D7}.Release|x64.Build.0 = Release|Any CPU
 		{28794AE2-1DDC-4F0F-AF55-C1403AF260D7}.Release|x86.ActiveCfg = Release|Any CPU
 		{28794AE2-1DDC-4F0F-AF55-C1403AF260D7}.Release|x86.Build.0 = Release|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Debug|x64.Build.0 = Debug|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Debug|x86.Build.0 = Debug|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Release|Any CPU.Build.0 = Release|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Release|x64.ActiveCfg = Release|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Release|x64.Build.0 = Release|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Release|x86.ActiveCfg = Release|Any CPU
+		{68997291-D995-4E3E-9280-C1A2BA5F4C16}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE

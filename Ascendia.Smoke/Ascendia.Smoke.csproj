@@ -1,0 +1,19 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- The baseline acceptance run: starts a server on a throw-away data root and plays it over its
+       real sockets, with no Dofus client. See docs/ascendia/TESTING.md. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- The launcher service the client asks for its game token. -->
+    <Compile Include="../Jondo.Unity.Server/Zaap/ZaapService.cs" Link="ZaapService.cs" />
+    <PackageReference Include="ApacheThrift" Version="0.23.0" />
+    <ProjectReference Include="../Jondo.Unity.Protocol.Connection.Wire/Jondo.Unity.Protocol.Connection.Wire.csproj" />
+    <ProjectReference Include="../Jondo.Unity.Protocol.Game.Wire/Jondo.Unity.Protocol.Game.Wire.csproj" />
+    <PackageReference Include="Microsoft.Data.Sqlite" Version="10.0.9" />
+    <PackageReference Include="SQLitePCLRaw.bundle_e_sqlite3" Version="2.1.13" />
+  </ItemGroup>
+</Project>
