@@ -649,7 +649,7 @@ namespace Jondo.Unity.Launcher.UI
             _pasos = pasos;
             _cronometro.Restart();
 
-            EyebrowProgreso.Text = "JONDO EMULATOR";
+            EyebrowProgreso.Text = Branding.Name.ToUpperInvariant();
             TituloProgreso.Text = titulo;
             NotaProgreso.Text = "";
             NotaProgreso.IsVisible = false;

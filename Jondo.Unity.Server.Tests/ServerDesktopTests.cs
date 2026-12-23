@@ -203,7 +203,7 @@ public sealed class ServerDesktopTests
     [AvaloniaFact]
     public void Embedded_assets_are_available_without_loose_artwork_files()
     {
-        using var background = AssetLoader.Open(new Uri("avares://Jondo Server/Assets/servidor_fondo.jpg"));
+        using var background = AssetLoader.Open(new Uri("avares://Jondo Server/Assets/" + Jondo.Unity.Launcher.Branding.Background));
         using var bitmap = new Bitmap(background);
         Assert.True(bitmap.PixelSize.Width > 100);
         using var icon = AssetLoader.Open(new Uri("avares://Jondo Server/Assets/icono_servidor.ico"));

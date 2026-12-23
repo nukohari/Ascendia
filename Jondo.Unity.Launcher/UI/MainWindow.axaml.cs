@@ -150,7 +150,9 @@ namespace Jondo.Unity.Launcher.UI
 
             PrepararSelectorDeVersion();
 
-            Fondo.Source = LauncherSkin.LoadImage("dofus_bg_upscaled.jpg");
+            Fondo.Source = LauncherSkin.LoadImage(Branding.Background);
+            Logotipo.Source = LogotipoGrande.Source = LauncherSkin.LoadImage(Branding.Logo);
+            Credito.Text = Branding.Attribution;
             _reloj.Tick += (_, _) => MirarElEstado();
         }
 
@@ -396,9 +398,11 @@ namespace Jondo.Unity.Launcher.UI
         /// <summary>Shows the section due and switches off the other two.</summary>
         private void Recolocar()
         {
+            Portada.IsVisible = false;
             // The installer and the progress of an update take the whole card.
             if (RecolocarInstalador()) return;
 
+            Portada.IsVisible = _seccion is Seccion.Jugar or Seccion.Cuentas;
             PanelJugar.IsVisible = _seccion == Seccion.Jugar;
             PanelCuentas.IsVisible = _seccion == Seccion.Cuentas;
             PanelAjustes.IsVisible = _seccion == Seccion.Ajustes;
@@ -644,7 +648,7 @@ namespace Jondo.Unity.Launcher.UI
                 BorderBrush = new SolidColorBrush(cuenta.Selected ? LauncherSkin.Gold : LauncherSkin.TextTertiary),
                 Background = cuenta.Selected
                     ? new SolidColorBrush(LauncherSkin.Gold)
-                    : new SolidColorBrush(Color.FromArgb(0xB3, 7, 4, 2)),
+                    : new SolidColorBrush(Color.FromArgb(0xB3, 3, 8, 22)),
                 VerticalAlignment = Avalonia.Layout.VerticalAlignment.Center,
                 Child = cuenta.Selected
                     ? new Icon

@@ -13,8 +13,8 @@
        stronger one. Text comes in three tiers: CardText for what is read, TextSecondary for what
        explains, TextTertiary for what only situates.
 
-       The green of the play button and the purple of creating an account are the website's and
-       keep their gradients: they are the two actions the launcher exists for. Everything else is
+       The gold of the play button and the sapphire of creating an account («green» and «purple» by
+       upstream's class names) keep their gradients: they are the two actions the launcher exists for. Everything else is
        quiet (secondary and ghost buttons, segmented controls, option cards) so those two read
        first. -->
 
@@ -155,7 +155,7 @@
       <Setter Property="Opacity" Value="0.45" />
     </Style>
 
-    <!-- The two big ones: green plays and installs, purple creates and updates. -->
+    <!-- The two big ones: gold (class green) plays and installs, sapphire (class purple) creates and updates. -->
     <Style Selector="Button.launcher">
       <Setter Property="HorizontalContentAlignment" Value="Center" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -178,7 +178,7 @@
           <GradientStop Color="{DynamicResource GreenBottom}" Offset="1" />
         </LinearGradientBrush>
       </Setter>
-      <Setter Property="BorderBrush" Value="#B3A3E03B" />
+      <Setter Property="BorderBrush" Value="#B3F2D47A" />
     </Style>
     <Style Selector="Button.green:pointerover /template/ ContentPresenter">
       <Setter Property="Background">
@@ -205,13 +205,13 @@
           <GradientStop Color="{DynamicResource PurpleBottom}" Offset="1" />
         </LinearGradientBrush>
       </Setter>
-      <Setter Property="BorderBrush" Value="#B3D070D0" />
+      <Setter Property="BorderBrush" Value="#B37FB0FF" />
     </Style>
     <Style Selector="Button.purple:pointerover /template/ ContentPresenter">
       <Setter Property="Background">
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-          <GradientStop Color="#FFB453B4" Offset="0" />
-          <GradientStop Color="#FF6E2A6E" Offset="1" />
+          <GradientStop Color="#FF4A84F2" Offset="0" />
+          <GradientStop Color="#FF1F4DB4" Offset="1" />
         </LinearGradientBrush>
       </Setter>
       <Setter Property="BorderBrush" Value="{DynamicResource PurpleBorderBrush}" />
@@ -237,17 +237,17 @@
       <Setter Property="HorizontalContentAlignment" Value="Center" />
     </Style>
     <Style Selector="Button.secondary /template/ ContentPresenter">
-      <Setter Property="Background" Value="#FF22170E" />
+      <Setter Property="Background" Value="#FF13244C" />
       <Setter Property="BorderBrush" Value="#4DE6C280" />
       <Setter Property="Foreground" Value="{DynamicResource CardTextBrush}" />
     </Style>
     <Style Selector="Button.secondary:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#FF2F2014" />
+      <Setter Property="Background" Value="#FF1B3268" />
       <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}" />
       <Setter Property="Foreground" Value="White" />
     </Style>
     <Style Selector="Button.secondary:pressed /template/ ContentPresenter">
-      <Setter Property="Background" Value="#FF1A110A" />
+      <Setter Property="Background" Value="#FF0C1838" />
     </Style>
 
     <!-- Ghost: what is there without asking for attention: back, select all. -->
@@ -377,8 +377,8 @@
     <Style Selector="Button.seg.on /template/ ContentPresenter">
       <Setter Property="Background">
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-          <GradientStop Color="#FF3A2814" Offset="0" />
-          <GradientStop Color="#FF2A1C0F" Offset="1" />
+          <GradientStop Color="#FF1C3672" Offset="0" />
+          <GradientStop Color="#FF122550" Offset="1" />
         </LinearGradientBrush>
       </Setter>
       <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}" />
@@ -401,7 +401,7 @@
       <Setter Property="Foreground" Value="{DynamicResource CardTextBrush}" />
     </Style>
     <Style Selector="Button.option:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#FF1F150C" />
+      <Setter Property="Background" Value="#FF12224A" />
       <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}" />
       <Setter Property="Foreground" Value="{DynamicResource CardTextBrush}" />
     </Style>
@@ -468,7 +468,7 @@
       <Setter Property="Width" Value="14" />
       <Setter Property="Height" Value="14" />
       <Setter Property="Stroke" Value="3" />
-      <Setter Property="Foreground" Value="#FF1A1005" />
+      <Setter Property="Foreground" Value="#FF081127" />
       <Setter Property="Opacity" Value="0" />
     </Style>
     <Style Selector="Button.check.on w|Icon.tick">
@@ -496,8 +496,8 @@
     <Style Selector="Button.account.on /template/ ContentPresenter">
       <Setter Property="Background">
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-          <GradientStop Color="#FF33240F" Offset="0" />
-          <GradientStop Color="#FF1F150C" Offset="1" />
+          <GradientStop Color="#FF1A3268" Offset="0" />
+          <GradientStop Color="#FF12224A" Offset="1" />
         </LinearGradientBrush>
       </Setter>
       <Setter Property="BorderBrush" Value="#CCD4AF37" />
@@ -520,7 +520,7 @@
       <Setter Property="BorderBrush" Value="{DynamicResource HairlineBrush}" />
     </Style>
     <Style Selector="Button.path:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#FF140D07" />
+      <Setter Property="Background" Value="#FF0A142E" />
       <Setter Property="BorderBrush" Value="{DynamicResource HairlineStrongBrush}" />
     </Style>
 
@@ -564,7 +564,7 @@
     <Style Selector="TextBox.field:focus /template/ Border#PART_BorderElement">
       <Setter Property="BorderBrush" Value="{DynamicResource GoldBrush}" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="Background" Value="#E6070402" />
+      <Setter Property="Background" Value="#E6030816" />
     </Style>
     <Style Selector="TextBox.field:disabled /template/ Border#PART_BorderElement">
       <Setter Property="BorderBrush" Value="{DynamicResource DisabledFieldBorderBrush}" />
@@ -626,7 +626,7 @@
       <Setter Property="Background">
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
           <GradientStop Offset="0" Color="#4DD4AF37" />
-          <GradientStop Offset="1" Color="#1A1A120A" />
+          <GradientStop Offset="1" Color="#1A0A142E" />
         </LinearGradientBrush>
       </Setter>
       <Setter Property="BorderBrush" Value="#B3D4AF37" />

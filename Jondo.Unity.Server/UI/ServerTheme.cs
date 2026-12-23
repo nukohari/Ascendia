@@ -57,7 +57,7 @@ internal static class ServerTheme
         row.Children.Add(text);
         return new Border
         {
-            Child = row, Background = Brush(0xCC120D08), BorderBrush = Brush(border), BorderThickness = new Thickness(1),
+            Child = row, Background = Brush(0xCC0A1530), BorderBrush = Brush(border), BorderThickness = new Thickness(1),
             CornerRadius = new CornerRadius(14), Padding = new Thickness(12, 5), VerticalAlignment = VerticalAlignment.Center,
         };
     }
@@ -75,7 +75,7 @@ internal static class ServerTheme
         var card = Card(stack);
         card.Name = name;
         card.Padding = new Thickness(18, 14);
-        card.Background = Brush(0xE61A130C);
+        card.Background = Brush(0xE60C1836);
         return card;
     }
 
@@ -124,7 +124,7 @@ internal static class ServerTheme
     {
         var dialog = new Window
         {
-            Title = "Jondo Server", Width = 500, SizeToContent = SizeToContent.Height,
+            Title = Jondo.Unity.Launcher.Branding.ServerTitle, Width = 500, SizeToContent = SizeToContent.Height,
             CanResize = false, ShowInTaskbar = false, WindowStartupLocation = WindowStartupLocation.CenterOwner,
         };
         Window(dialog);

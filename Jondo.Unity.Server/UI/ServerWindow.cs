@@ -108,7 +108,7 @@ internal sealed class ServerWindow : Window
         _language = initialLanguage;
         try { _started = Process.GetCurrentProcess().StartTime; } catch { _started = DateTime.Now; }
         var game = Jondo.Unity.Launcher.GameVersion.Compiled;
-        Title = game == Jondo.Unity.Launcher.GameVersion.Stable ? "Jondo Server" : $"Jondo Server · {game.Client}";
+        Title = game == Jondo.Unity.Launcher.GameVersion.Stable ? Jondo.Unity.Launcher.Branding.ServerTitle : $"{Jondo.Unity.Launcher.Branding.ServerTitle} · {game.Client}";
         Width = 1280; Height = 760; MinWidth = 980; MinHeight = 600;
         WindowState = WindowState.Maximized;
         ServerTheme.Window(this);
@@ -171,14 +171,11 @@ internal sealed class ServerWindow : Window
     {
         try
         {
-            using var stream = AssetLoader.Open(new Uri("avares://Jondo Server/Assets/servidor_fondo.jpg"));
+            using var stream = AssetLoader.Open(new Uri("avares://Jondo Server/Assets/" + Jondo.Unity.Launcher.Branding.Background));
             _background = new Bitmap(stream);
-            // Crop the watermark strip before mirroring, like the original server background.
-            var crop = new CroppedBitmap(_background, new PixelRect(0, 0, (int)(_background.PixelSize.Width * .82), _background.PixelSize.Height));
             layers.Children.Add(new Image
             {
-                Source = crop, Stretch = Stretch.UniformToFill, Opacity = .5,
-                RenderTransform = new ScaleTransform(-1, 1), RenderTransformOrigin = RelativePoint.Center,
+                Source = _background, Stretch = Stretch.UniformToFill, Opacity = .8,
             });
         }
         catch (Exception ex) { System.Console.WriteLine($"[Server] Could not load the background: {ex.Message}"); }
@@ -191,19 +188,27 @@ internal sealed class ServerWindow : Window
                 StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(1, 1, RelativeUnit.Relative),
                 GradientStops =
                 {
-                    new GradientStop(Color.FromArgb(150, 8, 4, 2), 0),
-                    new GradientStop(Color.FromArgb(205, 10, 6, 3), .55),
-                    new GradientStop(Color.FromArgb(235, 6, 3, 1), 1),
+                    new GradientStop(Color.FromArgb(110, 3, 7, 20), 0),
+                    new GradientStop(Color.FromArgb(165, 4, 9, 26), .55),
+                    new GradientStop(Color.FromArgb(205, 2, 5, 16), 1),
                 },
             },
         });
         layers.Children.Add(new StarField { IsHitTestVisible = false, Opacity = .55 });
     }
 
+    private static Control BuildLogo()
+    {
+        using var stream = AssetLoader.Open(new Uri("avares://Jondo Server/Assets/" + Jondo.Unity.Launcher.Branding.Logo));
+        var logo = new Image { Name = "Logo", Source = new Bitmap(stream), Height = 104, Margin = new Thickness(14, 16, 14, 16) };
+        RenderOptions.SetBitmapInterpolationMode(logo, BitmapInterpolationMode.HighQuality);
+        return logo;
+    }
+
     private Control BuildSidebar()
     {
         var top = new StackPanel { Spacing = 4 };
-        top.Children.Add(new LogoBanner { First = "JONDO", Second = "SERVER", Height = 64, Margin = new Thickness(10, 18, 10, 22) });
+        top.Children.Add(BuildLogo());
         foreach (var (page, icon, _, _) in Navigation)
         {
             var label = ServerTheme.Text("", 14, LauncherPalette.TextSecondary);
@@ -256,6 +261,10 @@ internal sealed class ServerWindow : Window
         _stop.Padding = new Thickness(12, 10);
         _stop.Tag = stopText;
         bottom.Children.Add(_stop);
+        var credit = ServerTheme.Text(Jondo.Unity.Launcher.Branding.Attribution, 10, LauncherPalette.TextTertiary);
+        credit.Name = "Attribution";
+        credit.TextWrapping = TextWrapping.Wrap;
+        bottom.Children.Add(credit);
 
         var dock = new DockPanel();
         DockPanel.SetDock(bottom, Dock.Bottom);
@@ -263,7 +272,7 @@ internal sealed class ServerWindow : Window
         dock.Children.Add(top);
         return new Border
         {
-            Child = dock, Background = ServerTheme.Brush(0xD90C0704),
+            Child = dock, Background = ServerTheme.Brush(0xD9060D22),
             BorderBrush = ServerTheme.Brush(LauncherPalette.HairlineStrong), BorderThickness = new Thickness(0, 0, 1, 0),
         };
     }

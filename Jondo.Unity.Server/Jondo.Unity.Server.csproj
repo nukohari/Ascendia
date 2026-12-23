@@ -12,7 +12,7 @@
     <RootNamespace>Jondo.Unity.Launcher</RootNamespace>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>annotations</Nullable>
-    <ApplicationIcon>icono_servidor.ico</ApplicationIcon>
+    <ApplicationIcon>..\launcher_assets\ascendia.ico</ApplicationIcon>
     <!-- It runs as whoever starts it, never as administrator, on Windows 10 and 11. -->
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AssemblyTitle>Jondo Server</AssemblyTitle>
@@ -81,8 +81,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <AvaloniaResource Include="../launcher_assets/servidor_fondo.jpg" Link="Assets/servidor_fondo.jpg" />
-    <AvaloniaResource Include="icono_servidor.ico" Link="Assets/icono_servidor.ico" />
+    <AvaloniaResource Include="../launcher_assets/ascendia_bg.jpg" Link="Assets/ascendia_bg.jpg" />
+    <AvaloniaResource Include="../launcher_assets/ascendia_logo.png" Link="Assets/ascendia_logo.png" />
+    <AvaloniaResource Include="../launcher_assets/ascendia.ico" Link="Assets/icono_servidor.ico" />
   </ItemGroup>
 
   <!-- NOTHING GETS PUBLISHED WITH A RED TEST.
