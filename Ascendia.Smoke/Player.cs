@@ -116,6 +116,11 @@ internal sealed class Player(IPAddress? from = null) : IDisposable
     public bool SawDamage(int from)
         => _seen.Skip(from).OfType<GameActionFightEvent>().Any(a => a.SourceId == Id && a.Payload is FightActionCaseLifePointsLost l && l.Value.TargetId != Id);
 
+    /// <summary>What each of its casts since that mark took from its action points.</summary>
+    public List<int> Spent(int from)
+        => _seen.Skip(from).OfType<GameActionFightEvent>().Where(a => a.SourceId == Id && a.ActionType == 102)
+            .Select(a => a.Payload).OfType<FightActionCasePointsVariation>().Where(v => v.Value.TargetId == Id).Select(v => -v.Value.Delta).ToList();
+
     public static async Task UntilAsync(Func<bool> done, string what, int seconds = 20)
     {
         for (var end = DateTime.UtcNow.AddSeconds(seconds); DateTime.UtcNow < end; await Task.Delay(50)) if (done()) return;

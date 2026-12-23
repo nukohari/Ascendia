@@ -4,7 +4,7 @@ using Jondo.Unity.Protocol.Game;
 
 // Ascendia's baseline run. Every line it prints as PASS was observed over the server's real sockets or
 // read back from its database; it says nothing about how the Dofus client draws any of it.
-const int Iop = 8, IopHead = 113, Bag = 63, RingSlot = 2, LevelOneRing = 787;
+const int Iop = 8, IopHead = 113, IopSpell = 13110, Bag = 63, RingSlot = 2, LevelOneRing = 787;
 
 string repository = Option("--root") ?? FindRepository();
 string binary = Option("--server") ?? Host.FindBinary(repository);
@@ -331,6 +331,24 @@ await Step("shards: enough make one of the next, by the window's button and by t
         && Shards(21829) == 5 && Shards(21830) == 3, $"answered {short_.GetProperty("said")}, {unknown}, {refused}");
     return $"{3 * each + 5} Common became 5 and 3 Uncommon, {each} for each; too few, an unknown rarity and a false token are refused";
 });
+await Step("spells: a slot and -1 AP are bought for one spell, worn, and paid by its casts", async () =>
+{
+    var have = new[] { 21829, 21830, 21833 }.ToDictionary(g => g, Shards);
+    foreach (var (gid, count) in new[] { (21829, 500), (21830, 1000), (21833, 30) }) await ana.SayAsync($".item {gid} {count}");
+    await Player.UntilAsync(() => Shards(21829) == have[21829] + 500 && Shards(21830) == have[21830] + 1000 && Shards(21833) == have[21833] + 30, "the shards of the test");
+    long cost = (long)host.Query("world.db", "SELECT APCost FROM SpellLevels WHERE SpellId = $s ORDER BY Grade DESC LIMIT 1", ("$s", IopSpell))[0][0]!;
+    foreach (var (words, answer) in new[] { ("equip ap", "is not unlocked"), ("slot", "Slot 1 of"), ("unlock ap", "-1 AP is unlocked"), ("unlock cooldown", "no cooldown"), ("equip ap", "in slot 1"), ("slot", "You have") })
+        await SpellAsync(words, answer);
+    Failure.Unless(have.All(h => Shards(h.Key) == h.Value), "the costs were not taken as they were");
+
+    int mark = ana.Mark;
+    await FightUntilAsync(won: 1, monsterLevel: 20, onTurn: () => SpellAsync("remove 1", "Not during a fight"));
+    var told = await ana.ExpectAsync<ApplySpellModifierEvent>(m => m.ActorId == anaId && m.Modifier!.SpellId == IopSpell, mark);
+    Failure.Unless(told.Modifier is { ModifierType: (SpellModifierType)5, Context: 1 }, $"the client was told {told.Modifier}");
+    var paid = ana.Spent(mark);
+    Failure.Unless(paid.Count > 0 && paid.All(p => p == cost - 1), $"casts of a {cost} AP spell cost {string.Join(", ", paid)}");
+    return $"1000 Uncommon, 500 Common and 30 Legendary taken; {paid.Count} cast(s) cost {cost - 1} AP instead of {cost}; no change in a fight";
+});
 await Step("persistence: both leave, note the state", async () =>
 {
     ana.Dispose();
@@ -357,7 +375,8 @@ await Step("persistence: same character after the restart", async () =>
     int mark = ana.Mark;
     await ana.SayAsync(".difficulty");
     await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.StartsWith("Your world difficulty: Exalted")), mark);
-    return $"level, experience, kamas, position, difficulty, {bagBefore.Count} objects and {barBefore.Count} bar slots identical, and it plays";
+    await SpellAsync("", "slot 1 -1 AP");
+    return $"level, experience, kamas, position, difficulty, the spell's slot, {bagBefore.Count} objects and {barBefore.Count} bar slots identical, and it plays";
 });
 await Step("ascended: the same monsters are the same Ascended ones after the restart", async () =>
 {
@@ -407,6 +426,12 @@ object? Uid(string where) => host.Query("world.db", $"SELECT Uid FROM CharacterI
 long Shards(int gid) => (long)host.Query("world.db", "SELECT COALESCE(SUM(Quantity), 0) FROM CharacterItems WHERE CharacterId = $i AND Gid = $g", ("$i", anaId), ("$g", gid))[0][0]!;
 long Stored(int uid) => (long)host.Query("world.db", "SELECT Position FROM CharacterItems WHERE Uid = $u", ("$u", uid))[0][0]!;
 object Row(string column) => host.Query("world.db", $"SELECT {column} FROM Characters WHERE Id = $i", ("$i", anaId))[0][0]!;
+async Task SpellAsync(string words, string answer)
+{
+    int mark = ana.Mark;
+    await ana.SayAsync($".spell {IopSpell} {words}");
+    await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains(answer)), mark);
+}
 string AscendiaRow(string column) => (string)host.Query("world.db", $"SELECT {column} FROM CharacterAscendia WHERE CharacterId = $i", ("$i", anaId))[0][0]!;
 List<object?[]> Sheet() => host.Query("world.db", "SELECT Level, MapId, CellId, Experience, Kamas, RemainingPoints, Breed, Sex, HeadId, Name FROM Characters WHERE Id = $i", ("$i", anaId));
 List<object?[]> Items() => host.Query("world.db", "SELECT Uid, Gid, Quantity, Position, Effects FROM CharacterItems WHERE CharacterId = $i ORDER BY Uid", ("$i", anaId));
@@ -448,7 +473,7 @@ static bool Easy(ActorPositionInformation actor, int level, HashSet<long>? kinds
 
 // Hunts easy groups until enough fights are won or the level is reached. Most level 1
 // monsters are worth 0 experience in the game's own data; "paying" keeps to those that are not.
-async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, long untilLevel = long.MaxValue, bool paying = false, int monsterLevel = 1, int from = 0)
+async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, long untilLevel = long.MaxValue, bool paying = false, int monsterLevel = 1, int from = 0, Func<Task>? onTurn = null)
 {
     int wins = 0, casts = 0, damaging = 0;
     var paid = paying ? host.Query("world.db", "SELECT Id FROM Monsters WHERE json_extract(Grades, '$.Array[0].gradeXp') > 0").Select(r => (long)r[0]!).ToHashSet() : null;
@@ -460,7 +485,7 @@ async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, lo
             await Task.Delay(500);
             var group = ana.Actors.Values.FirstOrDefault(a => Easy(a, monsterLevel, paid, from));
             if (group == null) continue;
-            var (victory, c, d) = await FightAsync(group.ActorId);
+            var (victory, c, d) = await FightAsync(group.ActorId, onTurn);
             casts += c; damaging += d;
             if (victory) wins++;
             await Task.Delay(1000);
@@ -497,7 +522,7 @@ long LifeOf(long monster, int grade) => (long)host.Query("world.db", """
     WHERE m.Id = $m AND json_extract(g.value, '$.grade') = $g
     """, ("$m", monster), ("$g", grade))[0][0]!;
 
-async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group)
+async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group, Func<Task>? onTurn = null)
 {
     int start = ana.Mark, casts = 0, damaging = 0;
     await ana.SendAsync(new AttackMonsterRequest(group));
@@ -515,6 +540,7 @@ async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group)
         if (end != null) break;
         turnFrom = mine;
         await Task.Delay(400);
+        if (turn == 0 && onTurn != null) await onTurn();
         bool walked = false;
         for (int cast = 0; cast < 2 && Ended() == null && Target() is int target; cast++)
         {
@@ -530,7 +556,7 @@ async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group)
                 if (Board.Distance(ana.Fighters[anaId], target) > 3) break;
             }
             int mark = ana.Mark;
-            await ana.SendAsync(new GameActionFightCastRequest(target, 13110));
+            await ana.SendAsync(new GameActionFightCastRequest(target, IopSpell));
             await Task.Delay(900);
             if (ana.Acted(mark)) casts++;
             if (ana.SawDamage(mark)) damaging++;

@@ -95,7 +95,7 @@ namespace Jondo.Unity.Server.Ascendia
 
         // ─── What they do ───────────────────────────────────────────────────────────────
 
-        private static SpellAspect AspectOf(SpellEnhancement enhancement) => enhancement.Effect switch
+        internal static SpellAspect AspectOf(SpellEnhancement enhancement) => enhancement.Effect switch
         {
             SpellEnhancement.Damage => SpellAspect.BaseDamagePercent,
             SpellEnhancement.Healing => SpellAspect.HealingPercent,
@@ -113,8 +113,8 @@ namespace Jondo.Unity.Server.Ascendia
         /// How the client is told of an enhancement (<see cref="SpellModifiers"/>); null for what only the server works out.
         /// </summary>
         /// <remarks>
-        /// NOT MEASURED: 6, the cast interval, and 8, the cast in line. No capture has them. They are the two numbers left
-        /// between those that were read, and what the client of Dofus 2 called them in the same list.
+        /// NOT MEASURED: 6 and 8. The protocol names them the cast interval and the cast in line (SpellModifierType), and no
+        /// capture has either, so whether the client goes by them has to be seen in the game.
         /// </remarks>
         internal static (int Kind, int Action)? OnTheWire(SpellAspect aspect) => aspect switch
         {
