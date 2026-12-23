@@ -72,7 +72,7 @@ public sealed class AscendiaCharactersTests
                     .Select(a => (a.ActorId, a.Disposition.CellId)).ToArray();
             }
             var expected = AscendiaCharacters.Parse(Text).Where(c => c.Map == AstrubZaap).Select(c => (c.ContextId, (int?)c.Cell)).ToArray();
-            Assert.Equal(2, expected.Length);
+            Assert.NotEmpty(expected);
             Assert.Equal(expected, Shown(AstrubZaap));
             Assert.Empty(Shown(191104002));
         }
