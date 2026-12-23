@@ -18,7 +18,7 @@ or endgame mechanics may be added before it.**
 | Local server, databases, configuration | Works on Linux and Windows |
 | Start and stop | Verified on Linux and Windows: a clean stop, a restart, and a stop with a player online |
 | Baseline features | Verified through the server's sockets with an automated player, not with the Dofus client |
-| **Real Dofus 3.6.10.11 client** | **Partly verified** by the owner on Windows: login, character creation, leveling up |
+| **Real Dofus 3.6.10.11 client** | **Partly verified** by the owner on Windows: login, creation, maps, fights, leveling and equipment |
 | Branding | Done in the launcher, server window, database and server list data |
 | Public access | None. The server answers this computer only (see the port 8888 fix below) |
 
@@ -89,8 +89,14 @@ Played by the owner on their Windows PC on 2026-12-23, with the separate 3.6.10.
 |---|---|
 | Launcher, JondoFix and connection | The game opened and reached the server choice screen |
 | Login and character creation | Confirmed by the owner |
-| Leveling up | Confirmed by the owner. How the level was gained was not recorded |
-| Map changes, fights, equipment, saving after a logout and a server restart | **Not confirmed yet** |
+| Map changes | 8 completed: 6 walked, 1 through an NPC and 1 through a passage (server log) |
+| Combat and spells | 3 fights won, 8 spells cast, 212 damage dealt (server log) |
+| Leveling | Level 1 to 3 with 989 experience, from 6 achievements and a quest step (server log) |
+| Equipment | 6 items put on and stored (server log and database). Taking one off was not tried |
+| Saving across a server restart | The level, position and items are in the database after the restart. Loading them in the game is **not confirmed yet** |
+| Experience from fights | **Not confirmed.** The three tutorial fights gave 0, because those five monsters are worth 0 in JondoEmu's data. Whether the official game does the same was not checked. The automated player did earn fight experience |
+
+The log showed no error that affected play. The client's one unrecognized request (`knc`) is on JondoEmu's ignored list.
 
 ### Not verified
 
@@ -116,8 +122,9 @@ Played by the owner on their Windows PC on 2026-12-23, with the separate 3.6.10.
 8. **The launcher advertises experimental 3.8.2.5** with a "NEW" badge. Stay on Stable.
 9. **Vulnerable dependency.** `System.Net.Http.WinHttpHandler` 10.0.0 has a moderate advisory,
    [GHSA-8965-ccpx-x224](https://github.com/advisories/GHSA-8965-ccpx-x224). Inherited, not updated.
-10. **MelonLoader installs the .NET 6 runtime**, which Microsoft no longer updates.
-11. JondoEmu lists its own incomplete features in the [README](README.md).
+10. **Monster 2785 has no spells** in the inherited data; the server logs a warning.
+11. **MelonLoader installs the .NET 6 runtime**, which Microsoft no longer updates.
+12. JondoEmu lists its own incomplete features in the [README](README.md).
 
 ## Next steps
 

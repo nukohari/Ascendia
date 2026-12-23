@@ -2,8 +2,8 @@
 
 This runs Ascendia on your own computer, for you only. Nothing here opens it to a network.
 
-> Steps 1 to 4 were run on a Windows PC on 2026-12-23. In step 5, login, character creation and leveling up
-> are confirmed; the rest is still being checked. See
+> Steps 1 to 4 were run on a Windows PC on 2026-12-23. Step 5 works too: login, character
+> creation, map changes, fights, leveling and equipment. Loading a character after a server restart is still to be confirmed. See
 > [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
 
 ## What you need
