@@ -109,7 +109,7 @@ old file beside it, with the date in its name.
 
 ## World difficulty
 
-Press the shield button above the menu bar and choose one. In the chat, `.difficulty` shows yours and `.difficulty Mythic`
+Press the shield button in the grey box attached to the game's menu and choose one. In the chat, `.difficulty` shows yours and `.difficulty Mythic`
 changes it. The choices are Normal, Awakened,
 Exalted, Mythic, Ascendant and Transcendent. It is remembered, and cannot be changed during a fight. In a party the leader's
 choice counts. [BALANCE_CONFIG.md](../../BALANCE_CONFIG.md) has the figures and how to change them.
@@ -123,11 +123,11 @@ type `.ascended` in the chat, to see which they are and what their modifiers do.
 
 ## Ascension levels
 
-Past level 200, fights above Normal difficulty give Ascension experience. The crystal button above the menu bar, or
+Past level 200, fights above Normal difficulty give Ascension experience. The crystal button in the grey box attached to the menu, or
 `.ascension` in the chat, shows your level and what is left to the next.
 
-To use other pictures for the two buttons, replace `difficulty.png` and `ascension.png` in `content\ascendia\icons`: square
-PNGs with a transparent background.
+Every picture of Ascendia's (buttons, windows, emblem, rings) can be replaced with a PNG in `content\ascendia\icons`: the
+[list there](../../content/ascendia/icons/README.md) has the names and sizes.
 
 ## One account at a time
 

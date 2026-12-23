@@ -383,7 +383,7 @@ public sealed class AscendedMonsterTests : IDisposable
         var group = Mobs(3);
         group.Members[0].Ascended = new(Figures.Rarity("rare")!, []);
         group.Members[2].Ascended = new(Figures.Rarity("legendary")!, []);
-        Assert.Equal([new(Group, 0, "#3D8BFF"), new(Group, 2, "#FFB81C")], ControlApi.AurasOf(group));
+        Assert.Equal([new(Group, 0, "#3D8BFF", 2), new(Group, 2, "#FFB81C", 4)], ControlApi.AurasOf(group));
         Assert.Empty(ControlApi.AurasOf(Mobs(3)));
     }
 
@@ -391,7 +391,7 @@ public sealed class AscendedMonsterTests : IDisposable
     public void An_aura_never_gives_away_a_hidden_or_dead_monster()
     {
         var fight = Fight("normal", Monster("epic"), Monster(""), Monster("common"));
-        Assert.Equal([new(fight.Rojo[0].Id, 0, "#A64DFF"), new(fight.Rojo[2].Id, 0, "#D9D9D9")], ControlApi.AurasIn(fight));
+        Assert.Equal([new(fight.Rojo[0].Id, 0, "#A64DFF", 3), new(fight.Rojo[2].Id, 0, "#D9D9D9", 0)], ControlApi.AurasIn(fight));
         fight.Rojo[0].ToldInvisible = true;
         fight.Rojo[2].CurrentHP = 0;
         Assert.Empty(ControlApi.AurasIn(fight));

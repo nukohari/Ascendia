@@ -163,6 +163,9 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>A fighter's rarity, with today's figures; null when it is not Ascended.</summary>
         internal static MonsterRarity? RarityOf(Fighter fighter) => Figures.Rarity(fighter.Ascended?.Rarity);
 
+        /// <summary>A rarity's place among them all, from the most common.</summary>
+        internal static int RankOf(MonsterRarity rarity) => Figures.Rarities.TakeWhile(r => r.Id != rarity.Id).Count();
+
         /// <summary>The Ascended Monsters standing in a fight, one to a line; empty without any.</summary>
         internal static string Describe(FightInstance fight, bool explained = false)
             => Lines(fight.Rojo.Where(m => m.IsAlive && m.Ascended != null && m.DifficultyLife != 0)

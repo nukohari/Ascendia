@@ -30,6 +30,7 @@ namespace Jondo.Unity.Server.Network
             var counts = WorldDifficulty.For(id);
             int level = me.State.CharacterLevel;
             bool on = AscensionLevels.Enabled;
+            var (gained, needed) = on ? AscensionLevels.Towards(level, me.State.Experience) : (0, 0);
             return new
             {
                 said,
@@ -44,6 +45,8 @@ namespace Jondo.Unity.Server.Network
                     on,
                     level = on && level >= AscensionLevels.LastRegular ? AscensionLevels.Of(level) : -1,
                     progress = on ? AscensionLevels.Progress(level, me.State.Experience) : 0,
+                    gained,
+                    needed,
                     text = on ? AscensionLevels.Describe(level, me.State.Experience) : "",
                 },
             };

@@ -124,6 +124,8 @@ public sealed class AscensionLevelTests : IDisposable
         Assert.Equal(0, AscensionLevels.Progress(150, ExperienceTable.LevelFloor(150)));
         Assert.Equal(0, AscensionLevels.Progress(205, from));
         Assert.Equal(.5, AscensionLevels.Progress(205, from + (to - from) / 2), 3);
+        Assert.Equal((7, to - from), AscensionLevels.Towards(205, from + 7));
+        Assert.Equal((0, 0), AscensionLevels.Towards(150, ExperienceTable.LevelFloor(150)));
         Assert.Equal(1, AscensionLevels.Progress(ExperienceTable.MaxLevel, ExperienceTable.LevelFloor(ExperienceTable.MaxLevel)));
     }
 

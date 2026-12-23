@@ -280,12 +280,12 @@ await Step("ascended: the client mod is told where to draw the auras", async () 
     var groups = ana.Actors.Values.Where(a => Easy(a, 40, null, 21)).ToList();
     var (status, body) = await Host.PostAsync("monsters/auras", new { token = anaToken });
     Failure.Unless(status == HttpStatusCode.OK && body.GetProperty("on").GetBoolean(), $"answered {status}");
-    var auras = body.GetProperty("auras").EnumerateArray().Select(a => (Actor: a.GetProperty("actor").GetInt64(), Place: a.GetProperty("place").GetInt32(), Colour: a.GetProperty("colour").GetString())).ToList();
+    var auras = body.GetProperty("auras").EnumerateArray().Select(a => (Actor: a.GetProperty("actor").GetInt64(), Place: a.GetProperty("place").GetInt32(), Colour: a.GetProperty("colour").GetString(), Rank: a.GetProperty("rank").GetInt32(), Rarity: a.GetProperty("rarity").GetString())).ToList();
     foreach (var group in groups)
     {
         int size = 1 + ((RolePlayActorCaseMonsterGroupActor)((ActorInformationCaseRolePlayActor)group.ActorInformation!.ActorCase!).Value.ActorCase!).Value.Identification.Underlings.Count;
         var its = auras.Where(a => a.Actor == group.ActorId).ToList();
-        Failure.Unless(its.Select(a => a.Place).SequenceEqual(Enumerable.Range(0, size)) && its.All(a => a.Colour == "#FFB81C"), $"group {group.ActorId} of {size} has {string.Join(", ", its)}");
+        Failure.Unless(its.Select(a => a.Place).SequenceEqual(Enumerable.Range(0, size)) && its.All(a => a.Colour == "#FFB81C" && a.Rank == 4 && a.Rarity == "legendary"), $"group {group.ActorId} of {size} has {string.Join(", ", its)}");
     }
     var (refused, _) = await Host.PostAsync("monsters/auras", new { token = "not-a-token" });
     Failure.Unless(refused == HttpStatusCode.Unauthorized, $"a false token is answered {refused}");

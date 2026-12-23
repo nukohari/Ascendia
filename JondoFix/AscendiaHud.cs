@@ -14,20 +14,24 @@ using UnityEngine.UIElements;
 namespace JondoFix
 {
     /// <summary>
-    /// Ascendia's two buttons over the game's menu bar: the world difficulty, chosen in the panel it opens, and
-    /// the character's Ascension.
+    /// Ascendia's two buttons, in a box attached to the game's menu bar: the world difficulty, chosen in the window it
+    /// opens, and the character's Ascension, in another.
     /// </summary>
     /// <remarks>
     /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>); this asks as the
     /// session's own account, draws the answer and sends the choice. What the server tells the player on its own
-    /// comes with the answer and is shown for a while at the top of the screen. The buttons stand above the client's own grid
-    /// of menu buttons and are there while it is. Their pictures are content/ascendia/icons/difficulty.png and
-    /// ascension.png, square with a transparent background: put others in their place and they are read again.
+    /// comes with the answer and is shown for a while at the top of the screen. The box is one more
+    /// piece of the client's own menu, in its colours and with tiles of its size: it goes where the player puts the
+    /// menu, upright or lying, and is there while it is. The pictures are files that can be replaced: see AscendiaArt.
     /// </remarks>
     internal static class AscendiaHud
     {
-        private const float Size = 48f, Gap = 8f, PanelWidth = 400f;
-        private const float NoticeWidth = 640f, NoticeSeconds = 7f;
+        /// <summary>How much larger than its grid of buttons the menu's own frame can be, with its handle.</summary>
+        private const float FrameMargin = 60f;
+        /// <summary>The menu's colours: its frame and its tiles, as they are on the screen.</summary>
+        private static readonly Color Frame = new Color(0.243f, 0.251f, 0.329f, 1f), Tile = new Color(0.302f, 0.314f, 0.463f, 1f), TileLit = new Color(0.40f, 0.42f, 0.60f, 1f);
+        private const float NoticeWidth = 760f, NoticeSeconds = 10f;
+        private static readonly Color Gold = new Color(0.94f, 0.72f, 0.24f), Sapphire = new Color(0.27f, 0.51f, 0.94f), Faint = new Color(0.78f, 0.79f, 0.88f);
         private const float Again = 2f, WhenOff = 60f;
         private static readonly string[] Buttons = { "difficulty", "ascension" };
 
@@ -37,36 +41,48 @@ namespace JondoFix
             public bool Fighting, AscensionOn;
             public int Level = -1;
             public float Progress;
+            public long Gained, Needed;
             public List<string> Notices = new List<string>();
             public List<(string Id, string Name, double Life, double Damage, double Experience)> Difficulties = new List<(string, string, double, double, double)>();
         }
 
         private static readonly ConcurrentQueue<Action> ToUnity = new ConcurrentQueue<Action>();
+        private static readonly Dictionary<string, VisualElement> Tiles = new Dictionary<string, VisualElement>();
         private static readonly Dictionary<string, VisualElement> Icons = new Dictionary<string, VisualElement>();
-        private static readonly Dictionary<string, (DateTime At, Texture2D Picture)> Pictures = new Dictionary<string, (DateTime, Texture2D)>();
         private static readonly Queue<string> Notices = new Queue<string>();
-        private static VisualElement _menu, _bar, _panel, _notice;
+        private static VisualElement _menu, _bar, _notice;
         private static float _noticeUntil;
         private static State _state;
-        private static string _open = "";
-        private static string _drawn = "";
-        private static bool _asking, _off, _told;
+        private static readonly Dictionary<string, AscendiaWindow> Windows = new Dictionary<string, AscendiaWindow>
+        {
+            ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 760f, 600f),
+            ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 620f, 330f),
+        };
+        /// <summary>What each window shows, to draw it again only when that changes.</summary>
+        private static readonly Dictionary<string, string> Drawn = new Dictionary<string, string>();
+        private static string _told = "";
+        private static int _tellings;
+        private static bool _asking, _off;
         private static float _askedAt = -WhenOff;
 
         /// <summary>From the mod's OnUpdate.</summary>
         internal static void Tick()
         {
             while (ToUnity.TryDequeue(out var action)) action();
-            if (MonsterGroupTooltip.Token.Length == 0 || Time.frameCount % 15 != 0) return;
+            AscendiaWindow.Tick();
+            if (MonsterGroupTooltip.Token.Length == 0 || Time.frameCount % 6 != 0) return;
 
             bool shown = MenuShown();
-            if (_menu == null) return;
+            if (_menu == null)
+            {
+                foreach (var window in Windows.Values) if (window.IsOpen) window.Close();
+                return;
+            }
             if (!_asking && Time.realtimeSinceStartup - _askedAt >= (_off ? WhenOff : Again)) Ask("ascendia/hud");
             ShowNotices();
             if (!shown)
             {
                 if (_bar != null) _bar.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
-                ClosePanel();
                 return;
             }
             if (_state == null) return;
@@ -102,157 +118,255 @@ namespace JondoFix
             return layer;
         }
 
-        /// <summary>The bar just above the grid, on the layer of the interface that holds the grid: under the client's windows.</summary>
+        /// <summary>
+        /// The frame drawn round the grid: the outermost element over it that is hardly larger than it is.
+        /// </summary>
+        private static Rect MenuFrame()
+        {
+            var grid = _menu.worldBound;
+            var frame = grid;
+            for (var e = _menu.hierarchy.parent; e != null; e = e.hierarchy.parent)
+            {
+                var bound = e.worldBound;
+                if (bound.width > grid.width + FrameMargin || bound.height > grid.height + FrameMargin) break;
+                if (bound.width >= frame.width && bound.height >= frame.height) frame = bound;
+            }
+            return frame;
+        }
+
+        /// <summary>The client's buttons in the grid that can be seen.</summary>
+        private static void Slots(VisualElement element, List<Rect> into)
+        {
+            for (int i = 0; i < element.hierarchy.childCount; i++)
+            {
+                var child = element.hierarchy[i];
+                if (child.resolvedStyle.display == DisplayStyle.None) continue;
+                if (child.TryCast<Il2CppCore.UILogic.Components.Slots.Slot>() == null) Slots(child, into);
+                else if (child.worldBound.width > 4f) into.Add(child.worldBound);
+            }
+        }
+
+        /// <summary>The box against the menu's frame, on the layer of the interface that holds the menu: under the client's windows.</summary>
         private static void Place()
         {
             var layer = Layer();
             if (_bar == null || _bar.panel == null || _bar.hierarchy.parent != layer)
             {
                 _bar?.RemoveFromHierarchy();
-                _bar = AdminItemsUi.Row();
+                _bar = new VisualElement();
                 _bar.name = "JondoAscendiaHud";
                 _bar.style.position = new StyleEnum<Position>(Position.Absolute);
+                Round(_bar, 4f);
+                Tiles.Clear();
                 Icons.Clear();
                 foreach (string name in Buttons)
                 {
+                    var tile = new VisualElement();
+                    tile.name = "JondoAscendia_" + name;
+                    tile.style.position = new StyleEnum<Position>(Position.Absolute);
+                    Round(tile, 3f);
                     var icon = new VisualElement();
-                    icon.name = "JondoAscendia_" + name;
-                    icon.style.width = new StyleLength(Size);
-                    icon.style.height = new StyleLength(Size);
-                    icon.style.marginRight = new StyleLength(Gap);
-                    icon.style.flexShrink = new StyleFloat(0f);
-                    icon.AddManipulator(new Clickable(AdminItemsUi.Do(() => Toggle(name))).Cast<IManipulator>());
+                    icon.pickingMode = PickingMode.Ignore;
+                    icon.style.position = new StyleEnum<Position>(Position.Absolute);
+                    icon.style.left = icon.style.right = icon.style.top = icon.style.bottom = new StyleLength(2f);
+                    tile.Add(icon);
+                    tile.AddManipulator(new Clickable(AdminItemsUi.Do(() => Toggle(name))).Cast<IManipulator>());
+                    Tiles[name] = tile;
                     Icons[name] = icon;
-                    _bar.Add(icon);
+                    _bar.Add(tile);
                     Dress(name);
                 }
                 AdminItemsUi.KeepEvents(_bar);
                 layer.hierarchy.Add(_bar);
             }
 
-            var grid = _menu.worldBound;
-            var at = layer.WorldToLocal(new Vector2(grid.xMin, grid.yMin));
-            _bar.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
-            _bar.style.left = new StyleLength(at.x);
-            _bar.style.top = new StyleLength(at.y - Size - Gap);
-            Icons["ascension"].style.display = new StyleEnum<DisplayStyle>(_state.AscensionOn ? DisplayStyle.Flex : DisplayStyle.None);
-            if (_panel != null)
+            var frame = MenuFrame();
+            var corner = layer.WorldToLocal(new Vector2(frame.xMin, frame.yMin));
+            var slots = new List<Rect>();
+            Slots(_menu, slots);
+            float size = slots.Count > 0 ? slots[0].width : 32f;
+            // The menu's buttons one under another or side by side: the box goes on with them.
+            bool upright = slots.Count > 1 ? Math.Abs(slots[0].center.x - slots[1].center.x) < Math.Abs(slots[0].center.y - slots[1].center.y)
+                : frame.height > frame.width;
+            float between = 4f;
+            if (slots.Count > 1) between = Mathf.Clamp(upright ? slots[1].yMin - slots[0].yMax : slots[1].xMin - slots[0].xMax, 2f, 12f);
+
+            var names = Buttons.Where(n => n != "ascension" || _state.AscensionOn).ToList();
+            float along = names.Count * size + (names.Count + 1) * between, across = upright ? frame.width : frame.height;
+            // Across, where the menu has its own: so the tiles stay in line with its buttons.
+            float inset = slots.Count == 0 ? (across - size) / 2f : upright ? slots[0].xMin - frame.xMin : slots[0].yMin - frame.yMin;
+            if (inset < 0f || inset + size > across) inset = Math.Max(0f, (across - size) / 2f);
+            foreach (string name in Buttons)
             {
-                // Its right edge kept inside the layer: the menu stands on the right of the screen.
-                _panel.style.left = new StyleLength(Math.Max(0f, Math.Min(at.x, layer.layout.width - PanelWidth - Gap)));
-                _panel.style.bottom = new StyleLength(layer.layout.height - at.y + Size + 2 * Gap);
+                int nth = names.IndexOf(name);
+                var tile = Tiles[name];
+                tile.style.display = new StyleEnum<DisplayStyle>(nth < 0 ? DisplayStyle.None : DisplayStyle.Flex);
+                float step = between + Math.Max(0, nth) * (size + between);
+                tile.style.left = new StyleLength(upright ? inset : step);
+                tile.style.top = new StyleLength(upright ? step : inset);
+                tile.style.width = tile.style.height = new StyleLength(size);
+                bool lit = Windows[name].IsOpen;
+                AscendiaArt.Back(tile, lit ? "menu_tile_open" : "menu_tile", lit ? TileLit : Tile);
             }
-            if (_told) return;
-            _told = true;
-            MelonLogger.Msg($"[JondoFix] Ascendia buttons above the menu, at {at.x:0},{at.y - Size - Gap:0} of a layer {layer.name} of {layer.layout.width:0} x {layer.layout.height:0}.");
+
+            AscendiaArt.Back(_bar, upright ? "menu_box" : "menu_box_lying", Frame);
+
+            // Before the menu, or after it where there is no room.
+            float left = corner.x, top = corner.y;
+            if (upright) top += top >= along ? -along : frame.height;
+            else left += left >= along ? -along : frame.width;
+            _bar.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
+            _bar.style.left = new StyleLength(left);
+            _bar.style.top = new StyleLength(top);
+            float width = upright ? across : along, height = upright ? along : across;
+            _bar.style.width = new StyleLength(width);
+            _bar.style.height = new StyleLength(height);
+
+            string told = $"{(upright ? "upright" : "lying")} menu {frame}, {slots.Count} button(s) of {size:0}, box at {left:0},{top:0} of {width:0} x {height:0} on {layer.name} of {layer.layout.width:0} x {layer.layout.height:0}";
+            if (told == _told || _tellings >= 10) return;
+            _told = told;
+            _tellings++;
+            MelonLogger.Msg($"[JondoFix] Ascendia buttons: {told}.");
         }
 
-        /// <summary>A button's picture, read again when its file changes.</summary>
+        private static void Round(VisualElement element, float radius)
+            => element.style.borderTopLeftRadius = element.style.borderTopRightRadius = element.style.borderBottomLeftRadius =
+                element.style.borderBottomRightRadius = new StyleLength(radius);
+
+        /// <summary>A button's picture. Without it the button is still there to press.</summary>
         private static void Dress(string name)
         {
-            if (!Icons.TryGetValue(name, out var icon)) return;
-            string file = JondoFixMod.DataFile(Path.Combine("content", "ascendia", "icons", name + ".png"));
-            if (!File.Exists(file)) { Plain(icon, name); return; }
-            var written = File.GetLastWriteTimeUtc(file);
-            bool known = Pictures.TryGetValue(name, out var had);
-            if (!known || had.At != written)
-            {
-                var texture = new Texture2D(2, 2);
-                try { if (!ImageConversion.LoadImage(texture, File.ReadAllBytes(file))) texture = null; }
-                catch (IOException) { return; } // Being written now: the next look reads it.
-                if (texture != null) texture.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                else MelonLogger.Warning($"[JondoFix] {file} is not a picture this can read: use a PNG.");
-                if (known && had.Picture != null) UnityEngine.Object.Destroy(had.Picture);
-                Pictures[name] = had = (written, texture);
-            }
-            if (had.Picture == null) Plain(icon, name);
-            else icon.style.backgroundImage = new StyleBackground(had.Picture);
+            if (Icons.TryGetValue(name, out var icon))
+                AscendiaArt.Back(icon, name, name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : new Color(0.16f, 0.36f, 0.80f));
         }
 
-        /// <summary>Without its picture a button is still there to press.</summary>
-        private static void Plain(VisualElement icon, string name)
-            => icon.style.backgroundColor = new StyleColor(name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : new Color(0.16f, 0.36f, 0.80f));
-
-        // ─── The panels ─────────────────────────────────────────────────────────────────
+        // ─── The windows ────────────────────────────────────────────────────────────────
 
         private static void Toggle(string which)
         {
-            bool shut = _open == which;
-            ClosePanel();
-            if (shut || _state == null) return;
-            _open = which;
-            _state.Said = "";
-            Draw();
+            var window = Windows[which];
+            if (window.IsOpen) window.Close();
+            else if (_state != null && window.Open())
+            {
+                Drawn.Remove(which);
+                _state.Said = "";
+                Draw();
+                Ask("ascendia/hud");
+            }
             Place();
-            Ask("ascendia/hud");
         }
 
-        private static void ClosePanel()
-        {
-            _panel?.RemoveFromHierarchy();
-            _panel = null;
-            _open = "";
-            _drawn = "";
-        }
-
-        /// <summary>The open panel, drawn again only when what it says changed: a button replaced while pressed would lose the click.</summary>
+        /// <summary>What is in the open windows, again only when it changed: a row replaced while pressed would lose the click.</summary>
         private static void Draw()
         {
-            if (_open.Length == 0 || _bar == null) return;
-            string now = string.Join("|", _open, _state.Said, _state.Difficulty, _state.Leaders, _state.Fighting, _state.Ascension,
-                                     string.Join(",", _state.Difficulties));
-            if (now == _drawn && _panel != null) return;
-            _drawn = now;
-
-            _panel?.RemoveFromHierarchy();
-            var rim = _open == "difficulty" ? new Color(0.94f, 0.72f, 0.24f) : new Color(0.27f, 0.51f, 0.94f);
-            _panel = Box(rim, PanelWidth);
-            _panel.name = "JondoAscendiaPanel";
-
-            Say(_open == "difficulty" ? "World difficulty" : "Ascension", rim, true);
-            if (_open == "difficulty") DrawDifficulties();
-            else DrawAscension(rim);
-            AdminItemsUi.KeepEvents(_panel);
-            _bar.hierarchy.parent.hierarchy.Add(_panel);
+            foreach (var pair in Windows)
+            {
+                if (!pair.Value.IsOpen) continue;
+                string now = AscendiaArt.Version + "|" + (pair.Key == "difficulty"
+                    ? string.Join("|", _state.Said, _state.Difficulty, _state.Leaders, _state.Fighting, string.Join(",", _state.Difficulties))
+                    : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension));
+                AscendiaArt.Back(pair.Value.Body, "window_" + pair.Key, Color.clear);
+                if (Drawn.TryGetValue(pair.Key, out string had) && had == now) continue;
+                Drawn[pair.Key] = now;
+                pair.Value.Body.Clear();
+                if (pair.Key == "difficulty") DrawDifficulties(pair.Value.Body);
+                else DrawAscension(pair.Value.Body);
+            }
         }
 
-        private static void DrawDifficulties()
+        private static readonly float[] Columns = { 30f, 24f, 24f, 22f };
+
+        private static void DrawDifficulties(VisualElement into)
         {
+            Write(into, "Harder monsters give more experience. Pick the difficulty your fights start at.", 18f, Faint).style.marginBottom = new StyleLength(14f);
+            into.Add(Cells(new[] { "Difficulty", "Monster health", "Monster damage", "Experience" }, 16f, Faint, false));
             foreach (var one in _state.Difficulties)
             {
-                string text = string.Format(CultureInfo.InvariantCulture, "{0}: monsters x{1} health, x{2} damage; experience x{3}", one.Name, one.Life, one.Damage, one.Experience);
+                bool current = one.Id == _state.Difficulty;
                 string id = one.Id;
-                _panel.Add(AdminItemsUi.FilterButton(text, id == _state.Difficulty, false, () => Ask("ascendia/difficulty", id)));
+                string Times(double by) => "x" + by.ToString(CultureInfo.InvariantCulture);
+                var row = Cells(new[] { one.Name, Times(one.Life), Times(one.Damage), Times(one.Experience) }, 20f, Color.white, current);
+                row.style.height = new StyleLength(50f);
+                row.style.marginTop = new StyleLength(6f);
+                string back = current ? "row_current" : "row";
+                AscendiaArt.Back(row, back, current ? new Color(0.42f, 0.33f, 0.14f, 1f) : Tile);
+                row.style.borderLeftWidth = new StyleFloat(AscendiaArt.Picture(back) != null ? 0f : 5f);
+                row.style.borderLeftColor = new StyleColor(current ? Gold : Tile);
+                Round(row, 4f);
+                if (!current) row.AddManipulator(new Clickable(AdminItemsUi.Do(() => Ask("ascendia/difficulty", id))).Cast<IManipulator>());
+                into.Add(row);
             }
-            if (_state.Leaders.Length > 0) Say($"Your party fights at its leader's difficulty: {_state.Leaders}.", Color.white);
-            if (_state.Fighting) Say("It cannot be changed during a fight.", Color.white);
-            else if (_state.Said.Length > 0) Say(_state.Said, new Color(0.6f, 0.95f, 0.6f));
+
+            string note = _state.Fighting ? "It cannot be changed during a fight."
+                : _state.Leaders.Length > 0 ? $"Your party fights at its leader's difficulty: {_state.Leaders}." : _state.Said;
+            Write(into, note, 18f, _state.Fighting || _state.Leaders.Length > 0 ? Gold : new Color(0.6f, 0.95f, 0.6f)).style.marginTop = new StyleLength(16f);
         }
 
-        private static void DrawAscension(Color colour)
+        /// <summary>One line of the difficulties: its cells under those of the line over it.</summary>
+        private static VisualElement Cells(string[] texts, float size, Color colour, bool bold)
         {
-            Say(_state.Ascension, Color.white);
-            if (_state.Level < 0) return;
-            var track = new VisualElement();
-            track.style.height = new StyleLength(12f);
-            track.style.marginTop = new StyleLength(8f);
-            track.style.backgroundColor = new StyleColor(new Color(1f, 1f, 1f, 0.15f));
-            var done = new VisualElement();
-            done.style.height = new StyleLength(12f);
-            done.style.width = new StyleLength(new Length(_state.Progress * 100f, LengthUnit.Percent));
-            done.style.backgroundColor = new StyleColor(colour);
-            track.Add(done);
-            _panel.Add(track);
+            var row = AdminItemsUi.Row();
+            row.style.alignItems = new StyleEnum<Align>(Align.Center);
+            row.style.flexShrink = new StyleFloat(0f);
+            row.style.paddingLeft = new StyleLength(14f);
+            for (int i = 0; i < texts.Length; i++)
+            {
+                var cell = Write(row, texts[i], size, colour, bold);
+                cell.style.width = new StyleLength(new Length(Columns[i], LengthUnit.Percent));
+                cell.style.unityTextAlign = new StyleEnum<TextAnchor>(i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
+                cell.pickingMode = PickingMode.Ignore;
+            }
+            return row;
         }
 
-        private static void Say(string text, Color colour, bool title = false) => Write(_panel, text, colour, title);
-
-        private static void Write(VisualElement into, string text, Color colour, bool title = false)
+        private static void DrawAscension(VisualElement into)
         {
-            var label = AdminItemsUi.Label(text, title);
+            var head = AdminItemsUi.Row();
+            head.style.alignItems = new StyleEnum<Align>(Align.Center);
+            head.style.flexShrink = new StyleFloat(0f);
+            into.Add(head);
+            var crystal = AscendiaArt.Picture("ascension");
+            if (crystal != null)
+            {
+                var picture = new VisualElement();
+                picture.style.width = picture.style.height = new StyleLength(88f);
+                picture.style.marginRight = new StyleLength(18f);
+                picture.style.backgroundImage = new StyleBackground(crystal);
+                head.Add(picture);
+            }
+            Write(head, _state.Level < 0 ? "Not begun" : $"Ascension level {_state.Level}", 30f, Color.white, true);
+
+            bool going = _state.Level >= 0 && _state.Needed > 0;
+            if (going)
+            {
+                var track = new VisualElement();
+                track.style.height = new StyleLength(24f);
+                track.style.flexShrink = new StyleFloat(0f);
+                track.style.marginTop = new StyleLength(16f);
+                track.style.marginBottom = new StyleLength(10f);
+                AscendiaArt.Back(track, "bar", new Color(0.08f, 0.09f, 0.14f, 1f));
+                Round(track, 4f);
+                var done = new VisualElement();
+                done.style.height = new StyleLength(24f);
+                done.style.width = new StyleLength(new Length(_state.Progress * 100f, LengthUnit.Percent));
+                AscendiaArt.Back(done, "bar_full", Sapphire);
+                Round(done, 4f);
+                track.Add(done);
+                into.Add(track);
+                Write(into, string.Format(CultureInfo.InvariantCulture, "{0:N0} / {1:N0} experience ({2:0.#}%)", _state.Gained, _state.Needed, _state.Progress * 100f), 20f, Color.white);
+            }
+            var rest = Write(into, going ? $"Fights above {(_state.Difficulties.Count > 0 ? _state.Difficulties[0].Name : "Normal")} difficulty give Ascension experience." : _state.Ascension, 18f, Faint);
+            rest.style.marginTop = new StyleLength(8f);
+        }
+
+        private static VisualElement Write(VisualElement into, string text, float size, Color colour, bool bold = false)
+        {
+            var label = AdminItemsUi.Label(text, bold);
             label.style.color = new StyleColor(colour);
-            label.style.marginBottom = new StyleLength(title ? 10f : 4f);
+            label.style.fontSize = new StyleLength(size);
+            label.style.flexShrink = new StyleFloat(0f);
             into.Add(label);
+            return label;
         }
 
         /// <summary>
@@ -268,15 +382,22 @@ namespace JondoFix
 
             string text = Notices.Dequeue();
             var layer = Layer();
-            _notice = Box(new Color(0.94f, 0.72f, 0.24f), NoticeWidth);
+            _notice = Box(Gold, NoticeWidth);
+            if (AscendiaArt.Picture("notice") != null)
+            {
+                AscendiaArt.Back(_notice, "notice", Color.clear);
+                var rim = _notice.style;
+                rim.borderLeftWidth = rim.borderRightWidth = rim.borderTopWidth = rim.borderBottomWidth = new StyleFloat(0f);
+            }
             _notice.name = "JondoAscendiaNotice";
             _notice.style.left = new StyleLength(Math.Max(0f, (layer.layout.width - NoticeWidth) / 2f));
             _notice.style.top = new StyleLength(layer.layout.height * 0.1f);
-            Write(_notice, text, Color.white);
+            Write(_notice, text, 24f, Color.white);
+            Write(_notice, "Click to close", 15f, Faint).style.marginTop = new StyleLength(8f);
             _notice.AddManipulator(new Clickable(AdminItemsUi.Do(() => _noticeUntil = 0f)).Cast<IManipulator>());
             AdminItemsUi.KeepEvents(_notice);
             layer.hierarchy.Add(_notice);
-            _noticeUntil = Time.realtimeSinceStartup + NoticeSeconds + text.Length / 40f;
+            _noticeUntil = Time.realtimeSinceStartup + NoticeSeconds + text.Length / 20f;
         }
 
         private static VisualElement Box(Color rim, float width)
@@ -285,9 +406,9 @@ namespace JondoFix
             var style = box.style;
             style.position = new StyleEnum<Position>(Position.Absolute);
             style.width = new StyleLength(width);
-            style.paddingLeft = style.paddingRight = style.paddingTop = style.paddingBottom = new StyleLength(16f);
-            style.backgroundColor = new StyleColor(new Color(0.07f, 0.08f, 0.11f, 0.96f));
-            style.borderTopLeftRadius = style.borderTopRightRadius = style.borderBottomLeftRadius = style.borderBottomRightRadius = new StyleLength(8f);
+            style.paddingLeft = style.paddingRight = style.paddingTop = style.paddingBottom = new StyleLength(20f);
+            style.backgroundColor = new StyleColor(new Color(0.07f, 0.08f, 0.11f, 1f));
+            Round(box, 8f);
             style.borderLeftWidth = style.borderRightWidth = style.borderTopWidth = style.borderBottomWidth = new StyleFloat(2f);
             style.borderLeftColor = style.borderRightColor = style.borderTopColor = style.borderBottomColor = new StyleColor(rim);
             return box;
@@ -317,7 +438,7 @@ namespace JondoFix
                     if (state != null)
                     {
                         foreach (string text in state.Notices) Notices.Enqueue(text);
-                        // What the choice was answered stays until the panel is closed.
+                        // What the choice was answered stays until the window is opened again.
                         if (state.Said.Length == 0 && _state != null) state.Said = _state.Said;
                         _state = state;
                     }
@@ -343,6 +464,8 @@ namespace JondoFix
                     d.GetProperty("life").GetDouble(), d.GetProperty("damage").GetDouble(), d.GetProperty("experience").GetDouble())).ToList(),
                 AscensionOn = ascension.GetProperty("on").GetBoolean(),
                 Level = ascension.GetProperty("level").GetInt32(),
+                Gained = ascension.TryGetProperty("gained", out var gained) ? gained.GetInt64() : 0,
+                Needed = ascension.TryGetProperty("needed", out var needed) ? needed.GetInt64() : 0,
                 Progress = (float)ascension.GetProperty("progress").GetDouble(),
                 Ascension = ascension.GetProperty("text").GetString() ?? "",
             };

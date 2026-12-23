@@ -71,10 +71,17 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>How much of its next Ascension level a character has, from 0 to 1; none before they begin, all at the last.</summary>
         internal static double Progress(int level, long experience)
         {
-            if (level < LastRegular) return 0;
             if (level >= ExperienceTable.MaxLevel) return 1;
-            long from = ExperienceTable.LevelFloor(level), to = ExperienceTable.NextLevelFloor(level);
-            return to <= from ? 0 : Math.Clamp((experience - from) / (double)(to - from), 0, 1);
+            var (gained, needed) = Towards(level, experience);
+            return needed <= 0 ? 0 : Math.Clamp(gained / (double)needed, 0, 1);
+        }
+
+        /// <summary>The experience had since the Ascension level began, and what it takes in all: none before the first or at the last.</summary>
+        internal static (long Gained, long Needed) Towards(int level, long experience)
+        {
+            if (level < LastRegular || level >= ExperienceTable.MaxLevel) return (0, 0);
+            long from = ExperienceTable.LevelFloor(level);
+            return (experience - from, ExperienceTable.NextLevelFloor(level) - from);
         }
 
         /// <summary>A character's Ascension in words.</summary>
@@ -83,8 +90,8 @@ namespace Jondo.Unity.Server.Ascendia
             if (level < LastRegular) return $"Ascension begins at level {LastRegular}.";
             string now = $"Ascension level {Of(level)}";
             if (level >= ExperienceTable.MaxLevel) return $"{now}, the last one.";
-            long from = ExperienceTable.LevelFloor(level), to = ExperienceTable.NextLevelFloor(level);
-            return FormattableString.Invariant($"{now}: {experience - from:N0} of {to - from:N0} experience to the next. ")
+            var (gained, needed) = Towards(level, experience);
+            return FormattableString.Invariant($"{now}: {gained:N0} of {needed:N0} experience to the next. ")
                    + $"Fights above {WorldDifficulty.Default.Name} difficulty give it.";
         }
     }
