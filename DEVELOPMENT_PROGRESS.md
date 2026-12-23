@@ -1,7 +1,7 @@
 # Ascendia: development progress
 
-Last updated 2026-12-23. Resume from this file. **Phase 1 is awaiting the owner's approval. No custom progression, spell
-or endgame mechanics may be added before it.**
+Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 2026-12-23** (22:57 their time on
+2026-12-22). Phase 2 has not started: the owner has not chosen what it begins with, and no custom mechanics exist yet.
 
 | | |
 |---|---|
@@ -129,4 +129,5 @@ The log showed no error that affected play. The client's one unrecognized reques
 ## Next steps
 
 1. The owner decides about the music and artwork in issue 3.
-2. The owner approves Phase 1. Only then is Phase 2 (progression, spells, endgame) designed.
+2. The owner chooses what Phase 2 starts with: progression, spell customization or endgame rewards. Start it from
+   `ascendia/phase-1`, which has not been merged into `main`.
