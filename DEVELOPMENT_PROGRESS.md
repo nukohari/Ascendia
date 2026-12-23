@@ -51,8 +51,9 @@ Except where noted, these were run on Linux (Ubuntu 24.04, .NET SDK 10.0.116) on
 One launcher test failed at first, because the new palette made the cards less transparent than the test allows. The
 palette was corrected, not the test.
 
-The general suite ran before two small later changes: four card colours in the server window, and the port 8888 fix. The
-server suite was run again after both, and the baseline run after both.
+The general suite ran before three small later changes: four card colours in the server window, the port 8888 fix, and a
+command that downloads the client. The server suite and the baseline run were repeated after the first two, and the client
+download tests (14 passed) after the third.
 
 ### Baseline run
 
@@ -84,7 +85,8 @@ monsters and hands out the ring. It cannot see what the game draws.
 
 - Anything in the real Dofus client: opening it, connecting, the interface, animations, and spell previews.
 - On Windows: the launcher, and the installer. The server window was started but not looked at.
-- `Prepare-Client.ps1` and the client mods, which need Windows and the client.
+- JondoFix inside the running game. The separate 3.6.10.11 client was downloaded from Ankama and prepared on the owner's PC,
+  and JondoFix built with 0 errors, but the client has not connected yet.
 - Players on different computers, more than two players, long sessions, and load.
 - Other classes, high-level fights, dungeons, quests, professions, guilds and trading, beyond JondoEmu's own tests.
 - The server module tests, and the Heroes and Headhunters packages.
@@ -104,11 +106,11 @@ monsters and hands out the ring. It cannot see what the game draws.
 8. **The launcher advertises experimental 3.8.2.5** with a "NEW" badge. Stay on Stable.
 9. **Vulnerable dependency.** `System.Net.Http.WinHttpHandler` 10.0.0 has a moderate advisory,
    [GHSA-8965-ccpx-x224](https://github.com/advisories/GHSA-8965-ccpx-x224). Inherited, not updated.
-10. JondoEmu lists its own incomplete features in the [README](README.md).
+10. **MelonLoader installs the .NET 6 runtime**, which Microsoft no longer updates.
+11. JondoEmu lists its own incomplete features in the [README](README.md).
 
 ## Next steps
 
-1. Open the launcher on Windows and run `Prepare-Client.ps1` on the owner's 3.6.10.11 client.
-2. Connect the real 3.6.10.11 client and repeat the baseline by hand.
-3. The owner decides about the music and artwork in issue 3.
-4. The owner approves Phase 1. Only then is Phase 2 (progression, spells, endgame) designed.
+1. Connect the real 3.6.10.11 client and repeat the baseline by hand.
+2. The owner decides about the music and artwork in issue 3.
+3. The owner approves Phase 1. Only then is Phase 2 (progression, spells, endgame) designed.

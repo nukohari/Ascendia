@@ -2,8 +2,7 @@
 
 This runs Ascendia on your own computer, for you only. Nothing here opens it to a network.
 
-> Building, the automated checks, starting and stopping were run on a Windows PC on 2026-12-23. The launcher window,
-> `Prepare-Client.ps1` and the Dofus client have **not** been tried yet. See
+> Steps 1 to 4 were run on a Windows PC on 2026-12-23. Step 5, playing with the Dofus client, has **not** been tried yet. See
 > [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
 
 ## What you need
@@ -74,8 +73,12 @@ Then prepare it:
 .\ascendia\Prepare-Client.ps1 -ClientDir "D:\Games\Dofus-3.6.10.11"
 ```
 
-It installs MelonLoader 0.7.3 into that folder, lets it read the game once (this can take up to half an hour) and builds
+It installs MelonLoader 0.7.3 into that folder, lets it read the game once (about 3 minutes on the PC it was tried on; allow up to half an hour) and builds
 JondoFix, the mod that sends the client to your server. The launcher copies the mod into the client when you play.
+
+MelonLoader also installs Microsoft's **.NET 6 runtime** on the computer, outside the client folder, because it needs it to
+run. Microsoft stopped updating .NET 6 in November 2024. If you stop using Ascendia, you can remove it in Windows Settings,
+under Installed apps.
 
 ## 5. Play
 
