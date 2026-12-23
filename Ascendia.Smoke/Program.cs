@@ -195,10 +195,6 @@ await Step("buttons: the client mod reads the difficulty and the Ascension, and 
 {
     var (_, seen) = await Host.PostAsync("ascendia/hud", new { token = anaToken });
     Failure.Unless(seen.GetProperty("difficulty").GetString() == "exalted" && seen.GetProperty("difficulties").GetArrayLength() == 6, $"answered {seen}");
-    // The last command's answer, for the client whose chat does not show it: given once.
-    Failure.Unless(seen.GetProperty("notices").EnumerateArray().Any(n => n.GetString()!.StartsWith("Your world difficulty is now Exalted")), $"answered {seen.GetProperty("notices")}");
-    var (_, again) = await Host.PostAsync("ascendia/hud", new { token = anaToken });
-    Failure.Unless(again.GetProperty("notices").GetArrayLength() == 0, "the same notice was given twice");
     var ascension = seen.GetProperty("ascension");
     Failure.Unless(ascension.GetProperty("level").GetInt32() == -1 && ascension.GetProperty("text").GetString() == "Ascension begins at level 200.", $"answered {ascension}");
     foreach (string id in new[] { "mythic", "exalted" })

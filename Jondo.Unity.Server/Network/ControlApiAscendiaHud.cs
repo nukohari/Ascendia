@@ -34,7 +34,6 @@ namespace Jondo.Unity.Server.Network
             return new
             {
                 said,
-                notices = AscendiaNotices.Collect(me.State.AscendiaNotices),
                 fighting = me.State.IsInFight,
                 difficulty = chosen.Id,
                 // The party leader's, when it is another one: it is what the fights are at.

@@ -3,8 +3,10 @@ using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
+using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
+using Jondo.Unity.World.Client;
 using Jondo.Unity.World.Fights;
 using Jondo.Unity.World.Maps;
 using Microsoft.Data.Sqlite;
@@ -29,6 +31,7 @@ namespace Jondo.Unity.Server.Ascendia
     {
         private static readonly object _gate = new();
         private static readonly ConcurrentDictionary<int, string> _names = new();
+        private static readonly Lazy<Dictionary<int, string>> _english = new(ReadEnglish);
         private static long? _seed;
         private static Dictionary<long, long> _defeats = [];
 
@@ -189,12 +192,16 @@ namespace Jondo.Unity.Server.Ascendia
         {
             string monsters = Describe(fight);
             if (session == null || monsters.Length == 0) return;
-            await AscendiaNotices.SendAsync(session, $"Ascended Monsters in this fight (.ascended explains them):\n{monsters}");
+            await session.SendAsync(InfoMessages.Notice($"Ascended Monsters in this fight (.ascended explains them):\n{monsters}"));
         }
 
-        /// <summary>A monster's name as the server's data has it.</summary>
+        /// <summary>
+        /// A monster's name in English, the language of Ascendia's messages, read from the installed client. Without one it
+        /// is the server's own data's, which is in Spanish.
+        /// </summary>
         internal static string NameOf(int monster) => _names.GetOrAdd(monster, id =>
         {
+            if (_english.Value.TryGetValue(id, out string? english)) return english;
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();
             using var command = db.CreateCommand();
@@ -202,5 +209,26 @@ namespace Jondo.Unity.Server.Ascendia
             command.Parameters.AddWithValue("$id", id);
             return command.ExecuteScalar() as string ?? $"monster {id}";
         });
+
+        /// <summary>All of them at once, so as not to keep the client's whole table of texts.</summary>
+        internal static Dictionary<int, string> NamesFrom(ClientText texts)
+        {
+            var names = new Dictionary<int, string>();
+            using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "SELECT Id, NameId FROM Monsters WHERE NameId IS NOT NULL;";
+            using var reader = command.ExecuteReader();
+            while (reader.Read())
+                if (texts.Of(reader.GetInt64(1)) is { Length: > 0 } name) names[reader.GetInt32(0)] = name;
+            return names;
+        }
+
+        private static Dictionary<int, string> ReadEnglish()
+        {
+            var texts = ClientText.Open(Paths.ClientTextFile(ClientText.TagOf(GameLanguage.English)), GameLanguage.English,
+                why => Console.WriteLine($"[Ascendia] Monster names stay in Spanish: {why}"));
+            return texts == null ? [] : NamesFrom(texts);
+        }
     }
 }

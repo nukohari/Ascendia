@@ -19,9 +19,7 @@ namespace JondoFix
     /// </summary>
     /// <remarks>
     /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>); this asks as the
-    /// session's own account, draws the answer and sends the choice. What the server tells the player on its own
-    /// comes with the answer and is shown for a while at the top of the screen. The box is one more
-    /// piece of the client's own menu, in its colours and with tiles of its size: it goes where the player puts the
+    /// session's own account, draws the answer and sends the choice. The box is one more piece of the client's own menu, in its colours and with tiles of its size: it goes where the player puts the
     /// menu, upright or lying, and is there while it is. The pictures are files that can be replaced: see AscendiaArt.
     /// </remarks>
     internal static class AscendiaHud
@@ -30,7 +28,6 @@ namespace JondoFix
         private const float FrameMargin = 60f;
         /// <summary>The menu's colours: its frame and its tiles, as they are on the screen.</summary>
         private static readonly Color Frame = new Color(0.243f, 0.251f, 0.329f, 1f), Tile = new Color(0.302f, 0.314f, 0.463f, 1f), TileLit = new Color(0.40f, 0.42f, 0.60f, 1f);
-        private const float NoticeWidth = 760f, NoticeSeconds = 10f;
         private static readonly Color Gold = new Color(0.94f, 0.72f, 0.24f), Sapphire = new Color(0.27f, 0.51f, 0.94f), Faint = new Color(0.78f, 0.79f, 0.88f);
         private const float Again = 2f, WhenOff = 60f;
         private static readonly string[] Buttons = { "difficulty", "ascension" };
@@ -42,16 +39,13 @@ namespace JondoFix
             public int Level = -1;
             public float Progress;
             public long Gained, Needed;
-            public List<string> Notices = new List<string>();
             public List<(string Id, string Name, double Life, double Damage, double Experience)> Difficulties = new List<(string, string, double, double, double)>();
         }
 
         private static readonly ConcurrentQueue<Action> ToUnity = new ConcurrentQueue<Action>();
         private static readonly Dictionary<string, VisualElement> Tiles = new Dictionary<string, VisualElement>();
         private static readonly Dictionary<string, VisualElement> Icons = new Dictionary<string, VisualElement>();
-        private static readonly Queue<string> Notices = new Queue<string>();
-        private static VisualElement _menu, _bar, _notice;
-        private static float _noticeUntil;
+        private static VisualElement _menu, _bar;
         private static State _state;
         private static readonly Dictionary<string, AscendiaWindow> Windows = new Dictionary<string, AscendiaWindow>
         {
@@ -79,7 +73,6 @@ namespace JondoFix
                 return;
             }
             if (!_asking && Time.realtimeSinceStartup - _askedAt >= (_off ? WhenOff : Again)) Ask("ascendia/hud");
-            ShowNotices();
             if (!shown)
             {
                 if (_bar != null) _bar.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
@@ -369,51 +362,6 @@ namespace JondoFix
             return label;
         }
 
-        /// <summary>
-        /// What the server told the player, one text at a time, longer the longer it is. A press closes it. Not
-        /// over the menu but on its layer, so that it shows in fights too.
-        /// </summary>
-        private static void ShowNotices()
-        {
-            if (_notice != null && Time.realtimeSinceStartup < _noticeUntil && _notice.panel != null) return;
-            _notice?.RemoveFromHierarchy();
-            _notice = null;
-            if (Notices.Count == 0) return;
-
-            string text = Notices.Dequeue();
-            var layer = Layer();
-            _notice = Box(Gold, NoticeWidth);
-            if (AscendiaArt.Picture("notice") != null)
-            {
-                AscendiaArt.Back(_notice, "notice", Color.clear);
-                var rim = _notice.style;
-                rim.borderLeftWidth = rim.borderRightWidth = rim.borderTopWidth = rim.borderBottomWidth = new StyleFloat(0f);
-            }
-            _notice.name = "JondoAscendiaNotice";
-            _notice.style.left = new StyleLength(Math.Max(0f, (layer.layout.width - NoticeWidth) / 2f));
-            _notice.style.top = new StyleLength(layer.layout.height * 0.1f);
-            Write(_notice, text, 24f, Color.white);
-            Write(_notice, "Click to close", 15f, Faint).style.marginTop = new StyleLength(8f);
-            _notice.AddManipulator(new Clickable(AdminItemsUi.Do(() => _noticeUntil = 0f)).Cast<IManipulator>());
-            AdminItemsUi.KeepEvents(_notice);
-            layer.hierarchy.Add(_notice);
-            _noticeUntil = Time.realtimeSinceStartup + NoticeSeconds + text.Length / 20f;
-        }
-
-        private static VisualElement Box(Color rim, float width)
-        {
-            var box = new VisualElement();
-            var style = box.style;
-            style.position = new StyleEnum<Position>(Position.Absolute);
-            style.width = new StyleLength(width);
-            style.paddingLeft = style.paddingRight = style.paddingTop = style.paddingBottom = new StyleLength(20f);
-            style.backgroundColor = new StyleColor(new Color(0.07f, 0.08f, 0.11f, 1f));
-            Round(box, 8f);
-            style.borderLeftWidth = style.borderRightWidth = style.borderTopWidth = style.borderBottomWidth = new StyleFloat(2f);
-            style.borderLeftColor = style.borderRightColor = style.borderTopColor = style.borderBottomColor = new StyleColor(rim);
-            return box;
-        }
-
         // ─── The server ─────────────────────────────────────────────────────────────────
 
         private static void Ask(string route, string difficulty = null)
@@ -437,7 +385,6 @@ namespace JondoFix
                     _off = code == 404;
                     if (state != null)
                     {
-                        foreach (string text in state.Notices) Notices.Enqueue(text);
                         // What the choice was answered stays until the window is opened again.
                         if (state.Said.Length == 0 && _state != null) state.Said = _state.Said;
                         _state = state;
@@ -456,7 +403,6 @@ namespace JondoFix
             return new State
             {
                 Said = root.GetProperty("said").GetString() ?? "",
-                Notices = root.GetProperty("notices").EnumerateArray().Select(n => n.GetString() ?? "").Where(n => n.Length > 0).ToList(),
                 Fighting = root.GetProperty("fighting").GetBoolean(),
                 Difficulty = root.GetProperty("difficulty").GetString() ?? "",
                 Leaders = root.GetProperty("leaders").GetString() ?? "",

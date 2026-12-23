@@ -119,7 +119,7 @@ choice counts. [BALANCE_CONFIG.md](../../BALANCE_CONFIG.md) has the figures and 
 Some monsters are Ascended: Common, Uncommon, Rare, Epic or Legendary. They stand larger, on a
 glowing ring in the colour of their rarity. Hover over their group, or
 type `.ascended` in the chat, to see which they are and what their modifiers do. The fight's first messages list them, and
-`.ascended` works during it too. In those messages the monsters' names are in Spanish, the language of the server's data.
+`.ascended` works during it too.
 
 ## Ascension levels
 

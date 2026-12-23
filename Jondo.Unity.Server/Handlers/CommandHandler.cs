@@ -442,7 +442,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 var state = session.State;
                 string? reply = handler(new Jondo.Unity.ServerMods.ModCommandRequest(quien, state.CharacterId, rol, rest, state.Language ?? ""));
-                if (!string.IsNullOrEmpty(reply)) await Ascendia.AscendiaNotices.SendAsync(session, reply);
+                if (!string.IsNullOrEmpty(reply)) await session.SendAsync(InfoMessages.Notice(reply));
             }
             catch (Exception ex)
             {

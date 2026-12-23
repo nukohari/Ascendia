@@ -18,7 +18,6 @@ shown, to stay sharp.
 | `row_current.png` | 1424 x 100 | The line of the present difficulty |
 | `bar.png` | 1144 x 48 | The empty progress bar |
 | `bar_full.png` | 1144 x 48 | Its filled part, squeezed to the progress |
-| `notice.png` | 1520 x 280 | Background of the message box |
 | `emblem.png` | 256 x 256, transparent | Over groups with an Ascended Monster. Draw it in greys: it is tinted with the rarity's colour |
 | `aura.png` | 512 x 256, transparent | The ring under an Ascended Monster. In greys too |
 

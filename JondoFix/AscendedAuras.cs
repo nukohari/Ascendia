@@ -24,7 +24,7 @@ namespace JondoFix
         /// <summary>How wide the glow is on the map: one cell and a half.</summary>
         private const float GlowWidth = 128f;
         /// <summary>The emblem: its size on the map, how far over the monsters' heads, and the heights a head is believed at.</summary>
-        private const float EmblemSize = 56f, OverTheHead = 34f, LeastHeight = 40f, MostHeight = 260f;
+        private const float EmblemSize = 38f, OverTheHead = 26f, LeastHeight = 40f, MostHeight = 260f;
 
         private sealed class Drawn
         {

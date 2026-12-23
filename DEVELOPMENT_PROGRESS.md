@@ -129,11 +129,12 @@ rarities and modifiers on a map after a restart.
 
 Known limits:
 
-- Phase 5 is installed on the owner's PC since 2026-12-23. The owner saw a Common one's ring, the difficulty button and the notice box,
-  and asked for changes: a box attached to the menu, proper windows, an emblem over the group and more readable notices.
-  **Those changes have not been seen in the client.** If only the leader of a group has its aura, look at `ClientNames.Followers`.
+- Phase 5 is installed on the owner's PC since 2026-12-23. In the owner's words on the second version, "The buttons work
+  perfectly". The message box at the top of the screen was removed at their request: the chat has the same texts.
+  The emblem shows too; it is now a third smaller, at their request, and they will send their own. If only the leader of a group has its aura, look at `ClientNames.Followers`.
 - Two groups with the same monsters on one map cannot be told apart by the tooltip, which then shows both.
-- Rarity and modifier names are in English, and the monsters' names in the messages are in Spanish.
+- Rarity and modifier names are in English, and so are the monsters' names, which are read from the installed client (`en.bin`). Without a client
+  they are in Spanish, as in the server's data.
 - Changing the chances or the modifiers redraws the groups at the next start.
 - Dungeon rooms, party fights and doubles use the same code as the tested cases, but were not played.
 
@@ -144,7 +145,6 @@ Known limits:
 | Auras | `JondoFix/AscendedAuras.cs` asks `monsters/auras` and draws a glowing ring in the rarity's colour under each Ascended Monster, on the map and in fights. The server leaves out a monster that is invisible. On the map, an emblem in the colour of the rarest floats over the group |
 | Difficulty and Ascension buttons | `JondoFix/AscendiaHud.cs`, in a box attached to the game's menu, upright or lying. Each opens a window. They ask `ascendia/hud` and `ascendia/difficulty`; the rules are the chat commands' |
 | Windows | `JondoFix/AscendiaWindow.cs`: the client's own window frame, dragged by its title bar. Meant for the Spell Ascension window of phase 8 too |
-| Notices | What Ascendia tells a player is also shown at the top of the screen for a few seconds (`AscendiaNotices.cs`), because the chat does not always show it |
 | Icons | `content/ascendia/icons`, by the owner. Replacing the files is enough |
 
 In the owner's game on 2026-12-23, with phases 2 to 4: on Mythic the monsters had three times the life they had on Normal, and
@@ -285,8 +285,7 @@ The log showed no error that affected play. The client's one unrecognized reques
 ## Next steps
 
 1. The owner decides about the music and artwork in issue 3.
-2. Install phase 5 and its JondoFix on the owner's PC, after a copy of their characters, and check the auras, buttons and
-   notices in the real client.
+2. Install with the next version: the smaller emblem, the English monster names and no message box.
 3. Find out why the chat stops showing messages after "change character".
 4. Phase 6, in the order of [TODO.md](TODO.md).
 5. `ascendia/phase-1` has not been merged into `main`.

@@ -75,7 +75,7 @@ namespace Jondo.Unity.Server.Ascendia
         {
             foreach (long id in members)
             {
-                try { if (SessionRegistry.FindByCharacter(id) is { } session) await AscendiaNotices.SendAsync(session, text); }
+                try { if (SessionRegistry.FindByCharacter(id) is { } session) await session.SendAsync(InfoMessages.Notice(text)); }
                 catch (Exception ex) { Program.LogDebug($"[Ascendia] Could not tell {id}: {ex.Message}"); }
             }
         }
