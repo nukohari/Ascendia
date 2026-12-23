@@ -203,7 +203,7 @@ Known limits: a party fight was tested in the unit tests, not played. The pictur
 | For now | `.spell` in the chat. The window is phase 8 |
 
 Of 836 class spells: 789 take -1 AP, 575 no line of sight, 475 each damage, 281 range, 241 cooldown, 222 a cast per target, 208 area,
-159 no linear restriction and 67 healing. Six classes have no spell for healing, two none for range, and 14 spells take nothing.
+159 no linear restriction and 67 healing. Six classes have no spell for healing, two none for range, and 13 spells take nothing.
 
 **Database change:** migration `20261226-spell-ascension` adds `CharacterSpellSlots` and `CharacterSpellEnhancements`. They go with
 their character. To remove them, and everything unlocked with them, with the server stopped:
