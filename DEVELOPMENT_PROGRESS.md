@@ -57,12 +57,14 @@ server suite was run again after both, and the baseline run after both.
 ### Baseline run
 
 `Ascendia.Smoke` starts the built server on a temporary copy of the data and plays it over its real sockets, including the
-launcher's login and token steps. On Linux the final run gave **23 passed, 0 failed, 0 not run**. On the
-owner's Windows PC, commit `0407395` gave 22 of 22, before the network check below was added.
+launcher's login and token steps. On Linux and on the
+owner's Windows PC (commit `4a1e557`) it gave **23 passed, 0 failed, 0 not run**.
 
 **Found on Windows and fixed:** port 8888, which carries login and shutdown, was open on every network address. Windows
 opens it that way for a `localhost` web listener, and JondoEmu relied on it being local. The server now refuses callers
-from elsewhere, and the baseline run has a 23rd check for all five ports. **The fix has not been rechecked on Windows yet.**
+from elsewhere, and the baseline run has a 23rd check for all five ports. On the Windows PC,
+requests to its own network addresses now get a 403. It has not been tried from a second computer. The network check was
+later changed to try the addresses at the same time; that version has run on Linux only.
 
 | Feature | What was observed |
 |---|---|
@@ -106,7 +108,7 @@ monsters and hands out the ring. It cannot see what the game draws.
 
 ## Next steps
 
-1. Repeat `Test-Baseline.ps1` on Windows with the port 8888 fix.
+1. Open the launcher on Windows and run `Prepare-Client.ps1` on the owner's 3.6.10.11 client.
 2. Connect the real 3.6.10.11 client and repeat the baseline by hand.
 3. The owner decides about the music and artwork in issue 3.
 4. The owner approves Phase 1. Only then is Phase 2 (progression, spells, endgame) designed.

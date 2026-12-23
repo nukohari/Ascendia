@@ -87,19 +87,18 @@ internal sealed class Host : IDisposable
         var addresses = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up)
             .SelectMany(n => n.GetIPProperties().UnicastAddresses).Select(u => u.Address)
             .Where(a => !IPAddress.IsLoopback(a)).ToList();
-        foreach (var address in addresses)
-            foreach (int port in Ports)
+        await Task.WhenAll(addresses.SelectMany(address => Ports.Select(async port =>
             {
                 using var tcp = new TcpClient(address.AddressFamily);
-                try { await tcp.ConnectAsync(address, port).WaitAsync(TimeSpan.FromSeconds(2)); }
-                catch (Exception ex) when (ex is SocketException or TimeoutException) { continue; }
+                try { await tcp.ConnectAsync(address, port).WaitAsync(TimeSpan.FromSeconds(3)); }
+                catch (Exception ex) when (ex is SocketException or TimeoutException) { return; }
                 // Windows keeps the web port open on every address, so there it is the answer that counts.
                 Failure.Unless(port == 8888, $"{address} port {port} accepts connections");
                 await tcp.GetStream().WriteAsync("GET /api/estado HTTP/1.1\r\nHost: localhost:8888\r\nConnection: close\r\n\r\n"u8.ToArray());
                 using var reader = new StreamReader(tcp.GetStream());
                 string status = await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5)) ?? "";
                 Failure.Unless(status.Contains(" 403 "), $"{address} port 8888 answered \"{status}\"");
-            }
+            })));
         return addresses.Count;
     }
 
