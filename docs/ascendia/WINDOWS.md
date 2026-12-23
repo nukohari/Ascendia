@@ -121,8 +121,8 @@ glowing ring in the colour of their rarity. Hover over their group, or
 type `.ascended` in the chat, to see which they are and what their modifiers do. The fight's first messages list them, and
 `.ascended` works during it too.
 
-Each one you beat gives everybody who won a shard of its rarity. The crystal button's window shows yours and turns ten into
-one of the next; in the chat, `.shards` does the same, as in `.shards common`.
+Each one you beat gives everybody who won a shard of its rarity. The crystal button's window shows yours and combines them into
+the next; in the chat, `.shards` does the same, as in `.shards common`.
 
 ## Ascension levels
 

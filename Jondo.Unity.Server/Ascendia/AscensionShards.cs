@@ -12,7 +12,7 @@ using Microsoft.Data.Sqlite;
 namespace Jondo.Unity.Server.Ascendia
 {
     /// <summary>
-    /// Ascension Shards: what each Ascended Monster defeated gives every winner, and ten of one rarity made
+    /// Ascension Shards: what each Ascended Monster defeated gives every winner, and enough of one rarity made
     /// into one of the next.
     /// </summary>
     /// <remarks>

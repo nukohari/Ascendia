@@ -24,7 +24,7 @@ namespace Jondo.Unity.Server.Network
             return Bien(HudOf(me, said));
         }
 
-        /// <summary>{ rarity, times }: ten shards of a rarity into one of the next, as many times as asked.</summary>
+        /// <summary>{ rarity, times }: shards of a rarity into the next, as many times as asked.</summary>
         private static Respuesta CombineShards(string cuerpo, long account)
         {
             if (InTheWorld(account) is not { } me) return Mal(409, "world");

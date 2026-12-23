@@ -313,21 +313,23 @@ await Step("shards: every Legendary monster of that fight gave its shard, shown 
     await ana.ExpectAsync<ObjectAddedEvent>(o => o.Object.Item.Gid == 21833);
     return $"{monsters} monster(s), {stored} Legendary shard(s)";
 });
-await Step("shards: ten make one of the next, by the window's button and by the command", async () =>
+await Step("shards: enough make one of the next, by the window's button and by the command", async () =>
 {
-    await ana.SayAsync(".item 21829 35");
-    await Player.UntilAsync(() => Shards(21829) == 35, "the 35 Common shards of the test");
+    var (_, purse) = await Host.PostAsync("ascendia/hud", new { token = anaToken });
+    int each = purse.GetProperty("shards").GetProperty("each").GetInt32();
+    await ana.SayAsync($".item 21829 {3 * each + 5}");
+    await Player.UntilAsync(() => Shards(21829) == 3 * each + 5, "the Common shards of the test");
     var (_, body) = await Host.PostAsync("ascendia/shards", new { token = anaToken, rarity = "common", times = 2 });
-    Failure.Unless(body.GetProperty("said").GetString() == "20 Common shards became 2 Uncommon." && Shards(21829) == 15 && Shards(21830) == 2, $"answered {body.GetProperty("said")}: {Shards(21829)} and {Shards(21830)}");
+    Failure.Unless(body.GetProperty("said").GetString() == $"{2 * each} Common shards became 2 Uncommon." && Shards(21829) == each + 5 && Shards(21830) == 2, $"answered {body.GetProperty("said")}: {Shards(21829)} and {Shards(21830)}");
     int mark = ana.Mark;
     await ana.SayAsync(".shards common");
-    await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains("10 Common shards became 1 Uncommon")), mark);
+    await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains($"{each} Common shards became 1 Uncommon")), mark);
     var (_, short_) = await Host.PostAsync("ascendia/shards", new { token = anaToken, rarity = "common", times = 1 });
     var (unknown, _) = await Host.PostAsync("ascendia/shards", new { token = anaToken, rarity = "golden", times = 1 });
     var (refused, _) = await Host.PostAsync("ascendia/shards", new { token = "not-a-token", rarity = "common", times = 1 });
     Failure.Unless(short_.GetProperty("said").GetString()!.Contains("You have 5") && unknown == HttpStatusCode.BadRequest && refused == HttpStatusCode.Unauthorized
         && Shards(21829) == 5 && Shards(21830) == 3, $"answered {short_.GetProperty("said")}, {unknown}, {refused}");
-    return "35 Common became 5 and 3 Uncommon; too few, an unknown rarity and a false token are refused";
+    return $"{3 * each + 5} Common became 5 and 3 Uncommon, {each} for each; too few, an unknown rarity and a false token are refused";
 });
 await Step("persistence: both leave, note the state", async () =>
 {

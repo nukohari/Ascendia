@@ -166,7 +166,7 @@ its characteristic points first; the server was right both times.
 | The reward | `AscensionShards.Roll`, with the rest of the loot, for each winner apart: one for each Ascended Monster, and the difficulty's extra |
 | Never twice | `AscensionShards.Pay`: one transaction, once per fight and character. If it fails nothing is written and it can be tried again |
 | Lost connection | Paid into the bag that is read at the next login |
-| Ten into one | The Ascension window (`ascendia/shards`) or `.shards common`. One transaction. Refused in a fight, an exchange or a workshop |
+| Combining, 20 for 1 | The Ascension window (`ascendia/shards`) or `.shards common`. One transaction. Refused in a fight, an exchange or a workshop |
 | Trade, bank, marketplace | The game's own: they are ordinary resources (type 15) |
 
 A shard with an effect on it, as a bound one will have, is never used for this, nor stacked with the others.
@@ -180,7 +180,9 @@ DROP TABLE AscendiaReplacedItems;
 DELETE FROM JondoMigrations WHERE Name = '20261225-ascendia-items';
 ```
 
-Automated results on Linux, 2026-12-23. **None of this has been seen in the real client.**
+Played by the owner on 2026-12-23: Ascended Monsters drop shards and combining them works. They found the costs too low.
+
+Automated results on Linux, 2026-12-23:
 
 | Suite | Result |
 |---|---|

@@ -24,6 +24,7 @@ public sealed class AscensionShardTests : IDisposable
 {
     private const long Me = 8_900_000_810, Partner = 8_900_000_811;
     private const int Common = 21829, Uncommon = 21830, Rare = 21831, Epic = 21832, Legendary = 21833;
+    private static int Each => AscendiaBalance.Current.AscendedMonsters.ShardsForNext;
     private static long _nextFight = 7_720_000_000;
 
     private readonly ServerSettings _before = ServerSettings.Current;
@@ -201,10 +202,10 @@ public sealed class AscensionShardTests : IDisposable
     // ─── Ten into one ───────────────────────────────────────────────────────────
 
     [Fact]
-    public void Ten_of_a_rarity_always_make_one_of_the_next()
+    public void Enough_of_a_rarity_always_make_one_of_the_next()
     {
         var me = Playing(Me);
-        Give(me, Common, 10_000);
+        Give(me, Common, Each * Each * Each * Each);
         foreach (string name in new[] { "Common", "uncommon", "RARE", "epic" }) Assert.Contains("became", Say(name));
         Assert.Equal([0, 0, 0, 0, 1], Held(me));
         Assert.Contains("the last ones", Say("legendary"));
@@ -215,14 +216,14 @@ public sealed class AscensionShardTests : IDisposable
     public void As_many_as_asked_are_made_and_the_rest_stays()
     {
         var me = Playing(Me);
-        Give(me, Common, 27);
+        Give(me, Common, 3 * Each - 3);
         Give(me, Common, 8);
-        Assert.Equal("10 Common shards became 1 Uncommon.", Say("common 1"));
-        Assert.Equal([25, 1, 0, 0, 0], Held(me));
+        Assert.Equal($"{Each} Common shards became 1 Uncommon.", Say("common 1"));
+        Assert.Equal([2 * Each + 5, 1, 0, 0, 0], Held(me));
         Assert.Contains(_sent, e => e is ObjectAddedEvent);
-        Assert.Equal("20 Common shards became 2 Uncommon.", Say("common"));
+        Assert.Equal($"{2 * Each} Common shards became 2 Uncommon.", Say("common"));
         Assert.Equal([5, 3, 0, 0, 0], Held(me));
-        Assert.Equal("It takes 10 Common shards to make one Uncommon shard. You have 5.", Say("common"));
+        Assert.Equal($"It takes {Each} Common shards to make one Uncommon shard. You have 5.", Say("common"));
         Assert.Contains("whole number", Say("common 0"));
         Assert.Contains("no \"golden\" shards", Say("golden"));
         Assert.StartsWith("Your Ascension Shards: 5 Common, 3 Uncommon, 0 Rare", Say(""));
@@ -233,19 +234,19 @@ public sealed class AscensionShardTests : IDisposable
     public void Shards_with_an_effect_on_them_stay_as_they_are()
     {
         var me = Playing(Me);
-        Give(me, Common, 9);
-        Give(me, Common, 20, "[[981,0,0,0]]");
-        Assert.Contains("You have 9", Say("common"));
+        Give(me, Common, Each - 1);
+        Give(me, Common, 500, "[[981,0,0,0]]");
+        Assert.Contains($"You have {Each - 1}", Say("common"));
         AscensionShards.PayLoot(Fight("normal", ["common"]), Me, new Dictionary<int, int> { [Common] = 1 });
-        Assert.Equal(1L, Count($"SELECT COUNT(*) FROM CharacterItems WHERE CharacterId = {Me} AND Quantity = 20"));
-        Assert.Equal(1L, Count($"SELECT COUNT(*) FROM CharacterItems WHERE CharacterId = {Me} AND Quantity = 10"));
+        Assert.Equal(1L, Count($"SELECT COUNT(*) FROM CharacterItems WHERE CharacterId = {Me} AND Quantity = 500"));
+        Assert.Equal(1L, Count($"SELECT COUNT(*) FROM CharacterItems WHERE CharacterId = {Me} AND Quantity = {Each}"));
     }
 
     [Fact]
     public void Nothing_is_made_during_a_fight_or_an_exchange_nor_from_what_is_no_longer_there()
     {
         var me = Playing(Me);
-        Give(me, Common, 10);
+        Give(me, Common, Each);
         me.State.IsInFight = true;
         Assert.Contains("during a fight", Say("common"));
         me.State.IsInFight = false;
@@ -262,8 +263,8 @@ public sealed class AscensionShardTests : IDisposable
     public async Task Pressing_twice_at_once_makes_one()
     {
         var me = Playing(Me);
-        Give(me, Common, 10);
-        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => AscensionShards.Change(Me, new Dictionary<int, int> { [Common] = -10, [Uncommon] = 1 }))));
+        Give(me, Common, Each);
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => AscensionShards.Change(Me, new Dictionary<int, int> { [Common] = -Each, [Uncommon] = 1 }))));
         Assert.Equal((0, 1), (InBag(Me, Common), InBag(Me, Uncommon)));
     }
 
@@ -273,7 +274,7 @@ public sealed class AscensionShardTests : IDisposable
         var me = Playing(Me);
         Give(me, Rare, 12);
         var shards = JsonSerializer.SerializeToElement(ControlApi.HudOf(me, "")).GetProperty("shards");
-        Assert.Equal(10, shards.GetProperty("each").GetInt32());
+        Assert.Equal(Each, shards.GetProperty("each").GetInt32());
         Assert.Equal([("common", 0, "Uncommon"), ("uncommon", 0, "Rare"), ("rare", 12, "Epic"), ("epic", 0, "Legendary"), ("legendary", 0, "")],
             shards.GetProperty("list").EnumerateArray().Select(s => (s.GetProperty("id").GetString()!, s.GetProperty("held").GetInt32(), s.GetProperty("next").GetString()!)));
     }
