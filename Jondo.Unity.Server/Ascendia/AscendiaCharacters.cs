@@ -1,0 +1,68 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Jondo.Unity.Launcher;
+
+namespace Jondo.Unity.Server.Ascendia
+{
+    /// <summary>A character drawn for Ascendia: the NPC that stands for it. Its picture is JondoFix's affair.</summary>
+    public sealed record AscendiaCharacter(string Name, long Map, int Cell, int Orientation, int Npc, int NameId, string Look)
+    {
+        /// <summary>Its actor's id, by its place in the file, as JondoFix counts it.</summary>
+        public long ContextId { get; init; }
+    }
+
+    /// <summary>
+    /// The characters drawn for Ascendia (content/ascendia/characters.json), each an NPC actor on its map that JondoFix
+    /// draws the picture of (AscendiaCharacters.cs there). They have no words yet: they only stand.
+    /// </summary>
+    public static class AscendiaCharacters
+    {
+        public const string File = "ascendia/characters.json";
+
+        /// <summary>Their actor ids go down from one below it, apart from the statues' (-970000) and the prisms' (-900000).</summary>
+        public const long ContextBase = -960000;
+
+        private sealed record Cast(List<AscendiaCharacter> Characters);
+
+        private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
+        private static readonly object Gate = new();
+        private static IReadOnlyList<AscendiaCharacter> _characters = [];
+        private static DateTime _readAt;
+
+        public static IEnumerable<AscendiaCharacter> OnMap(long map) => Current.Where(c => c.Map == map);
+
+        /// <summary>The file as it is now; none without it, and the last good ones while it cannot be read.</summary>
+        private static IReadOnlyList<AscendiaCharacter> Current
+        {
+            get
+            {
+                string path = Paths.ContentFile(File);
+                var written = System.IO.File.Exists(path) ? System.IO.File.GetLastWriteTimeUtc(path) : default;
+                lock (Gate)
+                {
+                    if (written == _readAt) return _characters;
+                    _readAt = written;
+                    try { _characters = written == default ? [] : Parse(System.IO.File.ReadAllText(path)); }
+                    catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
+                    {
+                        Console.WriteLine($"[Ascendia] {File} could not be read: {ex.Message}");
+                    }
+                    return _characters;
+                }
+            }
+        }
+
+        internal static IReadOnlyList<AscendiaCharacter> Parse(string text)
+        {
+            var characters = JsonSerializer.Deserialize<Cast>(text, Json)?.Characters ?? [];
+            // One that could not be sent would keep its whole map from loading.
+            foreach (var c in characters)
+                if (string.IsNullOrWhiteSpace(c.Name) || c.Cell is < 0 or > 559 || c.Orientation is < 0 or > 7 || c.Npc <= 0)
+                    throw new JsonException($"{c.Name} has something missing or out of range.");
+            return characters.Select((c, place) => c with { ContextId = ContextBase - 1 - place }).ToList();
+        }
+    }
+}

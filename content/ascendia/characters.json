@@ -1,0 +1,9 @@
+{
+  "comment": "Characters drawn for Ascendia, standing on the game's maps. The server puts an NPC on the 'cell' of the 'map' and JondoFix draws 'picture', a PNG in content/ascendia/icons, in place of its look. 'height' is the whole picture's on the map, where a cell is 86 wide and 43 high and a player about 100 tall; 'feet' is the point of the picture that stands on the middle of the cell, from its left and from its bottom, 0 to 1. 'npc' is a template the game gives no place, no action and no words, one for each character; 'nameId' is its name's text, shown as 'name'. 'look' is what a client without JondoFix draws, and what is clicked with it. Read again when it changes: the next time the map loads for a place, within seconds for the rest. An empty list takes them all away.",
+  "characters": [
+    { "name": "Dorrin A", "map": 191105026, "cell": 258, "orientation": 1, "picture": "dorrin_a", "height": 112, "feet": [0.555, 0.1],
+      "npc": 4236, "nameId": 740797, "look": "{1|3286,3304,3339||52}" },
+    { "name": "Dorrin B", "map": 191105026, "cell": 256, "orientation": 1, "picture": "dorrin_b", "height": 112, "feet": [0.555, 0.1],
+      "npc": 4235, "nameId": 740943, "look": "{1|10,2019,1079||53}" }
+  ]
+}
