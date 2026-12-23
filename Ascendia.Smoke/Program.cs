@@ -310,7 +310,7 @@ await Step("shards: every Legendary monster of that fight gave its shard, shown 
     Failure.Unless(stored >= monsters && stored <= 2 * monsters, $"{monsters} Legendary monsters left {stored} shards");
     int shown = results.Single(r => r.Fighter.FighterId == anaId).Rewards.LootGroups.SelectMany(g => g.Objects.Concat(g.InventoryObjects)).Where(o => o.Id == 21833).Sum(o => o.Quantity);
     Failure.Unless(shown == stored, $"the end screen shows {shown} and the bag has {stored}");
-    await Player.UntilAsync(() => ana.Bag.Values.Any(i => i.Gid == 21833), "the shard in the client's bag");
+    await ana.ExpectAsync<ObjectAddedEvent>(o => o.Object.Item.Gid == 21833);
     return $"{monsters} monster(s), {stored} Legendary shard(s)";
 });
 await Step("shards: ten make one of the next, by the window's button and by the command", async () =>

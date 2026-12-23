@@ -771,7 +771,7 @@ namespace JondoFix
             // The monster group tooltip's loot and achievements, as the server answers them.
             MonsterGroupTooltip.Tick();
             try { AscendiaItems.Tick(); }
-            catch (Exception ex) { if (Time.frameCount % 3600 == 0) MelonLogger.Warning($"[JondoFix] Ascendia items: {ex.Message}"); }
+            catch (Exception ex) { if (UnityEngine.Time.frameCount % 3600 == 0) MelonLogger.Warning($"[JondoFix] Ascendia items: {ex.Message}"); }
             try { AscendiaHud.Tick(); }
             catch (Exception ex) { if (_hudErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Ascendia buttons: {ex.Message}"); }
             MapInfoRefresh.Tick();
