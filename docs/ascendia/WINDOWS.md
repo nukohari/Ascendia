@@ -2,8 +2,8 @@
 
 This runs Ascendia on your own computer, for you only. Nothing here opens it to a network.
 
-> The scripts were run with PowerShell 7 on Linux, and the Windows programs were built there too. They have **not yet
-> been run on a Windows computer**, and `Prepare-Client.ps1` has not been run at all. See
+> Building, the automated checks, starting and stopping were run on a Windows PC on 2026-12-23. The launcher window,
+> `Prepare-Client.ps1` and the Dofus client have **not** been tried yet. See
 > [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
 
 ## What you need
@@ -38,7 +38,7 @@ that its tools and updates keep working. The windows say Ascendia.
 ```
 
 The first start unpacks the world database, about 240 MB, and creates `config\server_settings.json`. If the Windows
-firewall asks, you can refuse: the server only listens to this computer.
+firewall asks, you can refuse: the server only answers this computer.
 
 To stop it, press **Stop the server** in its window, or run this and give an administrator account:
 
@@ -56,7 +56,7 @@ With the server stopped:
 .\ascendia\Test-Baseline.ps1
 ```
 
-It plays the server on a temporary copy of the data and should end with `22 passed, 0 failed, 0 not run`. Your own
+It plays the server on a temporary copy of the data and should end with `23 passed, 0 failed, 0 not run`. Your own
 accounts and characters are not touched.
 
 ## 4. Prepare the game client

@@ -45,6 +45,12 @@ namespace Jondo.Unity.Server.Network
                     try
                     {
                         var ctx = await listener.GetContextAsync();
+                        if (!ServerBinding.Admits(ctx.Request.RemoteEndPoint?.Address, ServerBinding.Public))
+                        {
+                            ctx.Response.StatusCode = 403;
+                            ctx.Response.Close();
+                            continue;
+                        }
 
                         // With a ceiling. Before, it was dispatched bare with «_ = ...», with no queue or limit,
                         // so N simultaneous requests added up their bodies in memory and their

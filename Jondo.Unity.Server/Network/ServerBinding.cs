@@ -36,6 +36,13 @@ namespace Jondo.Unity.Server.Network
         /// <summary>The address to bind to. Closed unless asked otherwise.</summary>
         public static IPAddress TcpAddress => Public ? IPAddress.Any : IPAddress.Loopback;
 
+        /// <summary>
+        /// Whether a caller may be answered. Windows opens an HttpListener on every address whatever its
+        /// prefix says, and only compares the Host header, which the caller writes. So the HAAPI, which
+        /// carries the login and the shutdown, looks at where the request really came from.
+        /// </summary>
+        internal static bool Admits(IPAddress? caller, bool open) => open || (caller != null && IPAddress.IsLoopback(caller));
+
         /// <summary>For the server log, so it says which door it started with.</summary>
         public static string Description => Public ? "the whole network" : "this machine only";
     }

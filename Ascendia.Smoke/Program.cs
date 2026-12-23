@@ -25,6 +25,12 @@ await Step("server is called Ascendia", () =>
     Failure.Unless(name == "Ascendia", $"it is called {name}");
     return Task.FromResult("game server 290 is named Ascendia in the database");
 });
+await Step("server answers this computer only", async () =>
+{
+    int addresses = await Host.KnockFromTheNetworkAsync();
+    Failure.Unless(addresses > 0, "this computer has no network address to try");
+    return $"refused on every port of {addresses} network address(es)";
+});
 await Step("accounts: create", async () =>
 {
     foreach (string login in new[] { "smokeana", "smokebea" })

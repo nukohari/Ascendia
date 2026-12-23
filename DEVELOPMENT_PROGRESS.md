@@ -15,12 +15,12 @@ or endgame mechanics may be added before it.**
 
 | Goal | State |
 |---|---|
-| Local server, databases, configuration | Works on Linux. Built for Windows, not yet run there |
-| Start and stop | Verified on Linux: a clean stop, a restart, and a stop with a player online |
+| Local server, databases, configuration | Works on Linux and Windows |
+| Start and stop | Verified on Linux and Windows: a clean stop, a restart, and a stop with a player online |
 | Baseline features | Verified through the server's sockets with an automated player, not with the Dofus client |
 | **Real Dofus 3.6.10.11 client** | **Not verified** |
 | Branding | Done in the launcher, server window, database and server list data |
-| Public access | None. The server listens to this computer only |
+| Public access | None. The server answers this computer only (see the port 8888 fix below) |
 
 ## What changed from JondoEmu
 
@@ -29,11 +29,12 @@ or endgame mechanics may be added before it.**
 - Gold and sapphire palette. The colour constants keep JondoEmu's names so its updates still merge.
 - The update repository defaults to `nukohari/ascendia`, so an update cannot replace Ascendia with JondoEmu.
 - `Ascendia.Smoke`: the automated player. `ascendia/`: the Windows scripts.
+- Port 8888 refuses callers that are not on this computer (`ServerBinding.Admits`), unless `JONDO_PUBLIC_BIND` is set.
 - Nothing in combat, progression, spells, items or the protocol was changed.
 
 ## Test results
 
-All of these were run on Linux (Ubuntu 24.04, .NET SDK 10.0.116) on 2026-12-23.
+Except where noted, these were run on Linux (Ubuntu 24.04, .NET SDK 10.0.116) on 2026-12-23.
 
 | Suite | Unmodified JondoEmu | Ascendia |
 |---|---|---|
@@ -41,22 +42,27 @@ All of these were run on Linux (Ubuntu 24.04, .NET SDK 10.0.116) on 2026-12-23.
 | `Jondo.Unity.Tests` (general, launcher) | 9,645 passed | 9,645 passed |
 | `Jondo.Unity.Protocol.Connection.Tests` | 36 passed | 36 passed |
 | `Jondo.Unity.Protocol.Game.Tests` | 254 passed | 254 passed |
-| `Jondo.Unity.Server.Tests` | not run | 1,322 passed |
+| `Jondo.Unity.Server.Tests` | not run | 1,329 passed |
 | `Jondo.Unity.Replay.Tests` | not run | 3 passed |
 | `Jondo.Dofus2.Data.Tests` | not run | 6 passed |
 | Protocol import test (Python) | not run | 9 passed |
-| Windows server and launcher (`win-x64` publish) | not run | built, **not run** |
+| Windows build on the owner's PC (SDK 10.0.405) | not run | built; the server ran, the launcher was not opened |
 
 One launcher test failed at first, because the new palette made the cards less transparent than the test allows. The
 palette was corrected, not the test.
 
-After the general suite and the baseline run, four card colours in the server window were changed. The server suite was run
-again after that; the other two were not.
+The general suite ran before two small later changes: four card colours in the server window, and the port 8888 fix. The
+server suite was run again after both, and the baseline run after both.
 
 ### Baseline run
 
 `Ascendia.Smoke` starts the built server on a temporary copy of the data and plays it over its real sockets, including the
-launcher's login and token steps. The final run gave **22 passed, 0 failed, 0 not run**.
+launcher's login and token steps. On Linux the final run gave **23 passed, 0 failed, 0 not run**. On the
+owner's Windows PC, commit `0407395` gave 22 of 22, before the network check below was added.
+
+**Found on Windows and fixed:** port 8888, which carries login and shutdown, was open on every network address. Windows
+opens it that way for a `localhost` web listener, and JondoEmu relied on it being local. The server now refuses callers
+from elsewhere, and the baseline run has a 23rd check for all five ports. **The fix has not been rechecked on Windows yet.**
 
 | Feature | What was observed |
 |---|---|
@@ -75,7 +81,7 @@ monsters and hands out the ring. It cannot see what the game draws.
 ### Not verified
 
 - Anything in the real Dofus client: opening it, connecting, the interface, animations, and spell previews.
-- Any of this on Windows, including the scripts, the windows themselves and the installer.
+- On Windows: the launcher, and the installer. The server window was started but not looked at.
 - `Prepare-Client.ps1` and the client mods, which need Windows and the client.
 - Players on different computers, more than two players, long sessions, and load.
 - Other classes, high-level fights, dungeons, quests, professions, guilds and trading, beyond JondoEmu's own tests.
@@ -100,7 +106,7 @@ monsters and hands out the ring. It cannot see what the game draws.
 
 ## Next steps
 
-1. Run the Windows guide on a Windows computer: build, start, stop and `Test-Baseline.ps1`.
+1. Repeat `Test-Baseline.ps1` on Windows with the port 8888 fix.
 2. Connect the real 3.6.10.11 client and repeat the baseline by hand.
 3. The owner decides about the music and artwork in issue 3.
 4. The owner approves Phase 1. Only then is Phase 2 (progression, spells, endgame) designed.

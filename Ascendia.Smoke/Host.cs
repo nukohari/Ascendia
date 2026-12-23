@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Net.NetworkInformation;
 using System.Net.Http.Json;
+using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Data.Sqlite;
@@ -78,6 +79,28 @@ internal sealed class Host : IDisposable
         var open = IPGlobalProperties.GetIPGlobalProperties().GetActiveTcpListeners().Select(l => l.Port).Intersect(Ports).ToList();
         Failure.Unless(open.Count == 0, $"still listening: {string.Join(", ", open)}");
         return clock.Elapsed;
+    }
+
+    /// <summary>Knocks on this computer's network addresses, as another machine would, and tells how many it tried.</summary>
+    public static async Task<int> KnockFromTheNetworkAsync()
+    {
+        var addresses = NetworkInterface.GetAllNetworkInterfaces().Where(n => n.OperationalStatus == OperationalStatus.Up)
+            .SelectMany(n => n.GetIPProperties().UnicastAddresses).Select(u => u.Address)
+            .Where(a => !IPAddress.IsLoopback(a)).ToList();
+        foreach (var address in addresses)
+            foreach (int port in Ports)
+            {
+                using var tcp = new TcpClient(address.AddressFamily);
+                try { await tcp.ConnectAsync(address, port).WaitAsync(TimeSpan.FromSeconds(2)); }
+                catch (Exception ex) when (ex is SocketException or TimeoutException) { continue; }
+                // Windows keeps the web port open on every address, so there it is the answer that counts.
+                Failure.Unless(port == 8888, $"{address} port {port} accepts connections");
+                await tcp.GetStream().WriteAsync("GET /api/estado HTTP/1.1\r\nHost: localhost:8888\r\nConnection: close\r\n\r\n"u8.ToArray());
+                using var reader = new StreamReader(tcp.GetStream());
+                string status = await reader.ReadLineAsync().WaitAsync(TimeSpan.FromSeconds(5)) ?? "";
+                Failure.Unless(status.Contains(" 403 "), $"{address} port 8888 answered \"{status}\"");
+            }
+        return addresses.Count;
     }
 
     public static async Task<(HttpStatusCode Status, JsonElement Body)> PostAsync(string route, object body)
