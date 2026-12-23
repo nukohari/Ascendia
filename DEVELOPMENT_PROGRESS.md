@@ -5,8 +5,8 @@ Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 
 prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANCE_CONFIG.md](BALANCE_CONFIG.md),
 [TODO.md](TODO.md).
 
-**Stopping point:** phases 2 and 3 are built and tested on the server side, on `claude/project-thread-6jo1n1`, which stacks on
-`claude/project-thread-0irk7p`. Not installed on the owner's PC and not seen in the real client. Next is phase 4.
+**Stopping point:** phases 2, 3 and 4 are built and tested on the server side, on `claude/project-thread-6jo1n1`, which stacks on
+`claude/project-thread-0irk7p`. Not installed on the owner's PC and not seen in the real client. Next is phase 5.
 
 | | |
 |---|---|
@@ -37,7 +37,7 @@ prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANC
 - Port 8888 refuses callers that are not on this computer (`ServerBinding.Admits`), unless `JONDO_PUBLIC_BIND` is set.
 - Nothing in combat, progression, spells, items or the protocol was changed.
 
-## Phases 2 and 3 of the master prompt
+## Phases 2 to 4 of the master prompt
 
 Ascendia's own code is in `Jondo.Unity.Server/Ascendia/` and its figures in `content/ascendia/balance.json`.
 
@@ -48,6 +48,7 @@ Ascendia's own code is in `Jondo.Unity.Server/Ascendia/` and its figures in `con
 | Lasting catch-up level | `AscendiaStore.cs`. Database triggers keep the highest level each character ever reached |
 | Difficulties | `WorldDifficulty.cs`. The fight stores its difficulty and each monster what it was multiplied by, which is what prevents doing it twice |
 | Choosing one | `AscendiaCommands.cs`: `.difficulty` |
+| Ascension levels | `AscensionLevels.cs`, setting `AscensionLevels`. They are the game's levels past 200, kept in the character's own level and experience columns. The experience a fight above Normal pays is let through; everything else stops at 200. `.ascension` shows them |
 
 **Database change:** migration `20261223-ascendia-progress` adds the tables `CharacterAscendia` and `AscendiaLevelHistory` and two
 triggers on `Characters`. It changes no existing row, and the server backs the database up at each start. An older server does
@@ -64,13 +65,14 @@ Automated results on Linux, 2026-12-23. **None of this has been seen in the real
 | Suite | Result |
 |---|---|
 | Solution build | 0 errors |
-| `Jondo.Unity.Tests` | 9,708 passed, 44 of them new |
+| `Jondo.Unity.Tests` | 9,718 passed, 54 of them new |
 | `Jondo.Unity.Server.Tests` | 1,329 passed |
 | Protocol (connection, game) and quest replay | 36, 254 and 3 passed |
-| Baseline run, `Ascendia.Smoke` | 30 passed, 5 of them new |
+| Baseline run, `Ascendia.Smoke` | 31 passed, 6 of them new |
 
 The baseline run saw a second account refused at its launch and again by the server, let in after the first one left, and
-a won Exalted fight whose monster had twice its life. Its players connect from different local addresses (127.0.0.1 and
+a won Exalted fight whose monster had twice its life. A level 200 character earned nothing on
+Normal and Ascension experience on Exalted. Its players connect from different local addresses (127.0.0.1 and
 127.0.0.2). Unit tests cover simultaneous logins, each difficulty's life, damage and experience, multiplying only once,
 summons, the party leader's choice, the refusal during a fight, and the choice surviving a restart.
 
@@ -79,6 +81,8 @@ the new limit the server refused to start.
 
 Known limits:
 
+- The Ascension curve and maximum are provisional: the game's own, awaiting the owner's approval.
+- Characters that already passed 200 keep their level and experience, which now count as Ascension.
 - The monster tooltip shows the experience of Normal.
 - Somebody who gets past the launcher is refused without an explanation in the game.
 - An administrator's `.level` also raises the stored highest level.
@@ -213,6 +217,6 @@ The log showed no error that affected play. The client's one unrecognized reques
 ## Next steps
 
 1. The owner decides about the music and artwork in issue 3.
-2. Install phases 2 and 3 on the owner's PC, after a copy of their characters, and check them in the real client.
-3. Phase 4, in the order of [TODO.md](TODO.md).
+2. Install phases 2 to 4 on the owner's PC, after a copy of their characters, and check them in the real client.
+3. Phase 5, in the order of [TODO.md](TODO.md).
 4. `ascendia/phase-1` has not been merged into `main`.

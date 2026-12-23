@@ -56,7 +56,7 @@ With the server stopped:
 .\ascendia\Test-Baseline.ps1
 ```
 
-It plays the server on a temporary copy of the data and should end with `30 passed, 0 failed, 0 not run`. Your own
+It plays the server on a temporary copy of the data and should end with `31 passed, 0 failed, 0 not run`. Your own
 accounts and characters are not touched.
 
 ## 4. Prepare the game client
@@ -112,6 +112,11 @@ old file beside it, with the date in its name.
 Type `.difficulty` in the chat to see yours, and `.difficulty Mythic` to change it. The choices are Normal, Awakened,
 Exalted, Mythic, Ascendant and Transcendent. It is remembered, and cannot be changed during a fight. In a party the leader's
 choice counts. [BALANCE_CONFIG.md](../../BALANCE_CONFIG.md) has the figures and how to change them.
+
+## Ascension levels
+
+Past level 200, fights above Normal difficulty give Ascension experience. `.ascension` in the chat shows your level and what
+is left to the next.
 
 ## One account at a time
 

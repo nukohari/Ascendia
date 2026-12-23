@@ -15,6 +15,9 @@ copy all of it. The server refuses to start on a figure that makes no sense, and
 | Name | Now | What it does |
 |---|---|---|
 | `maximumRegularLevel` | 200 | The last regular level, 200 at most. The 5x for additional characters never counts past it |
+| `ascension.maximumLevel` | 0 | **Provisional, awaiting the owner's approval.** The last Ascension level. 0 is as many as the game's table has, 1,689 |
+| `ascension.firstLevelExperience` | 0 | **Provisional, awaiting the owner's approval.** What the first Ascension level takes. 0 is the game's own curve: 50 million for the first, about 134 million for the 100th |
+| `ascension.growthPercent` | 0 | **Provisional, awaiting the owner's approval.** How much more each level takes than the one before. Only used with a `firstLevelExperience` |
 | `difficulties` | six | Weakest first. The first is where everybody starts |
 
 Each difficulty has:
@@ -38,12 +41,13 @@ Each difficulty has:
 
 ## `config/server_settings.json`
 
-The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress`, which is only in the file.
+The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress` and `AscensionLevels`, which are only in the file.
 Ascendia's values come from `ascendia/server_settings.example.json`. Bonuses are percentages on top: 200 is 3x.
 
 | Name | Now | What it does |
 |---|---|---|
 | `AccountsPerAddress` | 1 | Accounts connected at once from one IP address. 0 removes the limit |
+| `AscensionLevels` | true | Past level 200 only fights above Normal give experience. Off, those levels work as in JondoEmu |
 | `ExperienceBonusPercent` | 200 | 3x experience |
 | `AlternateExperienceBonusPercent` | 400 | 5x, in place of the 3x, for a character below the account's highest |
 | `DropBonusPercent`, `KamasBonusPercent` | 200 | 3x drops and kamas |

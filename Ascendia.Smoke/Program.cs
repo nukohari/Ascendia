@@ -192,7 +192,7 @@ await Step("difficulty: monsters have twice the life in an Exalted fight", async
 {
     int mark = ana.Mark;
     long had = (long)Row("Experience");
-    var tally = await FightUntilAsync(won: 1);
+    var tally = await FightUntilAsync(won: 1, paying: true);
     await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains("World difficulty of this fight: Exalted")), mark);
     Failure.Unless(!ana.Monsters.IsEmpty, "no monster's life was seen");
     foreach (var (gid, grade, life) in ana.Monsters.Values)
@@ -205,6 +205,29 @@ await Step("difficulty: monsters have twice the life in an Exalted fight", async
     }
     await Player.UntilAsync(() => (long)Row("Experience") > had, "its experience");
     return $"{string.Join(", ", ana.Monsters.Values.Select(m => $"monster {m.Gid} with {m.Life} life"))}; won in {tally.Casts} casts for {(long)Row("Experience") - had} experience";
+});
+await Step("ascension: a level 200 character earns nothing on Normal and Ascension experience above it", async () =>
+{
+    // Test setup: staff rights raise the character to 200.
+    await ana.SayAsync(".level 200");
+    await Player.UntilAsync(() => (long)Row("Level") == 200, "level 200");
+    long start = (long)Row("Experience");
+    int mark = ana.Mark;
+    await ana.SayAsync(".difficulty normal");
+    await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains("is now Normal")), mark);
+    await FightUntilAsync(won: 1, paying: true, monsterLevel: 20);
+    await Task.Delay(1000);
+    long onNormal = (long)Row("Experience");
+    Failure.Unless(onNormal == start, $"Normal paid {onNormal - start} experience");
+    mark = ana.Mark;
+    await ana.SayAsync(".difficulty exalted");
+    await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains("is now Exalted")), mark);
+    await FightUntilAsync(won: 1, paying: true, monsterLevel: 20);
+    await Player.UntilAsync(() => (long)Row("Experience") > start, "Ascension experience");
+    mark = ana.Mark;
+    await ana.SayAsync(".ascension");
+    var told = await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.StartsWith("Ascension level 0")), mark);
+    return $"0 on Normal, {(long)Row("Experience") - start} on Exalted; {told.Parameters.First(p => p.StartsWith("Ascension"))}";
 });
 await Step("persistence: both leave, note the state", async () =>
 {
@@ -306,21 +329,24 @@ static void Same(string what, List<object?[]> was, List<object?[]> now)
     throw new Failure($"no way out of map {player.Map}");
 }
 
-// One or two monsters, all of them level 1.
-static bool Easy(ActorPositionInformation actor)
+// One or two monsters, up to a level and of the given kinds.
+static bool Easy(ActorPositionInformation actor, int level, HashSet<long>? kinds)
 {
     if (actor.ActorInformation?.ActorCase is not ActorInformationCaseRolePlayActor { Value.ActorCase: RolePlayActorCaseMonsterGroupActor { Value.Identification: var group } }) return false;
-    return group.Underlings.Count <= 1 && group.Underlings.Append(group.MainCreature).All(m => m.Level == 1);
+    return group.Underlings.Count <= 1 && group.Underlings.Append(group.MainCreature).All(m => m.Level <= level && kinds?.Contains(m.Gid) != false);
 }
 
-// Hunts easy groups until enough fights are won or the level is reached. Not monster 3172: the game's own data pays 0 experience for it.
-async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, long untilLevel = long.MaxValue)
+// Hunts easy groups until enough fights are won or the level is reached. Most level 1
+// monsters are worth 0 experience in the game's own data; "paying" keeps to those that are not.
+async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, long untilLevel = long.MaxValue, bool paying = false, int monsterLevel = 1)
 {
     int wins = 0, casts = 0, damaging = 0;
+    var paid = paying ? host.Query("world.db", "SELECT Id FROM Monsters WHERE json_extract(Grades, '$.Array[0].gradeXp') > 0").Select(r => (long)r[0]!).ToHashSet() : null;
     var maps = host.Query("world.db", """
         SELECT DISTINCT MapId FROM MapMobs WHERE json_array_length(MembersJson) <= 2
-        AND NOT EXISTS (SELECT 1 FROM json_each(MembersJson) WHERE json_extract(value, '$.level') > 1 OR json_extract(value, '$.id') = 3172) ORDER BY MapId NOT BETWEEN 153800000 AND 154700000, MapId LIMIT 60
-        """).Select(r => (long)r[0]!).ToList();
+        AND NOT EXISTS (SELECT 1 FROM json_each(MembersJson) WHERE json_extract(value, '$.level') > $level OR $paying AND json_extract(value, '$.id') NOT IN
+        (SELECT Id FROM Monsters WHERE json_extract(Grades, '$.Array[0].gradeXp') > 0)) ORDER BY MapId NOT BETWEEN 153800000 AND 154700000, MapId LIMIT 60
+        """, ("$paying", paying), ("$level", monsterLevel)).Select(r => (long)r[0]!).ToList();
     for (int round = 0; round < 2; round++)
         foreach (long map in maps)
         {
@@ -330,7 +356,7 @@ async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, lo
                 await Player.UntilAsync(() => ana.Map == map && ana.Actors.ContainsKey(anaId), $"hunting map {map}");
             }
             await Task.Delay(500);
-            var group = ana.Actors.Values.FirstOrDefault(Easy);
+            var group = ana.Actors.Values.FirstOrDefault(a => Easy(a, monsterLevel, paid));
             if (group == null) continue;
             var (victory, c, d) = await FightAsync(group.ActorId);
             casts += c; damaging += d;

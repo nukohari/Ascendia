@@ -24,6 +24,9 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>The level a character's ordinary progression ends at.</summary>
         public int MaximumRegularLevel { get; init; } = 200;
 
+        /// <summary>What the levels after that one cost.</summary>
+        public AscensionCurve Ascension { get; init; } = new(0, 0, 0);
+
         /// <summary>The world difficulties, weakest first. The first is where everybody starts.</summary>
         public IReadOnlyList<Difficulty> Difficulties { get; init; } = [];
 
@@ -73,6 +76,7 @@ namespace Jondo.Unity.Server.Ascendia
             Require(MaximumRegularLevel is >= 1 and <= 200, "maximumRegularLevel must be from 1 to 200");
             Require(Difficulties.Count > 0, "there must be at least one difficulty");
             Require(Difficulties.Select(d => d.Id.ToLowerInvariant()).Distinct().Count() == Difficulties.Count, "two difficulties share an id");
+            Require(Ascension is { MaximumLevel: >= 0, FirstLevelExperience: >= 0, GrowthPercent: >= 0 }, "the ascension figures cannot be negative");
             foreach (var d in Difficulties)
                 Require(d.Id.Length > 0 && d.Name.Length > 0 && d.Life > 0 && d.Damage > 0 && d.Experience >= 0 && d.ExtraShardChance >= 0,
                     $"difficulty \"{d.Id}\" has a figure out of range");

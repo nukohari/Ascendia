@@ -9,9 +9,8 @@ In order. A phase is finished and tested before the next one starts. The rules a
 - [x] **3. World difficulties.** Server side. To check in the real client: the `.difficulty` messages and the life shown
   - [ ] The monster tooltip still shows Normal's experience (`Network/ControlApiMonsterTooltip.cs` and JondoFix)
   - [ ] A window for choosing the difficulty, with the phase 8 interface
-- [ ] **4. Ascension levels**
-  - JondoEmu already has levels above 200 (Omega, `ExperienceTable`). Decide how they and Ascension levels live together
-  - Needs the owner: the experience curve and the maximum level
+- [x] **4. Ascension levels.** Server side. To check in the real client: how it draws them, and its word for them
+  - [ ] Needs the owner: the experience curve and the maximum level. The game's own are in place provisionally
 - [ ] **5. Ascended Monsters and modifiers.** `Archimonsters.cs` and `MobSpawnManager.cs` are the model for groups
 - [ ] **6. Ascension Shards.** Payment safe against repetition, conversion, trading, bank
 - [ ] **7. Spell Ascension, server side**

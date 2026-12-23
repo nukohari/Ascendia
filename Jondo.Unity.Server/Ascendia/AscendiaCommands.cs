@@ -16,6 +16,14 @@ namespace Jondo.Unity.Server.Ascendia
         public static void Register()
         {
             CommandHandler.RegisterModCommand(".difficulty", Roles.Jugador, Difficulty);
+            CommandHandler.RegisterModCommand(".ascension", Roles.Jugador, Ascension);
+        }
+
+        internal static string Ascension(ModCommandRequest request)
+        {
+            if (!AscensionLevels.Enabled) return "Ascension levels are off on this server.";
+            var state = SessionRegistry.FindByCharacter(request.CharacterId)?.State;
+            return state == null ? "" : AscensionLevels.Describe(state.CharacterLevel, state.Experience);
         }
 
         internal static string Difficulty(ModCommandRequest request)

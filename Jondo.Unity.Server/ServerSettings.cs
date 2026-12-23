@@ -47,6 +47,12 @@ namespace Jondo.Unity.Server
         /// </summary>
         public int AccountsPerAddress { get; set; }
 
+        /// <summary>
+        /// Past level 200 only fights above the first world difficulty give experience, on Ascendia's own
+        /// curve (<see cref="Ascendia.AscensionLevels"/>). Off, those levels work as JondoEmu's Omega levels.
+        /// </summary>
+        public bool AscensionLevels { get; set; }
+
         /// <summary>Disable the 60-minute automatic dungeon search ban for leaving or being kicked from a group.</summary>
         public bool DisableDungeonSearchPenalties { get; set; }
 

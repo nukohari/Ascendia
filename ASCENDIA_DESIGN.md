@@ -63,8 +63,15 @@ After 200 a character earns Ascension experience and levels. Level, equipment an
 every other difficulty can; no difficulty caps the level. Stored, and shown beside the regular level. They can qualify a
 player for advanced equipment, Ascended Dofus and later content.
 
-**Not final:** the experience curve and the maximum level. Until then a configurable framework, with no automatic
-unlimited characteristics.
+**Not final:** the experience curve and the maximum level. Until the owner approves them, the game's own figures past level
+200 are used provisionally, and both can be configured. Ascension levels give no characteristics.
+
+Assumptions:
+
+- Ascension levels take the place of the game's Omega levels, which the client already draws past 200. Ascension 5 is stored
+  as level 205. The client may still call it Omega.
+- Only fights above Normal give Ascension experience. Quests, achievements, scrolls and the Koliseo stop at level 200.
+- The 3x and 5x rates and the difficulty's multiplier apply to it.
 
 ## 5. Ascended Monsters
 

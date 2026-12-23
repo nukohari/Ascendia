@@ -229,6 +229,7 @@ namespace Jondo.Unity.Server.Handlers
                 else if (dream != null)
                     xp = DreamExperienceFor(xp, dream.Difficulty, session.State);
                 xp = Ascendia.WorldDifficulty.Experience(fight, xp);
+                xp = Ascendia.AscensionLevels.Admit(session.State.Experience, xp, Ascendia.AscensionLevels.GivesExperience(fight));
                 // And last, as the client cuts its tooltip: the limit he set on what he earns.
                 xp = ExperienceLimit.ApplyFor(fighter.Id, xp);
                 plan[fighter.Id] = new Reward
@@ -359,6 +360,7 @@ namespace Jondo.Unity.Server.Handlers
                         Almanax.WithBonus(Almanax.BonusType.KoliseoExperience,
                             ServerSettings.WithBonus(KoliseoRewards.Experiencia(session.State.CharacterLevel),
                                 AccountCatchUp.ExperienceBonusPercent(session.State)), anywhere));
+                    xp = Ascendia.AscensionLevels.Admit(session.State.Experience, xp, ascension: false);
                     loot[KoliseoRewards.Kolicha] = (int)Almanax.WithBonus(Almanax.BonusType.KoliseoTokens,
                         loot[KoliseoRewards.Kolicha], anywhere);
                 }

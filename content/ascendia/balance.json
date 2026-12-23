@@ -1,5 +1,6 @@
 {
   "maximumRegularLevel": 200,
+  "ascension": { "maximumLevel": 0, "firstLevelExperience": 0, "growthPercent": 0 },
   "difficulties": [
     { "id": "normal",       "name": "Normal",       "life": 1.0, "damage": 1.0,  "experience": 1.0, "extraShardChance": 0 },
     { "id": "awakened",     "name": "Awakened",     "life": 1.5, "damage": 1.25, "experience": 1.5, "extraShardChance": 25 },
