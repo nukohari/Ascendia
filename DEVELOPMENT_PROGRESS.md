@@ -241,7 +241,13 @@ Known limits:
 
 Of 836 class spells, 469 can take a damage line. No change to the database.
 
-RESULTS8
+Automated results on Linux, 2026-12-23. The window itself is only compiled so far:
+
+| Suite | Result |
+|---|---|
+| `Jondo.Unity.Tests` | 9,844 passed |
+| `Jondo.Unity.Server.Tests` | 1,329 passed |
+| Baseline run, `Ascendia.Smoke` | 42 passed, 2 of them new: what the window asks for, and a Flame Strike in a played fight |
 
 ## Earlier answers: rates, professions and gear
 

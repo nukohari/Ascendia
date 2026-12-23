@@ -56,7 +56,7 @@ With the server stopped:
 .\ascendia\Test-Baseline.ps1
 ```
 
-It plays the server on a temporary copy of the data and should end with `40 passed, 0 failed, 0 not run`. Your own
+It plays the server on a temporary copy of the data and should end with `42 passed, 0 failed, 0 not run`. Your own
 accounts and characters are not touched.
 
 ## 4. Prepare the game client
