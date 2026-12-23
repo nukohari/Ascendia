@@ -41,5 +41,31 @@
       { "id": "phantom",     "name": "Phantom",     "duration": 1, "cooldown": 3, "targets": "self",
         "description": "turns invisible at the end of its turn, every {cooldown} turns" }
     ]
+  },
+  "spellAscension": {
+    "slots": [
+      { "uncommon": 1000, "common": 500 },
+      { "uncommon": 1000, "rare": 500 },
+      { "rare": 1000, "epic": 200 }
+    ],
+    "unlocks": {
+      "common":    { "common": 500 },
+      "uncommon":  { "uncommon": 500 },
+      "rare":      { "rare": 300 },
+      "epic":      { "epic": 100 },
+      "legendary": { "legendary": 30 }
+    },
+    "enhancements": [
+      { "id": "damage5",     "name": "+5% base damage",       "rarity": "common",    "family": "damage",         "effect": "damage",         "value": 5 },
+      { "id": "healing5",    "name": "+5% healing",           "rarity": "common",    "family": "healing",        "effect": "healing",        "value": 5 },
+      { "id": "damage10",    "name": "+10% base damage",      "rarity": "uncommon",  "family": "damage",         "effect": "damage",         "value": 10 },
+      { "id": "range",       "name": "+1 range",              "rarity": "rare",      "family": "range",          "effect": "range",          "value": 1 },
+      { "id": "casts",       "name": "+1 cast per target",    "rarity": "rare",      "family": "castsPerTarget", "effect": "castsPerTarget", "value": 1 },
+      { "id": "area",        "name": "+1 area",               "rarity": "epic",      "family": "area",           "effect": "area",           "value": 1 },
+      { "id": "cooldown",    "name": "-1 turn of cooldown",   "rarity": "epic",      "family": "cooldown",       "effect": "cooldown",       "value": 1 },
+      { "id": "ap",          "name": "-1 AP",                 "rarity": "legendary", "family": "actionPoints",   "effect": "actionPoints",   "value": 1 },
+      { "id": "sight",       "name": "No line of sight",      "rarity": "legendary", "family": "lineOfSight",    "effect": "lineOfSight",    "value": 1 },
+      { "id": "linear",      "name": "No linear restriction", "rarity": "legendary", "family": "linear",         "effect": "linear",         "value": 1 }
+    ]
   }
 }

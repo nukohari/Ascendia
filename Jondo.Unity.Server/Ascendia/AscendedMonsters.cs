@@ -211,13 +211,13 @@ namespace Jondo.Unity.Server.Ascendia
         });
 
         /// <summary>All of them at once, so as not to keep the client's whole table of texts.</summary>
-        internal static Dictionary<int, string> NamesFrom(ClientText texts)
+        internal static Dictionary<int, string> NamesFrom(ClientText texts, string table = "Monsters")
         {
             var names = new Dictionary<int, string>();
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();
             using var command = db.CreateCommand();
-            command.CommandText = "SELECT Id, NameId FROM Monsters WHERE NameId IS NOT NULL;";
+            command.CommandText = $"SELECT Id, NameId FROM {table} WHERE NameId IS NOT NULL;";
             using var reader = command.ExecuteReader();
             while (reader.Read())
                 if (texts.Of(reader.GetInt64(1)) is { Length: > 0 } name) names[reader.GetInt32(0)] = name;

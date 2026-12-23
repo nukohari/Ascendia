@@ -19,6 +19,63 @@ namespace Jondo.Unity.Server.Ascendia
             CommandHandler.RegisterModCommand(".ascension", Roles.Jugador, Ascension);
             CommandHandler.RegisterModCommand(".ascended", Roles.Jugador, Ascended);
             CommandHandler.RegisterModCommand(".shards", Roles.Jugador, Shards);
+            CommandHandler.RegisterModCommand(".spell", Roles.Jugador, Spell);
+        }
+
+        /// <summary>
+        /// Spell Ascension: without words the spells worked on, with a spell what it has and can take, and after the spell
+        /// "slot", "unlock" and an enhancement, "equip" and an enhancement and maybe a slot, or "remove" and a slot.
+        /// </summary>
+        internal static string Spell(ModCommandRequest request)
+        {
+            if (!SpellAscension.Enabled) return "Spell Ascension is off on this server.";
+            if (SessionRegistry.FindByCharacter(request.CharacterId) is not { } me) return "";
+            var figures = AscendiaBalance.Current.SpellAscension;
+            var words = request.Arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length == 0)
+            {
+                var made = SpellAscension.Load(request.CharacterId).Select(s => $"{SpellAscension.NameOf(s.Key)}: {Worn(s.Value)}").ToList();
+                return (made.Count == 0 ? "None of your spells has a slot yet." : string.Join("\n", made))
+                     + "\nWrite .spell and a spell's name to see what it can take.";
+            }
+
+            string[] verbs = ["slot", "unlock", "equip", "remove"];
+            int at = Array.FindIndex(words, 1, w => verbs.Contains(w.ToLowerInvariant()));
+            string wanted = string.Join(' ', at < 0 ? words : words[..at]);
+            int spell = SpellAscension.SpellsOf(me).FirstOrDefault(s => s.ToString() == wanted || SpellAscension.NameOf(s).Equals(wanted, StringComparison.OrdinalIgnoreCase));
+            if (spell == 0) return $"You have no spell called \"{wanted}\".";
+            if (at < 0) return About(me, spell);
+
+            string what = at + 1 < words.Length ? words[at + 1] : "";
+            // A command runs in its character's own turn.
+            switch (words[at].ToLowerInvariant())
+            {
+                case "slot": return SpellAscension.OpenSlotAsync(me, spell).GetAwaiter().GetResult();
+                case "remove": return int.TryParse(what, out int from) ? SpellAscension.Remove(me, spell, from) : "Say which slot to empty: 1, 2 or 3.";
+            }
+            if (figures.Enhancement(what) is not { } enhancement) return $"Choose one of: {string.Join(", ", figures.Enhancements.Select(e => e.Id))}";
+            if (words[at].Equals("unlock", StringComparison.OrdinalIgnoreCase)) return SpellAscension.UnlockAsync(me, spell, enhancement).GetAwaiter().GetResult();
+            int slot = 0;
+            if (at + 2 < words.Length && (!int.TryParse(words[at + 2], out slot) || slot < 1)) return "The slot must be 1, 2 or 3.";
+            return SpellAscension.Equip(me, spell, enhancement, slot);
+        }
+
+        private static string Worn(AscendedSpell made)
+        {
+            var figures = AscendiaBalance.Current.SpellAscension;
+            return made.Slots == 0 ? "no slot" : string.Join(", ", Enumerable.Range(1, made.Slots).Select(n => $"slot {n} {figures.Enhancement(made.In(n))?.Name ?? "empty"}"));
+        }
+
+        private static string About(GameSession me, int spell)
+        {
+            var figures = AscendiaBalance.Current.SpellAscension;
+            var made = SpellAscension.Of(me.CharacterId, spell);
+            var lines = new List<string> { $"{SpellAscension.NameOf(spell)}: {Worn(made)}." };
+            if (made.Slots < figures.Slots.Count) lines.Add($"slot: opens slot {made.Slots + 1} for {SpellAscension.Describe(figures.Slots[made.Slots])} shards");
+            foreach (var e in figures.Enhancements)
+                if (made.Unlocked.TryGetValue(e.Id, out int slot)) lines.Add($"equip {e.Id}: {e.Name}, " + (slot > 0 ? $"in slot {slot}" : "unlocked"));
+                else if (SpellAscension.Refusal(e, spell, me.State.CharacterLevel) == null) lines.Add($"unlock {e.Id}: {e.Name} for {SpellAscension.Describe(figures.Unlocks[e.Rarity])} shards");
+            return string.Join("\n", lines);
         }
 
         /// <summary>The character's shards; with a rarity, makes them into the next one, all that can be or as many as the number after it.</summary>

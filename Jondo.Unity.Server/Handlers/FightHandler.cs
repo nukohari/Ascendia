@@ -890,6 +890,7 @@ namespace Jondo.Unity.Server.Handlers
             playerFighter.BasePoints[14] = (GameState.StatAgility, GameState.ScrolledAgility);
             playerFighter.BasePoints[15] = (GameState.StatIntelligence, GameState.ScrolledIntelligence);
             RellenarLaFicha(playerFighter);
+            Ascendia.SpellAscension.Enhance(playerFighter);
             return playerFighter;
         }
 
@@ -3505,7 +3506,7 @@ namespace Jondo.Unity.Server.Handlers
             FightInstance fight, Fighter who, IEnumerable<int> spells)
         {
             var aspects = who.EverySpell.Where(m => m.Value != 0).Select(m => m.Key).ToList();
-            if (aspects.Count == 0) yield break;
+            if (aspects.Count == 0 && who.SpellEnhancements.Count == 0) yield break;
             var list = spells.Where(s => s != 0).Distinct().ToList();
             foreach (var aspect in aspects)
             {
@@ -3513,6 +3514,11 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (int spell in list)
                     yield return (wire.Kind, wire.Action, spell, Managers.SpellModifiers.Total(who, spell, aspect, fight.RoundNumber));
             }
+            // And the enhancements of single spells, where the total above has not told them already.
+            foreach (var (spell, aspect) in who.SpellEnhancements.Keys)
+                if (list.Contains(spell) && Ascendia.SpellAscension.OnTheWire(aspect) is { } own
+                    && !(aspects.Contains(aspect) && Managers.SpellModifiers.OnTheWire(aspect) != null))
+                    yield return (own.Kind, own.Action, spell, Managers.SpellModifiers.Total(who, spell, aspect, fight.RoundNumber));
         }
 
         /// <summary>
@@ -5765,7 +5771,8 @@ namespace Jondo.Unity.Server.Handlers
             // And along its lines, when its level asks for them (CastInLine, CastInDiagonal): the
             // client offers no other cell, but a jwh asking for one went through -- Rayo Oscuro,
             // Tañido and Congelación were cast off their line from any diagonal cell.
-            if (spell != 0 && !Managers.SpellLevelFlags.OnItsLines(limites.Flags, caster.CellId, cell))
+            if (spell != 0 && !Managers.SpellModifiers.Holds(caster, spell, Jondo.Unity.World.Fights.SpellAspect.LinearOff, fight.RoundNumber)
+                && !Managers.SpellLevelFlags.OnItsLines(limites.Flags, caster.CellId, cell))
             {
                 Program.LogDebug($"[Fight] Spell {spell}: cell {cell} is off its lines from {caster.CellId}.");
                 return;
@@ -5923,7 +5930,10 @@ namespace Jondo.Unity.Server.Handlers
             // that element's characteristic, out of the same throw of the dice. Drawn before the
             // capacity is weighed: Invocación de Arakne summons the Arakne (80%) OR the Arakne
             // Mayor (20%), and counted both, one summon of capacity 1 was refused with none out.
-            var tirada = spell != 0 ? Managers.EffectEngine.EfectosSorteados(spell, grade, critico) : null;
+            var tirada = spell != 0
+                ? Ascendia.SpellAscension.Widened(Managers.EffectEngine.EfectosSorteados(spell, grade, critico),
+                                                  caster.Enhancement(spell, Jondo.Unity.World.Fights.SpellAspect.AreaUp))
+                : null;
 
             // The capacity refusal and AP mutation stay in one tested operation. Previously the
             // capacity guard ran much later, when the effect was applied and AP was already gone.
@@ -11656,6 +11666,11 @@ namespace Jondo.Unity.Server.Handlers
                                  $"the {deQuien.VidaErosionada} eroded of {deQuien.Id}: {baseDamage}.");
             }
 
+            // Ascendia's "+5% base damage", on the die like a better spell's: neither a fixed amount
+            // nor a share of a life grows with it.
+            if (spell != 0 && !deSuVida)
+                baseDamage = Ascendia.SpellAscension.Grown(baseDamage, caster.Enhancement(spell, Jondo.Unity.World.Fights.SpellAspect.BaseDamagePercent));
+
             // And whatever has been added to THAT spell by a buff: effect 293, "+#3 basic damage".
             // Flecha Helada puts it on itself, so the second time it is cast it hits harder than
             // the first.
@@ -14878,7 +14893,7 @@ namespace Jondo.Unity.Server.Handlers
         /// rounds of interval at its grade one to two at grades two and three, and with the cache keyed
         /// only by spell the first character to cast set the number for all the others.
         /// </summary>
-        private static LimitesDelHechizo LimitesDe(int spellId, int level)
+        internal static LimitesDelHechizo LimitesDe(int spellId, int level)
         {
             if (spellId == 0) return new LimitesDelHechizo(DefaultCastCost, 0, 1, 0, 0, 0, 0, 0);
 

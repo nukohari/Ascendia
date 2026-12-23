@@ -248,7 +248,7 @@ public sealed class AscensionShardTests : IDisposable
         var me = Playing(Me);
         Give(me, Common, Each);
         me.State.IsInFight = true;
-        Assert.Contains("during a fight", Say("common"));
+        Assert.Contains("uring a fight", Say("common"));
         me.State.IsInFight = false;
         me.State.TaxCollectorExchange = "open";
         Assert.Contains("Finish your exchange", Say("common"));

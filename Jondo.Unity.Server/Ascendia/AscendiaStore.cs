@@ -21,6 +21,8 @@ namespace Jondo.Unity.Server.Ascendia
 
         internal const string ItemsMigration = "20261225-ascendia-items";
 
+        internal const string SpellsMigration = "20261226-spell-ascension";
+
         private static readonly ConcurrentDictionary<long, string> _difficulties = new();
 
         /// <summary>Creates the tables once. True when it did.</summary>
@@ -39,7 +41,14 @@ namespace Jondo.Unity.Server.Ascendia
                 "CREATE TABLE AscendedDefeats (GroupId INTEGER PRIMARY KEY, Times INTEGER NOT NULL);")
              | Apply(db, ItemsMigration,
                 "CREATE TABLE AscendiaReplacedItems (Id INTEGER PRIMARY KEY, Type INTEGER, Data TEXT, NameId INTEGER, Name TEXT, " +
-                    "DescriptionId INTEGER, Description TEXT);");
+                    "DescriptionId INTEGER, Description TEXT);")
+             | Apply(db, SpellsMigration,
+                "CREATE TABLE CharacterSpellSlots (CharacterId INTEGER NOT NULL, SpellId INTEGER NOT NULL, Slots INTEGER NOT NULL, " +
+                    "PRIMARY KEY (CharacterId, SpellId));",
+                // Slot is the one it is worn in, 0 for none.
+                "CREATE TABLE CharacterSpellEnhancements (CharacterId INTEGER NOT NULL, SpellId INTEGER NOT NULL, Enhancement TEXT NOT NULL, " +
+                    "Slot INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (CharacterId, SpellId, Enhancement));",
+                "CREATE UNIQUE INDEX CharacterSpellEnhancementsWorn ON CharacterSpellEnhancements (CharacterId, SpellId, Slot) WHERE Slot > 0;");
 
         private static bool Apply(SqliteConnection db, string name, params string[] statements)
         {
@@ -136,7 +145,7 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>For the tests: reads the database again, as a restart does.</summary>
         internal static void ForgetCache() => _difficulties.Clear();
 
-        private static SqliteConnection Open()
+        internal static SqliteConnection Open()
         {
             var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();

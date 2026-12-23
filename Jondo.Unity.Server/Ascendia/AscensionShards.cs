@@ -107,22 +107,32 @@ namespace Jondo.Unity.Server.Ascendia
         {
             if (!Enabled) return "Ascension Shards are off on this server.";
             if (Next(rarity) is not { } next) return $"{rarity.Name} shards are the last ones.";
-            if (session.State.IsInFight) return "Shards cannot be combined during a fight.";
-            if (session.State.Trade != null || session.State.Commission != null || session.State.Workshop != null || session.State.TaxCollectorExchange != null)
-                return "Finish your exchange first.";
+            if (Hindrance(session) is { } why) return why;
             int held = Held(session, rarity.Shard), each = Figures.ShardsForNext;
             times = Math.Min(times, held / each);
             if (times <= 0) return $"It takes {each} {rarity.Name} shards to make one {next.Name} shard. You have {held}.";
 
             var stacks = Change(session.CharacterId, new Dictionary<int, int> { [rarity.Shard] = -each * times, [next.Shard] = times });
             if (stacks == null) return "Your shards changed meanwhile. Try again.";
+            await ShowAsync(session, stacks);
+            return $"{each * times} {rarity.Name} shards became {times} {next.Name}.";
+        }
+
+        /// <summary>Why a character cannot spend shards just now; null when it can.</summary>
+        internal static string? Hindrance(GameSession session)
+            => session.State.IsInFight ? "Not during a fight."
+             : session.State.Trade != null || session.State.Commission != null || session.State.Workshop != null || session.State.TaxCollectorExchange != null
+                ? "Finish your exchange first." : null;
+
+        /// <summary>What a transaction did to the bag, in the session and on the player's screen.</summary>
+        internal static async Task ShowAsync(GameSession session, IReadOnlyList<Stack> stacks)
+        {
             Remember(session, stacks);
             foreach (var stack in stacks)
                 await session.SendAsync(stack.IsNew
                     ? new ObjectAddedEvent(ObjectOrigin.OriginUndefined, InventoryMessages.FromCatalogue.InventoryItem(session.State.EquipmentItems[stack.Uid], session.State.Language))
                     : InventoryMessages.StackRemaining(stack.Uid, stack.Quantity));
             await InventoryMessages.WeighAsync(session);
-            return $"{each * times} {rarity.Name} shards became {times} {next.Name}.";
         }
 
         /// <summary>What a transaction did to the bag, in the session's two views of it.</summary>
@@ -142,7 +152,8 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>
         /// Adds and takes plain items of a character's bag in one transaction. Null, with nothing changed, when there is not enough to take.
         /// </summary>
-        internal static IReadOnlyList<Stack>? Change(long characterId, IReadOnlyDictionary<int, int> by)
+        /// <param name="also">What else the transaction writes. When it says no, nothing is changed and the answer is null.</param>
+        internal static IReadOnlyList<Stack>? Change(long characterId, IReadOnlyDictionary<int, int> by, Func<SqliteTransaction, bool>? also = null)
         {
             var stacks = new List<Stack>();
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
@@ -192,6 +203,7 @@ namespace Jondo.Unity.Server.Ascendia
                     else Write(update, stack.Uid, stack.Quantity - taken);
                 }
             }
+            if (also?.Invoke(transaction) == false) return null;
             transaction.Commit();
             return stacks;
         }

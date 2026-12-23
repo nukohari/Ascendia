@@ -122,9 +122,19 @@ namespace Jondo.Unity.World.Fights
         /// <summary>The same for its weapon: a dream's "Armes : +1 Portée maximale" (3281) and "+1 lancer(s) par tour" (3290).</summary>
         public Dictionary<SpellAspect, int> WeaponModifiers { get; } = new Dictionary<SpellAspect, int>();
 
-        /// <summary>What <see cref="EverySpell"/> -- or for spell 0, the weapon, <see cref="WeaponModifiers"/> -- holds for an aspect.</summary>
+        /// <summary>What Ascendia's enhancements add to single spells of a character, for the whole fight.</summary>
+        public Dictionary<(int Spell, SpellAspect Aspect), int> SpellEnhancements { get; } = new();
+
+        /// <summary>What one spell's enhancements hold for an aspect.</summary>
+        public int Enhancement(int spell, SpellAspect aspect)
+            => SpellEnhancements.TryGetValue((spell, aspect), out int value) ? value : 0;
+
+        /// <summary>
+        /// What <see cref="EverySpell"/> -- or for spell 0, the weapon, <see cref="WeaponModifiers"/> -- holds for an aspect,
+        /// with the spell's own enhancements.
+        /// </summary>
         public int AllSpellsModifier(int spell, SpellAspect aspect)
-            => (spell == 0 ? WeaponModifiers : EverySpell).TryGetValue(aspect, out int value) ? value : 0;
+            => ((spell == 0 ? WeaponModifiers : EverySpell).TryGetValue(aspect, out int value) ? value : 0) + Enhancement(spell, aspect);
 
         /// <summary>
         /// Turns this fighter plays on the other side: effect 3107, "Cambia el bando del objetivo"
