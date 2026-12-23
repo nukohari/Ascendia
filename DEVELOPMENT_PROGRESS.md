@@ -5,10 +5,9 @@ Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 
 prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANCE_CONFIG.md](BALANCE_CONFIG.md),
 [TODO.md](TODO.md).
 
-**Stopping point:** phases 2 to 5 are built and tested on the server side. Phases 2 to 4 are on `claude/project-thread-6jo1n1`,
-which stacks on `claude/project-thread-0irk7p`; phase 5 is on `claude/ascendia-phase-5`, on top of them. Phases 2 to 4 are installed on
-the owner's PC and played there. Phase 5's coloured auras and the difficulty and Ascension buttons are written and compile
-against the client, but have not been seen in it. Phase 6 waits for that.
+**Stopping point:** phases 2 to 7 are built and tested on the server side. Phases 2 to 4 are on `claude/project-thread-6jo1n1`,
+which stacks on `claude/project-thread-0irk7p`; phases 5 to 7 are on `claude/ascendia-phase-5`, on top of them. Phases 2 to 6 are
+installed on the owner's PC and played there. Phase 7 is neither installed nor seen in the client yet. Next is phase 8.
 
 | | |
 |---|---|
@@ -192,6 +191,44 @@ Automated results on Linux, 2026-12-23:
 
 Known limits: a party fight was tested in the unit tests, not played. The pictures are placeholders drawn for Ascendia.
 
+## Phase 7: Spell Ascension, server side
+
+| What | Where and how |
+|---|---|
+| Costs and enhancements | `spellAscension` in `content/ascendia/balance.json`, checked at startup |
+| Slots, unlocking, moving | `Ascendia/SpellAscension.cs`. Shards and what they buy are written in one transaction, both or neither. Refused in a fight (placement too), an exchange or a workshop, and for a spell the character does not have |
+| Which spell takes which | `SpellAscension.Refusal`, from the spell's own data. No spell is named. The rules are in [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md) |
+| In a fight | The fighter gets them with its sheet (`Fighter.SpellEnhancements`) and `SpellModifiers` counts them with every other modifier |
+| The client | Told at the start of the fight and on coming back to it, with the message it is told of a dream's bonuses |
+| For now | `.spell` in the chat. The window is phase 8 |
+
+Of 836 class spells: 789 take -1 AP, 575 no line of sight, 475 each damage, 281 range, 241 cooldown, 222 a cast per target, 208 area,
+159 no linear restriction and 67 healing. Six classes have no spell for healing, two none for range, and 14 spells take nothing.
+
+**Database change:** migration `20261226-spell-ascension` adds `CharacterSpellSlots` and `CharacterSpellEnhancements`. They go with
+their character. To remove them, and everything unlocked with them, with the server stopped:
+
+```sql
+DROP TABLE CharacterSpellSlots;
+DROP TABLE CharacterSpellEnhancements;
+DELETE FROM JondoMigrations WHERE Name = '20261226-spell-ascension';
+```
+
+Automated results on Linux, 2026-12-23:
+
+| Suite | Result |
+|---|---|
+| `Jondo.Unity.Tests` | 9,832 passed, 38 of them for Spell Ascension, 11 of those real casts of class spells |
+| `Jondo.Unity.Server.Tests` | 1,329 passed |
+| Baseline run, `Ascendia.Smoke` | 40 passed, 1 of them new: a slot and -1 AP bought, worn, paid by the casts and there after a restart |
+
+Known limits:
+
+- **Not seen in the client.** It is told of the range, cost, sight, casts per target, cooldown and line. The last two are in no
+  capture, so it may go on refusing those casts by itself.
+- The client's own preview does not know of the damage, healing and area.
+- Traps, glyphs and spells set off by another are not enhanced.
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are
@@ -321,5 +358,5 @@ The log showed no error that affected play. The client's one unrecognized reques
 1. The owner decides about the music and artwork in issue 3.
 2. Install with the next version: the smaller emblem, the English monster names and no message box.
 3. Find out why the chat stops showing messages after "change character".
-4. See phase 6 in the owner's game, then phase 7, in the order of [TODO.md](TODO.md).
+4. See phase 7 in the client, then phase 8, in the order of [TODO.md](TODO.md).
 5. `ascendia/phase-1` has not been merged into `main`.

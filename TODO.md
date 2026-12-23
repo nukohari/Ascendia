@@ -20,10 +20,13 @@ In order. A phase is finished and tested before the next one starts. The rules a
   - [x] The coloured auras (JondoFix/AscendedAuras.cs): seen in the owner's client under a Common one, too faint
   - [ ] To check in the real client: the stronger ring. The emblem over the groups shows; the owner will send their own picture
   - [ ] Needs the owner: how strong the modifiers are. The design gives no figures, so the present ones are provisional
-- [ ] **6. Ascension Shards.** Written and tested on the server
-  - [ ] To check in the real client: names, pictures, the end of a fight, the bag, the buttons in the Ascension window, the
-    marketplace and a trade
-- [ ] **7. Spell Ascension, server side**
+- [x] **6. Ascension Shards.** The owner got shards and combined them in the game
+  - [ ] To check in the real client: names, pictures, the end of a fight, the marketplace and a trade
+- [ ] **7. Spell Ascension, server side.** Written and tested on the server; `.spell` in the chat until phase 8's window
+  - [ ] To check in the real client: whether it draws and allows the enhanced range, cost, cooldown and aim. The modifiers of the
+    cooldown (6) and of the cast in line (8) are in no capture
+  - [ ] Needs the owner: the costs of slots 2 and 3 and of the enhancements, which are proposals
+  - [ ] Damage and healing of traps, glyphs and spells set off by another are not enhanced: 20 damaging and 44 healing class spells
 - [ ] **8. Spell Ascension interface and damage lines.** First find out what the client can show through JondoFix
 - [ ] **9. Equipment sources and the Ascended crafting foundation.** Review where gear comes from now
 - [ ] **10. Ascended Dofus: Infernal and Spark**

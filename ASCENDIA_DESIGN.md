@@ -120,20 +120,44 @@ Common, Uncommon, Rare, Epic and Legendary, as original items in distinct colour
 
 ## 7. Spell Ascension
 
-Up to three slots per spell, unlocked for good. The owner raised the first one on 2026-12-23 to **500 Common and 1,000
-Uncommon** shards, from 5 Common. The other costs, and the ones in the table, are the first plan's and **too low**: new ones
-are proposed to the owner. Enhancements are unlocked per spell and character for good:
+Up to three slots per spell, unlocked for good. A slot opens **on one spell only**: the owner's word on 2026-12-23, with the
+first slot's cost and 100 shards of one rarity for 1 of the next. The other costs were proposed to the owner the same day and
+stand until they say otherwise. All of them are in [BALANCE_CONFIG.md](BALANCE_CONFIG.md).
+
+| Slot of a spell | Cost |
+|---|---|
+| First | 1,000 Uncommon and 500 Common (the owner's) |
+| Second | 1,000 Uncommon and 500 Rare |
+| Third | 1,000 Rare and 200 Epic |
+
+Enhancements are unlocked per spell and character for good:
 
 | Rarity | Cost | Options |
 |---|---|---|
-| Common | 10 Common | +5% base damage; +5% healing |
-| Uncommon | 10 Uncommon | +10% base damage |
-| Rare | 10 Rare | +1 range; +1 cast per target |
-| Epic | 5 Epic | +1 area; -1 turn of cooldown; an elemental damage line |
-| Legendary | 3 Legendary | no line of sight; -1 AP; no linear restriction |
+| Common | 500 Common | +5% base damage; +5% healing |
+| Uncommon | 500 Uncommon | +10% base damage |
+| Rare | 300 Rare | +1 range; +1 cast per target |
+| Epic | 100 Epic | +1 area; -1 turn of cooldown; an elemental damage line (phase 8) |
+| Legendary | 30 Legendary | no line of sight; -1 AP; no linear restriction |
 
 - No level requirements. Changed freely outside a fight, never in one. No identical enhancements, and no two ranks of one
   family. Different Legendary ones may share a spell. AP never reaches zero. Compatibility comes from validated data.
+- Which spells take which (`Ascendia/SpellAscension.cs`), read from the spell's own data at the character's level:
+
+  | Enhancement | The spell must |
+  |---|---|
+  | Base damage | deal damage that grows with the caster. A fixed amount or a share of a life does not count and does not grow |
+  | Healing | heal by itself. Life stolen by a blow is not healing |
+  | Range | be aimed at others and have a range the game lets change |
+  | Cast per target | have a limit per target, no cooldown, and more casts per turn than that limit |
+  | Area | have a circle, cross, square, line, cone or half circle. Single cells, rings and the whole map do not grow |
+  | Cooldown | have one of 2 turns or more. It never goes below a cast every turn |
+  | -1 AP | cost 2 AP or more |
+  | No line of sight | need it, with a range of 2 or more |
+  | No linear restriction | be cast in line or in diagonal |
+
+- Only the character's own cast is enhanced. What a trap, a glyph, a summon or a spell set off by another does is another
+  spell's, and stays as it is. Percentages are rounded up, so that they always add at least 1.
 - Damage lines: Earthen, Flame, Tidal, Wind and Neutral Strike, each 5-8 damage of its element. Each uses the characteristic
   and flat damage of its element, strikes once per valid target per cast, and triggers no other line. How it works with
   critical hits, summons, indirect effects and damage triggers is written down before it is enabled.

@@ -75,6 +75,26 @@ make one of the next: 100, the owner's figure after their first play (10 in the 
 `duration` and `cooldown` count the monster's own turns. `targets` is `self`, `allies` (without itself), `enemies` or `all`, and
 those other than itself have to be within `range` cells. A Berserker's only target is itself.
 
+### Spell Ascension
+
+Under `spellAscension`. Costs are shards of each rarity, as in `{ "uncommon": 1000, "common": 500 }`.
+
+| Name | What it does |
+|---|---|
+| `slots` | What each slot of a spell costs, in order, three at most. An empty list turns Spell Ascension off. The first is the owner's figure, the others **await the owner's word** |
+| `unlocks` | What an enhancement of each rarity costs, for one spell. **Awaiting the owner's word** |
+| `enhancements` | The list, replaced whole. `rarity` sets the cost, `family` is what a spell can have one of at a time, `effect` is what it does and `value` how much |
+
+| `effect` | `value` |
+|---|---|
+| `damage`, `healing` | Percent more, rounded up |
+| `range`, `area` | Cells more |
+| `castsPerTarget` | Casts more |
+| `cooldown`, `actionPoints` | Turns or AP less, down to 1 |
+| `lineOfSight`, `linear` | 1: the restriction is lifted |
+
+An `id` is what is stored for the players who unlocked it. One that is taken out of the list does nothing until it is back.
+
 ## `config/server_settings.json`
 
 The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress`, `AscensionLevels` and `AscendedMonsters`, which are only in the file.

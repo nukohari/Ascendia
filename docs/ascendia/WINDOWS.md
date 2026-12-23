@@ -56,7 +56,7 @@ With the server stopped:
 .\ascendia\Test-Baseline.ps1
 ```
 
-It plays the server on a temporary copy of the data and should end with `31 passed, 0 failed, 0 not run`. Your own
+It plays the server on a temporary copy of the data and should end with `40 passed, 0 failed, 0 not run`. Your own
 accounts and characters are not touched.
 
 ## 4. Prepare the game client
@@ -123,6 +123,20 @@ type `.ascended` in the chat, to see which they are and what their modifiers do.
 
 Each one you beat gives everybody who won a shard of its rarity. The crystal button's window shows yours and combines them into
 the next; in the chat, `.shards` does the same, as in `.shards common`.
+
+## Spell Ascension
+
+Until it has a window, it works from the chat. Shards open up to three slots on a spell and unlock enhancements for it, and
+both stay for good. Change what is in the slots whenever you are not in a fight.
+
+| Type | To |
+|---|---|
+| `.spell` | see your spells that have a slot |
+| `.spell Pressure` | see what that spell has, what it can take and the costs |
+| `.spell Pressure slot` | open its next slot |
+| `.spell Pressure unlock ap` | unlock an enhancement for it |
+| `.spell Pressure equip ap 1` | put it in slot 1 |
+| `.spell Pressure remove 1` | empty slot 1 |
 
 ## Ascension levels
 
