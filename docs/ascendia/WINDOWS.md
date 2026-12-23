@@ -126,8 +126,14 @@ the next; in the chat, `.shards` does the same, as in `.shards common`.
 
 ## Spell Ascension
 
-Until it has a window, it works from the chat. Shards open up to three slots on a spell and unlock enhancements for it, and
-both stay for good. Change what is in the slots whenever you are not in a fight.
+Shards open up to three slots on a spell and unlock enhancements for it, and both stay for good. Change what is in the slots
+whenever you are not in a fight.
+
+Press the button with three crystals in the grey box attached to the game's menu. On the left are your spells, each with its
+three slots: dark is closed, an outline is open and empty, a colour is what is in it. Click a spell to see its figures before
+and after, open its next slot, and unlock enhancements, put them in and take them out. What costs shards asks "Sure?" first.
+
+The same from the chat:
 
 | Type | To |
 |---|---|

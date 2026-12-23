@@ -137,7 +137,7 @@ Enhancements are unlocked per spell and character for good:
 | Common | 500 Common | +5% base damage; +5% healing |
 | Uncommon | 500 Uncommon | +10% base damage |
 | Rare | 300 Rare | +1 range; +1 cast per target |
-| Epic | 100 Epic | +1 area; -1 turn of cooldown; an elemental damage line (phase 8) |
+| Epic | 100 Epic | +1 area; -1 turn of cooldown; an elemental damage line |
 | Legendary | 30 Legendary | no line of sight; -1 AP; no linear restriction |
 
 - No level requirements. Changed freely outside a fight, never in one. No identical enhancements, and no two ranks of one
@@ -155,14 +155,24 @@ Enhancements are unlocked per spell and character for good:
   | -1 AP | cost 2 AP or more |
   | No line of sight | need it, with a range of 2 or more |
   | No linear restriction | be cast in line or in diagonal |
+  | A damage line | deal damage of its own, that grows with the caster, at the moment it is cast |
 
 - Only the character's own cast is enhanced. What a trap, a glyph, a summon or a spell set off by another does is another
   spell's, and stays as it is. Percentages are rounded up, so that they always add at least 1.
 - Damage lines: Earthen, Flame, Tidal, Wind and Neutral Strike, each 5-8 damage of its element. Each uses the characteristic
-  and flat damage of its element, strikes once per valid target per cast, and triggers no other line. How it works with
-  critical hits, summons, indirect effects and damage triggers is written down before it is enabled.
-- The interface shows spells, base and modified figures, slots, enhancements, costs, shards and restrictions. If the client
-  cannot show it through supported means, the limitation is reported and an alternative proposed first.
+  and flat damage of its element, strikes once per valid target per cast, and triggers no other line. In detail:
+
+  | With | An added line |
+  |---|---|
+  | Targets | falls right after the spell's own lines on everybody one of them hit, allies included where the spell hits them. Its die is thrown once per cast and per line, and it loses with distance from the centre what the spell loses |
+  | Other bonuses | is a blow of the spell like any other for characteristics, power, flat damage, % of spell, melee, ranged and final damage, and for the target's resistances and shields. "+5%" and "+10% base damage" and the game's own "+X base damage to this spell" stay with the spell's lines |
+  | Critical hits | is critical when the cast is: its die stays 5-8, critical damage is added and the target's critical reduction taken off |
+  | Summons | can hit a summon. A summon never deals one, even casting the same spell |
+  | Indirect effects | is not dealt by poisons, blows that wait, traps, glyphs, bombs, pushes, nor by spells that another sets off |
+  | What a blow sets off | sets off what any blow does on its target (a counter, a shield, a heal on being hit). Whatever that answers with adds no line, and a spell that comes back on the same target within the cast does not strike it twice, so nothing can loop |
+- The interface shows spells, base and modified figures, slots, enhancements, costs, shards and restrictions, and asks again
+  before it spends shards. It is a window of the client's own, drawn by JondoFix, and the server decides everything in it. The
+  damage the client itself previews over a target does not count the enhancements of damage, healing and area.
 
 ## 8. Equipment
 

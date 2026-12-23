@@ -5,9 +5,9 @@ Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 
 prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANCE_CONFIG.md](BALANCE_CONFIG.md),
 [TODO.md](TODO.md).
 
-**Stopping point:** phases 2 to 7 are built and tested on the server side. Phases 2 to 4 are on `claude/project-thread-6jo1n1`,
-which stacks on `claude/project-thread-0irk7p`; phases 5 to 7 are on `claude/ascendia-phase-5`, on top of them. Phases 2 to 6 are
-installed on the owner's PC and played there. Phase 7 is neither installed nor seen in the client yet. Next is phase 8.
+**Stopping point:** phases 2 to 8 are built and tested on the server side. Phases 2 to 4 are on `claude/project-thread-6jo1n1`,
+which stacks on `claude/project-thread-0irk7p`; phases 5 to 8 are on `claude/ascendia-phase-5`, on top of them. Phases 2 to 7 are
+installed on the owner's PC and played there. Phase 8 is neither installed nor seen in the client yet. Next is phase 9.
 
 | | |
 |---|---|
@@ -224,10 +224,24 @@ Automated results on Linux, 2026-12-23:
 
 Known limits:
 
-- **Not seen in the client.** It is told of the range, cost, sight, casts per target, cooldown and line. The last two are in no
-  capture, so it may go on refusing those casts by itself.
+- The owner saw it work in the client on 2026-12-23. A spell with a shortened cooldown stayed lit after its cast: phase 8 tells the
+  caster its cooldowns at once.
 - The client's own preview does not know of the damage, healing and area.
 - Traps, glyphs and spells set off by another are not enhanced.
+
+## Phase 8: the Spell Ascension window and the damage lines
+
+| What | Where and how |
+|---|---|
+| The window | `JondoFix/AscendiaSpells.cs`, opened by a third button. It draws what `ascendia/spells` answers and sends what is pressed |
+| What it shows | `Ascendia/SpellAscensionWindow.cs`: every spell with its slots; of one, the figures before and after, costs, shards, enhancements and why one does not fit |
+| Damage lines | Five Epic enhancements of the effect `strike`. `FightHandler.StrikesAsync` deals them behind the spell's own lines, once per target and cast (`FightInstance.Strikes`). The rules are in [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md) |
+| Greyed out after a cast | `CastAsync` tells the caster its cooldowns when an enhancement shortened the spell's |
+| Shard pictures | The owner's, cut out of their backgrounds |
+
+Of 836 class spells, 469 can take a damage line. No change to the database.
+
+RESULTS8
 
 ## Earlier answers: rates, professions and gear
 
@@ -358,5 +372,5 @@ The log showed no error that affected play. The client's one unrecognized reques
 1. The owner decides about the music and artwork in issue 3.
 2. Install with the next version: the smaller emblem, the English monster names and no message box.
 3. Find out why the chat stops showing messages after "change character".
-4. See phase 7 in the client, then phase 8, in the order of [TODO.md](TODO.md).
+4. See phase 8 in the client, then phase 9, in the order of [TODO.md](TODO.md).
 5. `ascendia/phase-1` has not been merged into `main`.

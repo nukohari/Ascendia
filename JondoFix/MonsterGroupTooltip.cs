@@ -647,7 +647,7 @@ namespace JondoFix
         }
 
         /// <summary>A spell's picture, or an empty square of its size.</summary>
-        internal static VisualElement SpellIcon(int icon, float size) => Icon(IconsAt("spells/"), icon, size);
+        internal static VisualElement SpellIcon(int icon, float size) => Icon(IconsAt("spells/sort_") ?? IconsOf(Il2CppCore.UILogic.Admin.AdminSelectItemUI.ResourceType.Spell), icon, size);
 
         /// <summary>A picture in a tile of the client's own, where the administration picker keeps that kind's icons.</summary>
         private static VisualElement Icon(Il2CppCore.UILogic.Admin.AdminSelectItemUI.ResourceType kind, int icon, float size)

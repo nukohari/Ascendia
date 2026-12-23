@@ -22,12 +22,13 @@ In order. A phase is finished and tested before the next one starts. The rules a
   - [ ] Needs the owner: how strong the modifiers are. The design gives no figures, so the present ones are provisional
 - [x] **6. Ascension Shards.** The owner got shards and combined them in the game
   - [ ] To check in the real client: names, pictures, the end of a fight, the marketplace and a trade
-- [ ] **7. Spell Ascension, server side.** Written and tested on the server; `.spell` in the chat until phase 8's window
-  - [ ] To check in the real client: whether it draws and allows the enhanced range, cost, cooldown and aim. The modifiers of the
-    cooldown (6) and of the cast in line (8) are in no capture
+- [x] **7. Spell Ascension, server side.** The owner tried it in the game: "It works"
+  - [ ] To check in the real client: that a spell whose cooldown an enhancement shortened is greyed out once cast
   - [ ] Needs the owner: the costs of slots 2 and 3 and of the enhancements, which are proposals
   - [ ] Damage and healing of traps, glyphs and spells set off by another are not enhanced: 20 damaging and 44 healing class spells
-- [ ] **8. Spell Ascension interface and damage lines.** First find out what the client can show through JondoFix
+- [ ] **8. Spell Ascension interface and damage lines.** Written and tested on the server; the window compiles
+  - [ ] To check in the real client: the window, its spell pictures and its button
+  - [ ] The client's own damage preview does not count the enhancements of damage, healing and area, nor the damage lines
 - [ ] **9. Equipment sources and the Ascended crafting foundation.** Review where gear comes from now
 - [ ] **10. Ascended Dofus: Infernal and Spark**
 - [ ] **11. Sanctuary of the First Spark**

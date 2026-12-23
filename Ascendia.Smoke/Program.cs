@@ -372,17 +372,19 @@ await Step("spells: the window shows the slot and the figures, and does what the
     Task<(HttpStatusCode Code, System.Text.Json.JsonElement Body)> WindowAsync(string what = "", string enhancement = "", int slot = 0)
         => Host.PostAsync("ascendia/spells", new Dictionary<string, object> { ["token"] = anaToken, ["spell"] = IopSpell, ["do"] = what, ["enhancement"] = enhancement, ["slot"] = slot });
 });
-await Step("spells: Flame Strike hits no more than once with each cast", async () =>
+await Step("spells: Flame Strike falls once on whoever the spell hits", async () =>
 {
     // Test setup: only the added line in the slot, so that every blow of fire is its own.
     var (_, put) = await Host.PostAsync("ascendia/spells", new { token = anaToken, spell = IopSpell, @do = "equip", enhancement = "flame", slot = 1 });
     Failure.Unless(put.GetProperty("spell").GetProperty("slots")[0].GetProperty("worn").GetProperty("id").GetString() == "flame", $"answered {put.GetProperty("said")}");
     int mark = ana.Mark;
-    var tally = await FightUntilAsync(won: 1, monsterLevel: 20);
-    int fire = ana.Blows(mark, 99), casts = ana.Spent(mark).Count;
-    Failure.Unless(fire > 0 && fire <= casts, $"{casts} cast(s) dealt {fire} blow(s) of fire");
+    // One that outlives the spell's own line.
+    await FightUntilAsync(won: 1, monsterLevel: 80);
     await SpellAsync("equip ap 1", "in slot 1");
-    return $"{casts} cast(s), {fire} blow(s) of Fire";
+    // The spell has one line of its own, of Air, in an area. Whoever that one kills takes no other.
+    int fire = ana.Blows(mark, 99), own = ana.Blows(mark, 98), casts = ana.Spent(mark).Count;
+    Failure.Unless(fire > 0 && fire <= own, $"{casts} cast(s) dealt {own} blow(s) of Air and {fire} of Fire");
+    return $"{casts} cast(s), {own} blow(s) of Air and {fire} of Fire";
 });
 await Step("persistence: both leave, note the state", async () =>
 {

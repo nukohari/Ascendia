@@ -89,6 +89,7 @@ Under `spellAscension`. Costs are shards of each rarity, as in `{ "uncommon": 10
 |---|---|
 | `damage`, `healing` | Percent more, rounded up |
 | `range`, `area` | Cells more |
+| `strike` | The least a damage line of its own deals; `most` is the most, and `element` one of neutral, earth, fire, water and air |
 | `castsPerTarget` | Casts more |
 | `cooldown`, `actionPoints` | Turns or AP less, down to 1 |
 | `lineOfSight`, `linear` | 1: the restriction is lifted |
