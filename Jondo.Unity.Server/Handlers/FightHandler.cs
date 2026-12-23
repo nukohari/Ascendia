@@ -14434,7 +14434,7 @@ namespace Jondo.Unity.Server.Handlers
                 xpGained = suyo.Xp;
                 kamas = suyo.Kamas;
                 loot = suyo.Loot;
-                EntregarBotin(Managers.GuildRaidManager.ForTheBag(GameState.CharacterId, loot), out caidos, suyo.Perfect);
+                EntregarBotin(Managers.GuildRaidManager.ForTheBag(GameState.CharacterId, loot), out caidos, suyo.Perfect, fight);
             }
             else
             {
@@ -15585,8 +15585,17 @@ namespace Jondo.Unity.Server.Handlers
         /// whether the item was already there, so five different items were five reads.
         /// </remarks>
         private static void EntregarBotin(Dictionary<int, int> loot, out List<PlayerItem> caidos,
-                                          IReadOnlyList<Managers.RandomLoot.Drop> perfect = null)
+                                          IReadOnlyList<Managers.RandomLoot.Drop> perfect = null, FightInstance fight = null)
         {
+            // Ascendia's shards go apart: all of them or none, and once per fight and character.
+            var shards = loot.Where(kv => Ascendia.AscensionShards.IsShard(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+            var paid = new List<PlayerItem>();
+            if (fight != null && shards.Count > 0)
+            {
+                loot = loot.Where(kv => !shards.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+                paid = Ascendia.AscensionShards.PayLoot(fight, GameState.CharacterId, shards);
+            }
+
             // What is worn -- equipment, a dofus, a pet, a cosmetic -- drops as pieces of its own,
             // each with its effects rolled as a crafted one is (Forgemagic.Roll), or at its best with
             // an exo for the random loot's perfect pieces. Stacked with no effects, as it went
@@ -15642,6 +15651,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             caidos = DatabaseManager.AddItemsToInventory(GameState.CharacterId, stacked);
             caidos.AddRange(pieces);
+            caidos.AddRange(paid);
             // Only what reached the bag: an item the base refused is not «added», and said so.
             var llegaron = caidos.GroupBy(p => p.ItemId).ToDictionary(g => g.Key, g => g.Count());
             foreach (var kv in loot)
@@ -15656,7 +15666,7 @@ namespace Jondo.Unity.Server.Handlers
                                       $"of {GameState.CharacterId}.");
             }
 
-            if (loot.Count == 0) return;
+            if (loot.Count == 0 && paid.Count == 0) return;
 
             var session = SessionContext.Current;
             session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));

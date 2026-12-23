@@ -2031,6 +2031,9 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public HashSet<long> Gone { get; } = new HashSet<long>();
 
+        /// <summary>The characters whose Ascension Shards of this fight are paid: once each, whoever asks again.</summary>
+        public System.Collections.Concurrent.ConcurrentDictionary<long, byte> ShardsPaid { get; } = new();
+
         /// <summary>
         /// Whom each challenge points at: challenge → fighter. There are challenges that demand killing a specific one
         /// first, or last, or concentrating the attacks on him, and that «specific one» is chosen by the

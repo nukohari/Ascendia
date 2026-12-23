@@ -95,6 +95,14 @@ namespace JondoFix
         /// </summary>
         public static readonly Dictionary<int, string> NameByTextKey = BuildNameKeys();
 
+        /// <summary>Adds an item of the server's own (AscendiaItems).</summary>
+        public static void Add(int item, Rename rename)
+        {
+            ById[item] = rename;
+            AddName(rename.NameId, rename.Name);
+            ByDescriptionKey[rename.DescriptionId] = rename;
+        }
+
         /// <summary>Adds a name by text key. The sellers' loading uses it.</summary>
         public static void AddName(int textKey, string name)
         {
@@ -762,6 +770,8 @@ namespace JondoFix
 
             // The monster group tooltip's loot and achievements, as the server answers them.
             MonsterGroupTooltip.Tick();
+            try { AscendiaItems.Tick(); }
+            catch (Exception ex) { if (Time.frameCount % 3600 == 0) MelonLogger.Warning($"[JondoFix] Ascendia items: {ex.Message}"); }
             try { AscendiaHud.Tick(); }
             catch (Exception ex) { if (_hudErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Ascendia buttons: {ex.Message}"); }
             MapInfoRefresh.Tick();

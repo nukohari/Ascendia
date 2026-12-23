@@ -7,7 +7,8 @@ namespace Jondo.Unity.Server.Ascendia
     /// <summary>One rarity of the Ascended Monsters.</summary>
     /// <param name="Modifiers">How many different modifiers a monster of it has.</param>
     /// <param name="LookScale">The size it is drawn at, in percent of the monster's own.</param>
-    public sealed record MonsterRarity(string Id, string Name, string Colour, double Life, double Damage, int Modifiers, int LookScale = 100);
+    /// <param name="Shard">The item a defeated one gives (content/ascendia/items.json); 0 for none.</param>
+    public sealed record MonsterRarity(string Id, string Name, string Colour, double Life, double Damage, int Modifiers, int LookScale = 100, int Shard = 0);
 
     /// <summary>Each rarity's chance in percent for a monster of this level or more. Whatever is left is an ordinary monster.</summary>
     public sealed record AscendedChances(int FromLevel, Dictionary<string, double> Percent);
@@ -49,6 +50,9 @@ namespace Jondo.Unity.Server.Ascendia
 
         public IReadOnlyList<MonsterModifier> Modifiers { get; init; } = [];
 
+        /// <summary>How many shards of a rarity make one of the next; 0 for a server without shards.</summary>
+        public int ShardsForNext { get; init; }
+
         public MonsterRarity? Rarity(string? id) => Rarities.FirstOrDefault(r => r.Id == id);
 
         public MonsterModifier? Modifier(string id) => Modifiers.FirstOrDefault(m => m.Id == id);
@@ -61,6 +65,9 @@ namespace Jondo.Unity.Server.Ascendia
             foreach (var r in Rarities)
                 require(r.Life > 0 && r.Damage > 0 && r.Modifiers >= 0 && r.Modifiers <= Modifiers.Count && r.LookScale is >= 10 and <= 400,
                     $"rarity \"{r.Id}\" has a figure out of range");
+            require(ShardsForNext >= 0, "shardsForNext cannot be negative");
+            require(ShardsForNext == 0 || Rarities.All(r => r.Shard > 0) && Rarities.Select(r => r.Shard).Distinct().Count() == Rarities.Count,
+                "with shards, each rarity needs its own");
             require(Chances.Zip(Chances.Skip(1)).All(pair => pair.First.FromLevel < pair.Second.FromLevel),
                 "the chances of Ascended Monsters must go from the lowest level to the highest");
             foreach (var c in Chances)

@@ -1,3 +1,4 @@
+using System;
 using System.Linq;
 using Jondo.Unity.Server.Ascendia;
 using Jondo.Unity.Server.Managers;
@@ -23,6 +24,36 @@ namespace Jondo.Unity.Server.Network
             return Bien(HudOf(me, said));
         }
 
+        /// <summary>{ rarity, times }: ten shards of a rarity into one of the next, as many times as asked.</summary>
+        private static Respuesta CombineShards(string cuerpo, long account)
+        {
+            if (InTheWorld(account) is not { } me) return Mal(409, "world");
+            if (AscendiaBalance.Current.AscendedMonsters.Rarity(Texto(cuerpo, "rarity")) is not { } rarity) return Mal(400, "rarity");
+            int times = (int)Math.Clamp(Numero(cuerpo, "times"), 1, int.MaxValue);
+            if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
+            try
+            {
+                using (SessionContext.Push(me))
+                    return Bien(HudOf(me, AscensionShards.ConvertAsync(me, rarity, times).GetAwaiter().GetResult()));
+            }
+            finally { me.UnoCadaVez.Release(); }
+        }
+
+        private static object ShardsOf(GameSession me)
+        {
+            var figures = AscendiaBalance.Current.AscendedMonsters;
+            return new
+            {
+                on = AscensionShards.Enabled,
+                each = figures.ShardsForNext,
+                list = !AscensionShards.Enabled ? [] : figures.Rarities.Select(r => new
+                {
+                    id = r.Id, name = r.Name, colour = r.Colour, item = r.Shard, held = AscensionShards.Held(me, r.Shard),
+                    next = AscensionShards.Next(r)?.Name ?? "",
+                }).ToArray(),
+            };
+        }
+
         internal static object HudOf(GameSession me, string said)
         {
             long id = me.State.CharacterId;
@@ -39,6 +70,7 @@ namespace Jondo.Unity.Server.Network
                 // The party leader's, when it is another one: it is what the fights are at.
                 leaders = counts == chosen ? "" : counts.Name,
                 difficulties = AscendiaBalance.Current.Difficulties.Select(d => new { id = d.Id, name = d.Name, life = d.Life, damage = d.Damage, experience = d.Experience }),
+                shards = ShardsOf(me),
                 ascension = new
                 {
                     on,

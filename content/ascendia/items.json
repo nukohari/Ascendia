@@ -1,0 +1,15 @@
+{
+  "comment": "Ascendia's own items. The client can only show items it has a template for, so each takes the place of one the game left unused: 'id' is that template (here, markers of the 15th anniversary event of 2019, which nothing gives or asks for). The server rewrites the template at each start and JondoFix does the same in the client, from this file. 'type' is the client's item type (15, miscellaneous resource: bank, trade and the resources marketplace). 'picture' is a PNG in content/ascendia/icons.",
+  "items": [
+    { "id": 21829, "name": "Common Ascension Shard",    "type": 15, "level": 1, "picture": "shard_common",
+      "description": "A grey splinter of Ascension, left behind by a Common Ascended Monster. Ten of them make an Uncommon Ascension Shard." },
+    { "id": 21830, "name": "Uncommon Ascension Shard",  "type": 15, "level": 1, "picture": "shard_uncommon",
+      "description": "A green splinter of Ascension, left behind by an Uncommon Ascended Monster. Ten of them make a Rare Ascension Shard." },
+    { "id": 21831, "name": "Rare Ascension Shard",      "type": 15, "level": 1, "picture": "shard_rare",
+      "description": "A blue splinter of Ascension, left behind by a Rare Ascended Monster. Ten of them make an Epic Ascension Shard." },
+    { "id": 21832, "name": "Epic Ascension Shard",      "type": 15, "level": 1, "picture": "shard_epic",
+      "description": "A purple splinter of Ascension, left behind by an Epic Ascended Monster. Ten of them make a Legendary Ascension Shard." },
+    { "id": 21833, "name": "Legendary Ascension Shard", "type": 15, "level": 1, "picture": "shard_legendary",
+      "description": "A golden splinter of Ascension, left behind by a Legendary Ascended Monster." }
+  ]
+}

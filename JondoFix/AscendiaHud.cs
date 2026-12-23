@@ -18,7 +18,7 @@ namespace JondoFix
     /// opens, and the character's Ascension, in another.
     /// </summary>
     /// <remarks>
-    /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>); this asks as the
+    /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>, <c>ascendia/shards</c>); this asks as the
     /// session's own account, draws the answer and sends the choice. The box is one more piece of the client's own menu, in its colours and with tiles of its size: it goes where the player puts the
     /// menu, upright or lying, and is there while it is. The pictures are files that can be replaced: see AscendiaArt.
     /// </remarks>
@@ -39,6 +39,8 @@ namespace JondoFix
             public int Level = -1;
             public float Progress;
             public long Gained, Needed;
+            public int Each;
+            public List<(string Id, string Name, string Colour, int Held, string Next)> Shards = new List<(string, string, string, int, string)>();
             public List<(string Id, string Name, double Life, double Damage, double Experience)> Difficulties = new List<(string, string, double, double, double)>();
         }
 
@@ -50,13 +52,15 @@ namespace JondoFix
         private static readonly Dictionary<string, AscendiaWindow> Windows = new Dictionary<string, AscendiaWindow>
         {
             ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 760f, 600f),
-            ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 620f, 330f),
+            ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 620f, 690f),
         };
         /// <summary>What each window shows, to draw it again only when that changes.</summary>
         private static readonly Dictionary<string, string> Drawn = new Dictionary<string, string>();
+        /// <summary>The window whose button the server's words answer.</summary>
+        private static string _saidIn = "";
         private static string _told = "";
         private static int _tellings;
-        private static bool _asking, _off;
+        private static bool _asking, _choosing, _off;
         private static float _askedAt = -WhenOff;
 
         /// <summary>From the mod's OnUpdate.</summary>
@@ -184,7 +188,7 @@ namespace JondoFix
             float between = 4f;
             if (slots.Count > 1) between = Mathf.Clamp(upright ? slots[1].yMin - slots[0].yMax : slots[1].xMin - slots[0].xMax, 2f, 12f);
 
-            var names = Buttons.Where(n => n != "ascension" || _state.AscensionOn).ToList();
+            var names = Buttons.Where(n => n != "ascension" || _state.AscensionOn || _state.Shards.Count > 0).ToList();
             float along = names.Count * size + (names.Count + 1) * between, across = upright ? frame.width : frame.height;
             // Across, where the menu has its own: so the tiles stay in line with its buttons.
             float inset = slots.Count == 0 ? (across - size) / 2f : upright ? slots[0].xMin - frame.xMin : slots[0].yMin - frame.yMin;
@@ -256,8 +260,8 @@ namespace JondoFix
             {
                 if (!pair.Value.IsOpen) continue;
                 string now = AscendiaArt.Version + "|" + (pair.Key == "difficulty"
-                    ? string.Join("|", _state.Said, _state.Difficulty, _state.Leaders, _state.Fighting, string.Join(",", _state.Difficulties))
-                    : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension));
+                    ? string.Join("|", SaidIn("difficulty"), _state.Difficulty, _state.Leaders, _state.Fighting, string.Join(",", _state.Difficulties))
+                    : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension, _state.Fighting, SaidIn("ascension"), string.Join(",", _state.Shards)));
                 AscendiaArt.Back(pair.Value.Body, "window_" + pair.Key, Color.clear);
                 if (Drawn.TryGetValue(pair.Key, out string had) && had == now) continue;
                 Drawn[pair.Key] = now;
@@ -266,6 +270,8 @@ namespace JondoFix
                 else DrawAscension(pair.Value.Body);
             }
         }
+
+        private static string SaidIn(string window) => _saidIn == window ? _state.Said : "";
 
         private static readonly float[] Columns = { 30f, 24f, 24f, 22f };
 
@@ -286,12 +292,12 @@ namespace JondoFix
                 row.style.borderLeftWidth = new StyleFloat(AscendiaArt.Picture(back) != null ? 0f : 5f);
                 row.style.borderLeftColor = new StyleColor(current ? Gold : Tile);
                 Round(row, 4f);
-                if (!current) row.AddManipulator(new Clickable(AdminItemsUi.Do(() => Ask("ascendia/difficulty", id))).Cast<IManipulator>());
+                if (!current) row.AddManipulator(new Clickable(AdminItemsUi.Do(() => Ask("ascendia/difficulty", "difficulty", ("difficulty", id)))).Cast<IManipulator>());
                 into.Add(row);
             }
 
             string note = _state.Fighting ? "It cannot be changed during a fight."
-                : _state.Leaders.Length > 0 ? $"Your party fights at its leader's difficulty: {_state.Leaders}." : _state.Said;
+                : _state.Leaders.Length > 0 ? $"Your party fights at its leader's difficulty: {_state.Leaders}." : SaidIn("difficulty");
             Write(into, note, 18f, _state.Fighting || _state.Leaders.Length > 0 ? Gold : new Color(0.6f, 0.95f, 0.6f)).style.marginTop = new StyleLength(16f);
         }
 
@@ -313,6 +319,12 @@ namespace JondoFix
         }
 
         private static void DrawAscension(VisualElement into)
+        {
+            if (_state.AscensionOn) DrawLevel(into);
+            if (_state.Shards.Count > 0) DrawShards(into);
+        }
+
+        private static void DrawLevel(VisualElement into)
         {
             var head = AdminItemsUi.Row();
             head.style.alignItems = new StyleEnum<Align>(Align.Center);
@@ -352,6 +364,61 @@ namespace JondoFix
             rest.style.marginTop = new StyleLength(8f);
         }
 
+        /// <summary>The five kinds of shards: how many he has, and the buttons that make them into the next.</summary>
+        private static void DrawShards(VisualElement into)
+        {
+            Write(into, "Ascension Shards", 24f, Color.white, true).style.marginTop = new StyleLength(18f);
+            Write(into, $"Every Ascended Monster gives one of its rarity. {_state.Each} make 1 of the next.", 18f, Faint);
+            foreach (var one in _state.Shards)
+            {
+                var row = AdminItemsUi.Row();
+                row.style.alignItems = new StyleEnum<Align>(Align.Center);
+                row.style.flexShrink = new StyleFloat(0f);
+                row.style.height = new StyleLength(50f);
+                row.style.marginTop = new StyleLength(6f);
+                row.style.paddingLeft = new StyleLength(10f);
+                AscendiaArt.Back(row, "shard_row", Tile);
+                Round(row, 4f);
+                into.Add(row);
+
+                var picture = new VisualElement();
+                picture.style.width = picture.style.height = new StyleLength(40f);
+                picture.style.flexShrink = new StyleFloat(0f);
+                picture.style.marginRight = new StyleLength(12f);
+                AscendiaArt.Back(picture, "shard_" + one.Id, Color.clear);
+                row.Add(picture);
+                var name = Write(row, one.Name, 20f, ColorUtility.TryParseHtmlString(one.Colour, out var colour) ? colour : Color.white, true);
+                name.style.width = new StyleLength(140f);
+                var held = Write(row, one.Held.ToString("N0", CultureInfo.InvariantCulture), 20f, Color.white);
+                held.style.flexGrow = new StyleFloat(1f);
+                if (one.Next.Length == 0) continue;
+                int all = one.Held / _state.Each;
+                row.Add(Combine(one.Id, $"Make 1 {one.Next}", 1, all >= 1));
+                row.Add(Combine(one.Id, "All", Math.Max(1, all), all >= 2));
+            }
+            Write(into, SaidIn("ascension"), 18f, new Color(0.6f, 0.95f, 0.6f)).style.marginTop = new StyleLength(10f);
+        }
+
+        private static VisualElement Combine(string rarity, string text, int times, bool can)
+        {
+            can &= !_state.Fighting;
+            var button = new VisualElement();
+            button.style.height = new StyleLength(34f);
+            button.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            button.style.paddingLeft = button.style.paddingRight = new StyleLength(12f);
+            button.style.marginRight = new StyleLength(8f);
+            button.style.flexShrink = new StyleFloat(0f);
+            AscendiaArt.Back(button, can ? "button" : "button_off", can ? new Color(0.42f, 0.33f, 0.14f, 1f) : new Color(0.23f, 0.24f, 0.33f, 1f));
+            Round(button, 4f);
+            Write(button, text, 17f, can ? Color.white : new Color(0.5f, 0.51f, 0.6f)).pickingMode = PickingMode.Ignore;
+            if (can) button.AddManipulator(new Clickable(AdminItemsUi.Do(() =>
+            {
+                // One press, one combination: the next waits for the server's answer.
+                if (!_choosing) Ask("ascendia/shards", "ascension", ("rarity", rarity), ("times", times));
+            })).Cast<IManipulator>());
+            return button;
+        }
+
         private static VisualElement Write(VisualElement into, string text, float size, Color colour, bool bold = false)
         {
             var label = AdminItemsUi.Label(text, bold);
@@ -364,12 +431,14 @@ namespace JondoFix
 
         // ─── The server ─────────────────────────────────────────────────────────────────
 
-        private static void Ask(string route, string difficulty = null)
+        /// <param name="window">The window whose button was pressed; null to only look.</param>
+        private static void Ask(string route, string window = null, params (string Key, object Value)[] choice)
         {
             _asking = true;
+            if (window != null) _choosing = true;
             _askedAt = Time.realtimeSinceStartup;
             var request = new Dictionary<string, object> { ["token"] = MonsterGroupTooltip.Token };
-            if (difficulty != null) request["difficulty"] = difficulty;
+            foreach (var (key, value) in choice) request[key] = value;
             Task.Run(async () =>
             {
                 var (code, body) = await AdminItemsUi.PostAsync(route, request);
@@ -380,6 +449,7 @@ namespace JondoFix
                 ToUnity.Enqueue(() =>
                 {
                     _asking = false;
+                    if (window != null) { _choosing = false; _saidIn = window; }
                     if (trouble != null) MelonLogger.Warning($"[JondoFix] Ascendia buttons: {trouble}");
                     // A server from before the buttons has none; 409 is a character not in the world yet.
                     _off = code == 404;
@@ -389,7 +459,7 @@ namespace JondoFix
                         if (state.Said.Length == 0 && _state != null) state.Said = _state.Said;
                         _state = state;
                     }
-                    else if (difficulty != null && _state != null) _state.Said = "The server did not answer. Try again.";
+                    else if (window != null && _state != null) _state.Said = "The server did not answer. Try again.";
                     if (_state != null) Draw();
                 });
             });
@@ -400,8 +470,13 @@ namespace JondoFix
             using var doc = JsonDocument.Parse(body);
             var root = doc.RootElement;
             var ascension = root.GetProperty("ascension");
+            // A server from before the shards sends none.
+            bool shards = root.TryGetProperty("shards", out var purse) && purse.GetProperty("on").GetBoolean();
             return new State
             {
+                Each = shards ? purse.GetProperty("each").GetInt32() : 0,
+                Shards = !shards ? new List<(string, string, string, int, string)>() : purse.GetProperty("list").EnumerateArray().Select(s => (s.GetProperty("id").GetString(),
+                    s.GetProperty("name").GetString(), s.GetProperty("colour").GetString(), s.GetProperty("held").GetInt32(), s.GetProperty("next").GetString())).ToList(),
                 Said = root.GetProperty("said").GetString() ?? "",
                 Fighting = root.GetProperty("fighting").GetBoolean(),
                 Difficulty = root.GetProperty("difficulty").GetString() ?? "",

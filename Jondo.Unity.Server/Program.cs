@@ -151,6 +151,7 @@ namespace Jondo.Unity.Server
             // 1. Initialize Database and Map Manager
             Console.WriteLine("[+] Initializing Database...");
             DatabaseManager.Initialize();
+            Ascendia.AscendiaItems.Initialize();
 
             Console.WriteLine("[+] Initializing MobSpawnManager...");
             // In front of the monsters on purpose, and this was a real bug: the

@@ -19,6 +19,8 @@ namespace Jondo.Unity.Server.Ascendia
 
         internal const string AscendedMigration = "20261224-ascended-monsters";
 
+        internal const string ItemsMigration = "20261225-ascendia-items";
+
         private static readonly ConcurrentDictionary<long, string> _difficulties = new();
 
         /// <summary>Creates the tables once. True when it did.</summary>
@@ -34,7 +36,10 @@ namespace Jondo.Unity.Server.Ascendia
              | Apply(db, AscendedMigration,
                 "CREATE TABLE AscendiaWorld (Key TEXT PRIMARY KEY, Value INTEGER NOT NULL);",
                 "INSERT INTO AscendiaWorld (Key, Value) VALUES ('AscendedSeed', random());",
-                "CREATE TABLE AscendedDefeats (GroupId INTEGER PRIMARY KEY, Times INTEGER NOT NULL);");
+                "CREATE TABLE AscendedDefeats (GroupId INTEGER PRIMARY KEY, Times INTEGER NOT NULL);")
+             | Apply(db, ItemsMigration,
+                "CREATE TABLE AscendiaReplacedItems (Id INTEGER PRIMARY KEY, Type INTEGER, Data TEXT, NameId INTEGER, Name TEXT, " +
+                    "DescriptionId INTEGER, Description TEXT);");
 
         private static bool Apply(SqliteConnection db, string name, params string[] statements)
         {

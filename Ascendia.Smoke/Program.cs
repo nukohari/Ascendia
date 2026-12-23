@@ -301,6 +301,34 @@ await Step("ascended: a Legendary fight at Exalted has 2 x 4 times the life, and
         Failure.Unless(life == 8 * LifeOf(gid, grade), $"monster {gid} of grade {grade} has {life} life, and {LifeOf(gid, grade)} of its own");
     return $"{string.Join(", ", ana.Monsters.Values.Select(m => $"monster {m.Gid} with {m.Life} life"))}; {tally.Casts} casts; {told.Parameters[0].Split('\n')[1]}";
 });
+await Step("shards: every Legendary monster of that fight gave its shard, shown at the end and stored once", async () =>
+{
+    var results = ana.Last<FightEndEvent>(0)!.Results;
+    int monsters = results.Count(r => r.Fighter.FighterId < 0);
+    long stored = Shards(21833);
+    // Exalted gives each a 50 % chance of one more.
+    Failure.Unless(stored >= monsters && stored <= 2 * monsters, $"{monsters} Legendary monsters left {stored} shards");
+    int shown = results.Single(r => r.Fighter.FighterId == anaId).Rewards.LootGroups.SelectMany(g => g.Objects.Concat(g.InventoryObjects)).Where(o => o.Id == 21833).Sum(o => o.Quantity);
+    Failure.Unless(shown == stored, $"the end screen shows {shown} and the bag has {stored}");
+    await Player.UntilAsync(() => ana.Bag.Values.Any(i => i.Gid == 21833), "the shard in the client's bag");
+    return $"{monsters} monster(s), {stored} Legendary shard(s)";
+});
+await Step("shards: ten make one of the next, by the window's button and by the command", async () =>
+{
+    await ana.SayAsync(".item 21829 35");
+    await Player.UntilAsync(() => Shards(21829) == 35, "the 35 Common shards of the test");
+    var (_, body) = await Host.PostAsync("ascendia/shards", new { token = anaToken, rarity = "common", times = 2 });
+    Failure.Unless(body.GetProperty("said").GetString() == "20 Common shards became 2 Uncommon." && Shards(21829) == 15 && Shards(21830) == 2, $"answered {body.GetProperty("said")}: {Shards(21829)} and {Shards(21830)}");
+    int mark = ana.Mark;
+    await ana.SayAsync(".shards common");
+    await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains("10 Common shards became 1 Uncommon")), mark);
+    var (_, short_) = await Host.PostAsync("ascendia/shards", new { token = anaToken, rarity = "common", times = 1 });
+    var (unknown, _) = await Host.PostAsync("ascendia/shards", new { token = anaToken, rarity = "golden", times = 1 });
+    var (refused, _) = await Host.PostAsync("ascendia/shards", new { token = "not-a-token", rarity = "common", times = 1 });
+    Failure.Unless(short_.GetProperty("said").GetString()!.Contains("You have 5") && unknown == HttpStatusCode.BadRequest && refused == HttpStatusCode.Unauthorized
+        && Shards(21829) == 5 && Shards(21830) == 3, $"answered {short_.GetProperty("said")}, {unknown}, {refused}");
+    return "35 Common became 5 and 3 Uncommon; too few, an unknown rarity and a false token are refused";
+});
 await Step("persistence: both leave, note the state", async () =>
 {
     ana.Dispose();
@@ -374,6 +402,7 @@ async Task Step(string name, Func<Task<string>> run, bool vital = false)
 }
 
 object? Uid(string where) => host.Query("world.db", $"SELECT Uid FROM CharacterItems WHERE CharacterId = $i AND {where}", ("$i", anaId)).FirstOrDefault()?[0];
+long Shards(int gid) => (long)host.Query("world.db", "SELECT COALESCE(SUM(Quantity), 0) FROM CharacterItems WHERE CharacterId = $i AND Gid = $g", ("$i", anaId), ("$g", gid))[0][0]!;
 long Stored(int uid) => (long)host.Query("world.db", "SELECT Position FROM CharacterItems WHERE Uid = $u", ("$u", uid))[0][0]!;
 object Row(string column) => host.Query("world.db", $"SELECT {column} FROM Characters WHERE Id = $i", ("$i", anaId))[0][0]!;
 string AscendiaRow(string column) => (string)host.Query("world.db", $"SELECT {column} FROM CharacterAscendia WHERE CharacterId = $i", ("$i", anaId))[0][0]!;

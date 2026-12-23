@@ -153,6 +153,7 @@ namespace Jondo.Unity.Server.Handlers
             if (dream is { Souvenir: true }) return;
 
             var winners = new List<(Fighter Fighter, GameSession Session)>();
+            var absent = new List<long>();
             foreach (var fighter in fight.Azul.Concat(fight.Rojo))
             {
                 if (fighter.IsMonster || fighter.EsInvocado || fighter.EsIlusion) continue;
@@ -161,7 +162,9 @@ namespace Jondo.Unity.Server.Handlers
                 if (!fight.HaGanado(fighter.Id) && dream?.Finished != true) continue;
                 var session = SessionToPay(fighter);
                 if (session != null) winners.Add((fighter, session));
+                else absent.Add(fighter.Id);
             }
+            foreach (long away in absent) Ascendia.AscensionShards.PayAbsent(fight, away, TirarPorcentaje);
             if (winners.Count == 0) return;
 
             var paying = PayingMonsters(fight).ToList();
@@ -189,6 +192,8 @@ namespace Jondo.Unity.Server.Handlers
                 var own = new Dictionary<int, int>();
                 if (dream != null) using (SessionContext.Push(session)) loot = DreamLootOf(fight, dream);
                 else using (SessionContext.Push(session)) loot = RollLoot(fight, extra, perfect, own);
+                foreach (var (shard, count) in Ascendia.AscensionShards.Roll(fight, TirarPorcentaje))
+                    loot[shard] = loot.GetValueOrDefault(shard) + count;
 
                 // A dream pays its own, the same to everyone. Elsewhere the group is the players of
                 // his side who are still in the fight -- standing or not --, not who walked out.
