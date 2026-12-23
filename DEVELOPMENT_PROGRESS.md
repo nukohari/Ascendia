@@ -56,8 +56,11 @@ the unit tests.
 Installed on the owner's Windows PC on 2026-12-23 (commit `63f66fe1`): it built, `Start-Server.ps1` added the rates to the
 existing settings file with the other settings unchanged, the server started, and all 5 characters were kept.
 
-Not verified: anything in the real client (rates in play, tooltip, profession windows, gear in the end screen). The client
-works out quest and achievement kamas by itself, so its windows should show them without the 3x.
+Real client, 2026-12-23: the owner was asked to check the professions, 3x experience with gear drops, and 5x on a second
+character, and answered "That worked". They did not report the checks one by one, and no figures were recorded.
+
+Not verified in the real client: the tooltip figure, the drop chances as measured rates, and the end of the 5x when a character
+catches up. The client works out quest and achievement kamas by itself, so its windows should show them without the 3x.
 
 ## Test results
 
@@ -156,6 +159,5 @@ The log showed no error that affected play. The client's one unrecognized reques
 ## Next steps
 
 1. The owner decides about the music and artwork in issue 3.
-2. The owner tries the Phase 2 rates in the real client.
-3. The owner chooses what follows: spell customization or endgame rewards.
-4. `ascendia/phase-1` has not been merged into `main`.
+2. The later phases follow the owner's own design and build on this branch.
+3. `ascendia/phase-1` has not been merged into `main`.
