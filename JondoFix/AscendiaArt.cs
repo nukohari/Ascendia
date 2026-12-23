@@ -50,7 +50,7 @@ namespace JondoFix
             var picture = Picture(name);
             element.style.backgroundImage = picture != null ? new StyleBackground(picture) : new StyleBackground(StyleKeyword.None);
             element.style.backgroundColor = new StyleColor(picture != null ? Color.clear : colour);
-            int edge = picture != null && Edges.TryGetValue(name, out int pixels) ? pixels : 0;
+            int edge = picture != null && Edges.TryGetValue(name, out int pixels) ? pixels : name.StartsWith("card_") ? 36 : name.StartsWith("shard_row_") ? 28 : 0;
             element.style.unitySliceLeft = element.style.unitySliceRight = element.style.unitySliceTop = element.style.unitySliceBottom = new StyleInt(edge);
             if (edge > 0) element.style.unitySliceScale = new StyleFloat(0.5f);
         }

@@ -40,6 +40,8 @@ namespace JondoFix
             _height = height;
         }
 
+        internal string Title => _title;
+
         internal VisualElement Body { get; private set; }
 
         internal bool IsOpen => _window != null && _window.panel != null;

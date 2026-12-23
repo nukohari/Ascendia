@@ -54,8 +54,8 @@ namespace JondoFix
         private static State _state;
         private static readonly Dictionary<string, AscendiaWindow> Windows = new Dictionary<string, AscendiaWindow>
         {
-            ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 760f, 600f),
-            ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 620f, 690f),
+            ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 760f, 620f),
+            ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 620f, 650f),
             ["spells"] = new AscendiaWindow("JondoAscendiaSpells", "Spell Ascension", 1080f, 820f),
         };
         /// <summary>What each window shows, to draw it again only when that changes.</summary>
@@ -299,6 +299,7 @@ namespace JondoFix
             }
             if (now != _under)
             {
+                Tip(Tiles.Where(t => t.Value.Pointer == now).Select(t => t.Key).FirstOrDefault());
                 var before = _under;
                 _under = now;
                 foreach (var pointer in new[] { before, now })
@@ -308,6 +309,37 @@ namespace JondoFix
             if (Time.frameCount % 300 == 0)
                 foreach (var gone in Lights.Where(l => l.Value.Element.panel == null).Select(l => l.Key).ToList()) Lights.Remove(gone);
         }
+
+        private static VisualElement _tip;
+
+        /// <summary>The box with a button's name, as the game's own buttons have: under it, against the same side of the screen.</summary>
+        /// <param name="button">The button the mouse is on; null takes the box away.</param>
+        private static void Tip(string button)
+        {
+            _tip?.RemoveFromHierarchy();
+            _tip = null;
+            if (button == null) return;
+            var layer = AdminItemsUi.FindLayer() ?? Layer();
+            var tile = Tiles[button].worldBound;
+            Vector2 from = layer.WorldToLocal(new Vector2(_bar.worldBound.xMin, tile.yMin)), to = layer.WorldToLocal(new Vector2(_bar.worldBound.xMax, tile.yMax));
+            _tip = new VisualElement();
+            _tip.name = "JondoAscendiaTip";
+            _tip.pickingMode = PickingMode.Ignore;
+            _tip.style.position = new StyleEnum<Position>(Position.Absolute);
+            _tip.style.height = new StyleLength(TipHeight);
+            _tip.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            _tip.style.paddingLeft = _tip.style.paddingRight = new StyleLength(11f);
+            _tip.style.backgroundColor = new StyleColor(new Color(0.047f, 0.047f, 0.07f, 0.96f));
+            Round(_tip, 5f);
+            Centred(_tip, Windows[button].Title, 16f, Color.white);
+            if (from.x > layer.layout.width / 2f) _tip.style.right = new StyleLength(layer.layout.width - to.x);
+            else _tip.style.left = new StyleLength(from.x);
+            _tip.style.top = new StyleLength(to.y + TipHeight + 8f > layer.layout.height ? from.y - TipHeight - 4f : to.y + 4f);
+            layer.Add(_tip);
+            _tip.BringToFront();
+        }
+
+        private const float TipHeight = 32f;
 
         // ─── The windows ────────────────────────────────────────────────────────────────
 
@@ -355,50 +387,102 @@ namespace JondoFix
 
         private static string SaidIn(string window) => _saidIn == window ? _state.Said : "";
 
-        private static readonly float[] Columns = { 30f, 24f, 24f, 22f };
+        /// <summary>The colour of each difficulty's name. Its card and its crest are pictures of its own.</summary>
+        private static readonly Dictionary<string, Color> TierColours = new Dictionary<string, Color>
+        {
+            ["normal"] = new Color(0.73f, 0.76f, 0.85f), ["awakened"] = new Color(0.44f, 0.86f, 0.51f), ["exalted"] = new Color(0.49f, 0.70f, 1f),
+            ["mythic"] = new Color(0.75f, 0.55f, 1f), ["ascendant"] = new Color(1f, 0.75f, 0.30f), ["transcendent"] = new Color(1f, 0.49f, 0.58f),
+        };
+
+        private const float CardWidth = 230f, CardGap = 10f;
+        private const int CardsAcross = 3;
 
         private static void DrawDifficulties(VisualElement into)
         {
-            Write(into, "Harder monsters give more experience. Pick the difficulty your fights start at.", 18f, Faint).style.marginBottom = new StyleLength(14f);
-            into.Add(Cells(new[] { "Difficulty", "Monster health", "Monster damage", "Experience" }, 16f, Faint, false));
-            foreach (var one in _state.Difficulties)
-            {
-                bool current = one.Id == _state.Difficulty;
-                string id = one.Id;
-                string Times(double by) => "x" + by.ToString(CultureInfo.InvariantCulture);
-                var row = Cells(new[] { one.Name, Times(one.Life), Times(one.Damage), Times(one.Experience) }, 20f, Color.white, current);
-                row.style.height = new StyleLength(50f);
-                row.style.marginTop = new StyleLength(6f);
-                string back = current ? "row_current" : "row";
-                if (current) AscendiaArt.Back(row, back, new Color(0.42f, 0.33f, 0.14f, 1f));
-                else Light(row, back, Tile, "row_hover", TileLit);
-                row.style.borderLeftWidth = new StyleFloat(AscendiaArt.Picture(back) != null ? 0f : 5f);
-                row.style.borderLeftColor = new StyleColor(current ? Gold : Tile);
-                Round(row, 4f);
-                if (!current) row.AddManipulator(new Clickable(AdminItemsUi.Do(() => Ask("ascendia/difficulty", "difficulty", ("difficulty", id)))).Cast<IManipulator>());
-                into.Add(row);
-            }
+            Centred(into, "Harder monsters give more experience. Pick the one your fights start at.", 16f, Faint);
+            Divider(into);
+            var cards = AdminItemsUi.Row();
+            cards.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
+            cards.style.flexShrink = new StyleFloat(0f);
+            into.Add(cards);
+            int nth = 0;
+            foreach (var one in _state.Difficulties) cards.Add(DifficultyCard(one.Id, one.Name, one.Life, one.Damage, one.Experience, ++nth % CardsAcross == 0));
 
             string note = _state.Fighting ? "It cannot be changed during a fight."
                 : _state.Leaders.Length > 0 ? $"Your party fights at its leader's difficulty: {_state.Leaders}." : SaidIn("difficulty");
-            Write(into, note, 18f, _state.Fighting || _state.Leaders.Length > 0 ? Gold : new Color(0.6f, 0.95f, 0.6f)).style.marginTop = new StyleLength(16f);
+            Centred(into, note, 16f, _state.Fighting || _state.Leaders.Length > 0 ? Gold : Good);
         }
 
-        /// <summary>One line of the difficulties: its cells under those of the line over it.</summary>
-        private static VisualElement Cells(string[] texts, float size, Color colour, bool bold)
+        private static VisualElement DifficultyCard(string id, string name, double life, double damage, double experience, bool last)
         {
-            var row = AdminItemsUi.Row();
-            row.style.alignItems = new StyleEnum<Align>(Align.Center);
-            row.style.flexShrink = new StyleFloat(0f);
-            row.style.paddingLeft = new StyleLength(14f);
-            for (int i = 0; i < texts.Length; i++)
+            bool current = id == _state.Difficulty, can = !current && !_state.Fighting;
+            var card = new VisualElement();
+            card.style.width = new StyleLength(CardWidth);
+            card.style.height = new StyleLength(228f);
+            card.style.flexShrink = new StyleFloat(0f);
+            card.style.marginRight = new StyleLength(last ? 0f : CardGap);
+            card.style.marginBottom = new StyleLength(CardGap);
+            card.style.paddingLeft = card.style.paddingRight = card.style.paddingBottom = new StyleLength(12f);
+            card.style.paddingTop = new StyleLength(8f);
+            Round(card, 6f);
+            string back = AscendiaArt.Picture("card_" + id) != null ? "card_" + id : "slot";
+            if (can) Light(card, back, Tile, back == "slot" ? "slot_chosen" : back + "_hover", TileLit);
+            else AscendiaArt.Back(card, current && back != "slot" ? back + "_hover" : back, current ? Chosen : Tile);
+
+            var crest = Picture(card, 92f);
+            crest.style.alignSelf = new StyleEnum<Align>(Align.Center);
+            AscendiaArt.Back(crest, "crest_" + id, Color.clear);
+            Centred(card, name, 20f, TierColours.TryGetValue(id, out var colour) ? colour : Color.white, true);
+
+            var figures = AdminItemsUi.Row();
+            figures.style.flexShrink = new StyleFloat(0f);
+            figures.style.marginTop = new StyleLength(6f);
+            figures.style.marginBottom = new StyleLength(9f);
+            figures.pickingMode = PickingMode.Ignore;
+            card.Add(figures);
+            foreach (var (sign, times, called) in new[] { ("health", life, "Health"), ("damage", damage, "Damage"), ("experience", experience, "XP") })
             {
-                var cell = Write(row, texts[i], size, colour, bold);
-                cell.style.width = new StyleLength(new Length(Columns[i], LengthUnit.Percent));
-                cell.style.unityTextAlign = new StyleEnum<TextAnchor>(i == 0 ? TextAnchor.MiddleLeft : TextAnchor.MiddleCenter);
-                cell.pickingMode = PickingMode.Ignore;
+                var figure = new VisualElement();
+                figure.style.width = new StyleLength((CardWidth - 24f) / 3f);
+                figure.style.alignItems = new StyleEnum<Align>(Align.Center);
+                figure.pickingMode = PickingMode.Ignore;
+                figures.Add(figure);
+                var top = AdminItemsUi.Row();
+                top.style.height = new StyleLength(24f);
+                top.style.alignItems = new StyleEnum<Align>(Align.Center);
+                top.pickingMode = PickingMode.Ignore;
+                figure.Add(top);
+                var picture = Picture(top, 20f);
+                picture.style.marginRight = new StyleLength(4f);
+                AscendiaArt.Back(picture, "sign_" + sign, Color.clear);
+                Write(top, "x" + times.ToString(CultureInfo.InvariantCulture), 16f, Color.white, true).pickingMode = PickingMode.Ignore;
+                Centred(figure, called, 12f, Faint);
             }
-            return row;
+
+            VisualElement button;
+            if (current)
+            {
+                button = Press("Current", false, null);
+                AscendiaArt.Back(button, "row_current", Chosen);
+            }
+            else button = Press("Choose", can, () =>
+            {
+                if (!_choosing) Ask("ascendia/difficulty", "difficulty", ("difficulty", id));
+            });
+            button.style.marginRight = new StyleLength(0f);
+            card.Add(button);
+            return card;
+        }
+
+        /// <summary>One line of text in the middle of what it is in.</summary>
+        private static VisualElement Centred(VisualElement into, string text, float size, Color colour, bool bold = false)
+        {
+            var label = Write(into, text, size, colour, bold);
+            label.style.height = new StyleLength(LineOf(size));
+            label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+            label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
+            label.pickingMode = PickingMode.Ignore;
+            return label;
         }
 
         private static void DrawAscension(VisualElement into)
@@ -409,77 +493,79 @@ namespace JondoFix
 
         private static void DrawLevel(VisualElement into)
         {
-            var head = AdminItemsUi.Row();
+            var head = Well(into);
+            head.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
             head.style.alignItems = new StyleEnum<Align>(Align.Center);
-            head.style.flexShrink = new StyleFloat(0f);
-            into.Add(head);
-            var crystal = AscendiaArt.Picture("ascension");
-            if (crystal != null)
-            {
-                var picture = new VisualElement();
-                picture.style.width = picture.style.height = new StyleLength(88f);
-                picture.style.marginRight = new StyleLength(18f);
-                picture.style.backgroundImage = new StyleBackground(crystal);
-                head.Add(picture);
-            }
-            Write(head, _state.Level < 0 ? "Not begun" : $"Ascension level {_state.Level}", 30f, Color.white, true);
+            head.style.height = new StyleLength(148f);
+            head.style.marginTop = new StyleLength(0f);
+            head.style.paddingLeft = new StyleLength(12f);
+            var ring = Picture(head, 128f);
+            AscendiaArt.Back(ring, "medallion", Color.clear);
+            var crystal = Picture(ring, 72f);
+            crystal.style.position = new StyleEnum<Position>(Position.Absolute);
+            crystal.style.left = crystal.style.top = new StyleLength(28f);
+            AscendiaArt.Back(crystal, "ascension", Color.clear);
 
+            const float width = 396f;
+            var words = new VisualElement();
+            words.style.marginLeft = new StyleLength(16f);
+            head.Add(words);
             bool going = _state.Level >= 0 && _state.Needed > 0;
+            Words(words, "Ascension level", 15f, Gold, width);
+            Words(words, _state.Level < 0 ? "Not begun" : _state.Level.ToString(CultureInfo.InvariantCulture), _state.Level < 0 ? 28f : 36f, Color.white, width, true);
             if (going)
             {
                 var track = new VisualElement();
+                track.style.width = new StyleLength(width);
                 track.style.height = new StyleLength(24f);
                 track.style.flexShrink = new StyleFloat(0f);
-                track.style.marginTop = new StyleLength(16f);
-                track.style.marginBottom = new StyleLength(10f);
-                AscendiaArt.Back(track, "bar", new Color(0.08f, 0.09f, 0.14f, 1f));
+                track.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                AscendiaArt.Back(track, "bar", Dark);
                 Round(track, 4f);
                 var done = new VisualElement();
+                done.style.position = new StyleEnum<Position>(Position.Absolute);
+                done.style.left = done.style.top = new StyleLength(0f);
                 done.style.height = new StyleLength(24f);
-                done.style.width = new StyleLength(new Length(_state.Progress * 100f, LengthUnit.Percent));
+                // Its rounded ends need some room, so the least progress shows as a drop.
+                done.style.width = new StyleLength(Mathf.Clamp(width * _state.Progress, _state.Gained > 0 ? 20f : 0f, width));
                 AscendiaArt.Back(done, "bar_full", Sapphire);
                 Round(done, 4f);
                 track.Add(done);
-                into.Add(track);
-                Write(into, string.Format(CultureInfo.InvariantCulture, "{0:N0} / {1:N0} experience ({2:0.#}%)", _state.Gained, _state.Needed, _state.Progress * 100f), 20f, Color.white);
+                Centred(track, string.Format(CultureInfo.InvariantCulture, "{0:N0} / {1:N0} ({2:0.#}%)", _state.Gained, _state.Needed, _state.Progress * 100f), 14f, Color.white);
+                words.Add(track);
             }
-            var rest = Write(into, going ? $"Fights above {(_state.Difficulties.Count > 0 ? _state.Difficulties[0].Name : "Normal")} difficulty give Ascension experience." : _state.Ascension, 18f, Faint);
-            rest.style.marginTop = new StyleLength(8f);
+            Words(words, going ? $"Fights above {(_state.Difficulties.Count > 0 ? _state.Difficulties[0].Name : "Normal")} difficulty give Ascension experience." : _state.Ascension, 13f, Faint, width)
+                .style.marginTop = new StyleLength(5f);
         }
 
         /// <summary>The five kinds of shards: how many he has, and the buttons that make them into the next.</summary>
         private static void DrawShards(VisualElement into)
         {
-            Write(into, "Ascension Shards", 24f, Color.white, true).style.marginTop = new StyleLength(18f);
-            Write(into, $"Every Ascended Monster gives one of its rarity. {_state.Each} make 1 of the next.", 18f, Faint);
+            if (_state.AscensionOn) Divider(into);
+            Centred(into, "Ascension Shards", 21f, Color.white, true);
+            Centred(into, $"Every Ascended Monster gives one of its rarity. {_state.Each} make 1 of the next.", 14f, Faint);
             foreach (var one in _state.Shards)
             {
-                var row = AdminItemsUi.Row();
-                row.style.alignItems = new StyleEnum<Align>(Align.Center);
-                row.style.flexShrink = new StyleFloat(0f);
-                row.style.height = new StyleLength(50f);
-                row.style.marginTop = new StyleLength(6f);
-                row.style.paddingLeft = new StyleLength(10f);
-                AscendiaArt.Back(row, "shard_row", Tile);
-                Round(row, 4f);
-                into.Add(row);
-
-                var picture = new VisualElement();
-                picture.style.width = picture.style.height = new StyleLength(40f);
-                picture.style.flexShrink = new StyleFloat(0f);
-                picture.style.marginRight = new StyleLength(12f);
-                AscendiaArt.Back(picture, "shard_" + one.Id, Color.clear);
-                row.Add(picture);
-                var name = Write(row, one.Name, 20f, ColorUtility.TryParseHtmlString(one.Colour, out var colour) ? colour : Color.white, true);
-                name.style.width = new StyleLength(140f);
-                var held = Write(row, one.Held.ToString("N0", CultureInfo.InvariantCulture), 20f, Color.white);
+                var row = Box(into, 56f);
+                row.style.marginTop = new StyleLength(5f);
+                row.style.paddingLeft = new StyleLength(12f);
+                AscendiaArt.Back(row, AscendiaArt.Picture("shard_row_" + one.Id) != null ? "shard_row_" + one.Id : "shard_row", Tile);
+                AscendiaArt.Back(Picture(row, 46f), "shard_" + one.Id, Color.clear);
+                var name = Write(row, one.Name, 19f, Parsed(one.Colour), true);
+                name.style.width = new StyleLength(118f);
+                name.style.marginLeft = new StyleLength(12f);
+                var held = Write(row, Number(one.Held), 20f, Color.white, true);
                 held.style.flexGrow = new StyleFloat(1f);
-                if (one.Next.Length == 0) continue;
+                if (one.Next.Length == 0)
+                {
+                    Write(row, "The highest there is", 15f, Gold).style.marginRight = new StyleLength(14f);
+                    continue;
+                }
                 int all = one.Held / _state.Each;
                 row.Add(Combine(one.Id, $"Make 1 {one.Next}", 1, all >= 1));
                 row.Add(Combine(one.Id, "All", Math.Max(1, all), all >= 2));
             }
-            Write(into, SaidIn("ascension"), 18f, new Color(0.6f, 0.95f, 0.6f)).style.marginTop = new StyleLength(10f);
+            Centred(into, SaidIn("ascension"), 16f, Good).style.marginTop = new StyleLength(6f);
         }
 
         private static VisualElement Combine(string rarity, string text, int times, bool can)
