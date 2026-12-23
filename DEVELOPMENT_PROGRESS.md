@@ -18,7 +18,7 @@ or endgame mechanics may be added before it.**
 | Local server, databases, configuration | Works on Linux and Windows |
 | Start and stop | Verified on Linux and Windows: a clean stop, a restart, and a stop with a player online |
 | Baseline features | Verified through the server's sockets with an automated player, not with the Dofus client |
-| **Real Dofus 3.6.10.11 client** | **Partly verified** by the owner on Windows: login, creation, maps, fights, leveling and equipment |
+| **Real Dofus 3.6.10.11 client** | **Baseline verified** by the owner on Windows: login, creation, maps, fights, experience, equipment and saving |
 | Branding | Done in the launcher, server window, database and server list data |
 | Public access | None. The server answers this computer only (see the port 8888 fix below) |
 
@@ -93,14 +93,14 @@ Played by the owner on their Windows PC on 2026-12-23, with the separate 3.6.10.
 | Combat and spells | 3 fights won, 8 spells cast, 212 damage dealt (server log) |
 | Leveling | Level 1 to 3 with 989 experience, from 6 achievements and a quest step (server log) |
 | Equipment | 6 items put on and stored (server log and database). Taking one off was not tried |
-| Saving across a server restart | The level, position and items are in the database after the restart. Loading them in the game is **not confirmed yet** |
-| Experience from fights | **Not confirmed.** The three tutorial fights gave 0, because those five monsters are worth 0 in JondoEmu's data. Whether the official game does the same was not checked. The automated player did earn fight experience |
+| Saving across a server restart | Confirmed by the owner: level, equipment and position were as they left them |
+| Experience from fights | Confirmed by the owner with a normal monster. The three tutorial fights gave 0, because those monsters are worth 0 in JondoEmu's data. Whether the official game does the same was not checked |
 
 The log showed no error that affected play. The client's one unrecognized request (`knc`) is on JondoEmu's ignored list.
 
 ### Not verified
 
-- In the real client: the rows marked as not confirmed above, animations, and spell previews.
+- In the real client: two players together, taking equipment off, animations, and spell previews.
 - On Windows: the installer. The owner used the server window and the launcher; their pages were not checked one by one.
 - Players on different computers, more than two players, long sessions, and load.
 - Other classes, high-level fights, dungeons, quests, professions, guilds and trading, beyond JondoEmu's own tests.
@@ -128,6 +128,5 @@ The log showed no error that affected play. The client's one unrecognized reques
 
 ## Next steps
 
-1. Finish the checks with the real client that are not confirmed yet.
-2. The owner decides about the music and artwork in issue 3.
-3. The owner approves Phase 1. Only then is Phase 2 (progression, spells, endgame) designed.
+1. The owner decides about the music and artwork in issue 3.
+2. The owner approves Phase 1. Only then is Phase 2 (progression, spells, endgame) designed.
