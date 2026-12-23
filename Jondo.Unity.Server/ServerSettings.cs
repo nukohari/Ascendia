@@ -21,6 +21,12 @@ namespace Jondo.Unity.Server
         /// <summary>Server ID used by the world and advertised to the client.</summary>
         public int ServerId { get; set; } = 290;
 
+        /// <summary>
+        /// The server's display name; empty gives the client catalogue's name for <see cref="ServerId"/>.
+        /// The stock client draws its own name for the ID on its selection screen (docs/server-ids.md).
+        /// </summary>
+        public string ServerName { get; set; } = Branding.Name;
+
         [JsonIgnore]
         internal int ClientServerId => ServerId > 0
             ? ServerId

@@ -1962,7 +1962,7 @@ namespace Jondo.Unity.Server
             activate.Parameters.AddWithValue("$id", serverId);
             activate.Parameters.AddWithValue("$closed", ServerStatusNoJoin);
             activate.Parameters.AddWithValue("$open", ServerStatusOnline);
-            activate.Parameters.AddWithValue("$name", ServerNames.Name(serverId, language));
+            activate.Parameters.AddWithValue("$name", ServerNames.Advertised(serverId, language));
             activate.ExecuteNonQuery();
             transaction.Commit();
             if (oldId.HasValue && oldId.Value != serverId)
@@ -2037,7 +2037,7 @@ namespace Jondo.Unity.Server
         }
 
         /// <summary>Name of the configured server in the server interface's language.</summary>
-        public static string DefaultServerName => ServerNames.Name(DefaultServerId, ServerNames.ServerLanguage);
+        public static string DefaultServerName => ServerNames.Advertised(DefaultServerId, ServerNames.ServerLanguage);
 
         public static List<DbServer> GetServers()
         {

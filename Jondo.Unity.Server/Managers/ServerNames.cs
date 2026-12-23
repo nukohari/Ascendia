@@ -68,6 +68,12 @@ internal static class ServerNames
         };
     }
 
+    /// <summary>The open server's name: the operator's, or the catalogue's when none is set.</summary>
+    internal static string Advertised(int id, string language) => Advertised(ServerSettings.Current.ServerName, id, language);
+
+    internal static string Advertised(string? own, int id, string language)
+        => own?.Trim() is { Length: > 0 } name ? name : Name(id, language);
+
     internal static string ServerLanguage => Jondo.Unity.Launcher.UI.LauncherTexts.Code(
         UI.ServerPreferences.Of(ServerSettings.Current.WindowLanguage));
 }

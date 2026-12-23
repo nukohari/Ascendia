@@ -23,6 +23,17 @@ public sealed class ServerIdMigrationTests
     public void Names_match_the_client_language(int id, string language, string expected)
         => Assert.Equal(expected, ServerNames.Name(id, language));
 
+    [Theory]
+    [InlineData(null, "Tal Kasha")]
+    [InlineData("  ", "Tal Kasha")]
+    [InlineData("  My server ", "My server")]
+    public void The_operators_name_wins_over_the_catalogue(string name, string expected)
+        => Assert.Equal(expected, ServerNames.Advertised(name, 290, "en"));
+
+    [Fact]
+    public void Settings_written_before_the_name_existed_read_as_Ascendia()
+        => Assert.Equal("Ascendia", ServerSettings.Read("{\"ServerId\":290}").ServerName);
+
     [Fact]
     public void Migration_moves_characters_exchange_archives_and_pending_quotes_atomically()
     {
