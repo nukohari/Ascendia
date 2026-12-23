@@ -145,6 +145,8 @@ namespace Jondo.Unity.Server
             Console.WriteLine($"[Protocol] Game profile: {Jondo.Unity.Protocol.Game.Wire.GameCodec.JondoVersion}");
             // Freeze this run's settings before the desktop can save edits for the next run.
             ServerSettings.LoadAtStartup();
+            Ascendia.AscendiaBalance.Initialize();
+            Ascendia.AscendiaCommands.Register();
 
             // 1. Initialize Database and Map Manager
             Console.WriteLine("[+] Initializing Database...");

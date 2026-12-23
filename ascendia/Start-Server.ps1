@@ -21,17 +21,19 @@ if (-not (Test-Path -LiteralPath $settings)) {
     Write-Host "Created $settings"
 }
 else {
-    # A file from before Ascendia had rates gets them once; the server writes this name whenever it saves,
-    # so rates changed later in its window are never touched.
+    # A file from before Ascendia had rates gets them once, and one from before a later setting gets that one.
+    # The server writes every name whenever it saves, so what was changed in its window is never touched.
     $saved = Get-Content -Raw -Encoding UTF8 -LiteralPath $settings | ConvertFrom-Json
-    if (-not $saved.PSObject.Properties['AlternateExperienceBonusPercent']) {
-        Copy-Item -LiteralPath $settings -Destination "$settings.before-rates"
-        $rates = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'server_settings.example.json') | ConvertFrom-Json
-        foreach ($rate in $rates.PSObject.Properties) {
-            if ($rate.Name -notin 'ServerName', 'WelcomeMessage') { $saved | Add-Member -Force -NotePropertyName $rate.Name -NotePropertyValue $rate.Value }
-        }
+    $example = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'server_settings.example.json') | ConvertFrom-Json
+    $beforeRates = -not $saved.PSObject.Properties['AlternateExperienceBonusPercent']
+    $new = @($example.PSObject.Properties | Where-Object {
+        $_.Name -notin 'ServerName', 'WelcomeMessage' -and ($beforeRates -or -not $saved.PSObject.Properties[$_.Name]) })
+    if ($new.Count -gt 0) {
+        $copy = "$settings.before-$(Get-Date -Format yyyyMMdd-HHmmss)"
+        Copy-Item -LiteralPath $settings -Destination $copy
+        foreach ($setting in $new) { $saved | Add-Member -Force -NotePropertyName $setting.Name -NotePropertyValue $setting.Value }
         [IO.File]::WriteAllText($settings, ($saved | ConvertTo-Json -Depth 32))
-        Write-Host "Added the Ascendia rates to $settings. The old file is $settings.before-rates"
+        Write-Host "Added to ${settings}: $($new.Name -join ', '). The old file is $copy"
     }
 }
 

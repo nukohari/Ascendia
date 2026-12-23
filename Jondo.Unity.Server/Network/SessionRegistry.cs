@@ -76,6 +76,21 @@ namespace Jondo.Unity.Server.Network
             }
         }
 
+        /// <summary>
+        /// Gives a session its ticket's account, unless its address has another account connected already
+        /// (Ascendia.MonoAccount). Looking and taking the place are one step, so two that arrive together
+        /// cannot both get it.
+        /// </summary>
+        internal static bool TryBindAccount(GameSession session, Ticket ticket)
+        {
+            lock (SessionGate)
+            {
+                if (!session.Quiet && Ascendia.MonoAccount.IsTaken(session.State.ClientIp, ticket.AccountId)) return false;
+                session.BindAccount(ticket.AccountId, ticket.ServerId, ticket.Language);
+                return true;
+            }
+        }
+
         /// <summary>He leaves the server: what he left pending is removed too.</summary>
         /// <remarks>
         /// The challenge offered and the place in the koliseo queue survive the socket because they live

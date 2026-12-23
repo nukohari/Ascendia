@@ -51,6 +51,7 @@ namespace Jondo.Unity.Server.Network
                     {
                         var client = await _tcpListener.AcceptTcpClientAsync(_cts.Token);
                         client.NoDelay = true;   // see GameNodeProxy: no frame waits on an ACK
+                        Ascendia.MonoAccount.WatchForSilence(client.Client);
                         _ = HandleGameClient(client);
                     }
                     catch (Exception ex)
@@ -194,7 +195,7 @@ namespace Jondo.Unity.Server.Network
         private static async Task HandleConnectionServerSessionAsync(NetworkStream clientStream, byte[] firstPayload)
         {
             await ConnectionTransport.RunAsync(clientStream, firstPayload,
-                new ConnectionService(new ConnectionBackend()), new ConnectionCodec(),
+                new ConnectionService(new ConnectionBackend(RemoteIp(clientStream))), new ConnectionCodec(),
                 () => _isRunning, Program.LogDebug);
         }
 

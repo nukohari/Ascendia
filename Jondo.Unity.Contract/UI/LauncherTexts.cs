@@ -68,6 +68,7 @@ namespace Jondo.Unity.Launcher.UI
         public string ClientStartFailed { get; init; } = "";
         public string AccountAlreadyRunning { get; init; } = "";
         public string MaxClientsError { get; init; } = "";
+        public string OtherAccountError { get; init; } = "";
         public string ClientNotFound { get; init; } = "";
         public string AccountCreated { get; init; } = "";
         public string ServidorSinResponder { get; init; } = "";
@@ -148,6 +149,7 @@ namespace Jondo.Unity.Launcher.UI
                 ClientStartFailed = "No se ha podido arrancar el cliente de Dofus.",
                 AccountAlreadyRunning = "Esta cuenta ya tiene un cliente abierto.",
                 MaxClientsError = "Ya hay 8 clientes abiertos, que es el máximo.",
+                OtherAccountError = "Ya hay otra cuenta jugando desde tu conexión. Ascendia admite una cuenta a la vez por dirección IP. Cierra el otro juego y vuelve a intentarlo; si acaba de cerrarse mal, espera dos minutos.",
                 ClientNotFound = "No se encuentra el ejecutable del cliente de Dofus. Elige dónde está con el botón de la ruta del cliente.",
                 AccountCreated = "Cuenta creada.",
                 ServidorSinResponder = "El servidor no responde. Espera a que termine de arrancar o vuelve a abrirlo.",
@@ -221,6 +223,7 @@ namespace Jondo.Unity.Launcher.UI
                 ClientStartFailed = "The Dofus client could not be started.",
                 AccountAlreadyRunning = "This account already has a client running.",
                 MaxClientsError = "There are already 8 clients running, which is the maximum.",
+                OtherAccountError = "Another account is already playing from your connection. Ascendia allows one account at a time per IP address. Close the other game and try again. If it just crashed, wait two minutes.",
                 ClientNotFound = "The Dofus client executable was not found. Select it with the client path button.",
                 AccountCreated = "Account created.",
                 ServidorSinResponder = "The server is not responding. Wait for it to finish starting, or open it again.",
@@ -294,6 +297,7 @@ namespace Jondo.Unity.Launcher.UI
                 ClientStartFailed = "Le client Dofus n'a pas pu démarrer.",
                 AccountAlreadyRunning = "Ce compte possède déjà un client actif.",
                 MaxClientsError = "Il y a déjà 8 clients actifs, ce qui est le maximum.",
+                OtherAccountError = "Un autre compte joue déjà depuis votre connexion. Ascendia autorise un seul compte à la fois par adresse IP. Fermez l'autre jeu et réessayez ; s'il vient de planter, attendez deux minutes.",
                 ClientNotFound = "L'exécutable du client Dofus est introuvable. Indique son emplacement avec le bouton du chemin du client.",
                 AccountCreated = "Compte créé.",
                 ServidorSinResponder = "Le serveur ne répond pas. Attends la fin du démarrage ou relance-le.",
@@ -367,6 +371,7 @@ namespace Jondo.Unity.Launcher.UI
                 ClientStartFailed = "Não foi possível iniciar o cliente do Dofus.",
                 AccountAlreadyRunning = "Esta conta já tem um cliente aberto.",
                 MaxClientsError = "Já há 8 clientes abertos, que é o máximo.",
+                OtherAccountError = "Outra conta já está jogando pela sua conexão. O Ascendia permite uma conta por vez por endereço IP. Feche o outro jogo e tente de novo; se ele acabou de travar, espere dois minutos.",
                 ClientNotFound = "O executável do cliente do Dofus não foi encontrado. Selecione-o com o botão do caminho do cliente.",
                 AccountCreated = "Conta criada.",
                 ServidorSinResponder = "O servidor não responde. Espere ele terminar de iniciar ou abra-o de novo.",

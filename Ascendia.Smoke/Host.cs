@@ -17,7 +17,9 @@ namespace Ascendia.Smoke;
 internal sealed class Host : IDisposable
 {
     private static readonly int[] Ports = [5555, 5556, 6337, 8888, 15881];
-    private static readonly HttpClient Web = new() { Timeout = TimeSpan.FromSeconds(20) };
+    /// <summary>Addresses of this computer, for players of different homes: one account at a time plays from each.</summary>
+    public static readonly IPAddress Home = IPAddress.Loopback, OtherHome = IPAddress.Parse("127.0.0.2"), ThirdHome = IPAddress.Parse("127.0.0.3");
+    private static readonly Dictionary<IPAddress, HttpClient> Web = new[] { Home, OtherHome, ThirdHome }.ToDictionary(a => a, From);
     private const string Ready = "ALL EMULATION SERVICES ONLINE";
     private readonly string _binary;
     private readonly List<string> _log = [];
@@ -104,9 +106,20 @@ internal sealed class Host : IDisposable
         return addresses.Count;
     }
 
-    public static async Task<(HttpStatusCode Status, JsonElement Body)> PostAsync(string route, object body)
+    private static HttpClient From(IPAddress address) => new(new SocketsHttpHandler
     {
-        using var answer = await Web.PostAsJsonAsync($"http://127.0.0.1:8888/api/{route}", body);
+        UseProxy = false,
+        ConnectCallback = async (to, cancel) =>
+        {
+            var tcp = new TcpClient(new IPEndPoint(address, 0));
+            await tcp.ConnectAsync(to.DnsEndPoint.Host, to.DnsEndPoint.Port, cancel);
+            return tcp.GetStream();
+        },
+    }) { Timeout = TimeSpan.FromSeconds(20) };
+
+    public static async Task<(HttpStatusCode Status, JsonElement Body)> PostAsync(string route, object body, IPAddress? from = null)
+    {
+        using var answer = await Web[from ?? Home].PostAsJsonAsync($"http://127.0.0.1:8888/api/{route}", body);
         string text = await answer.Content.ReadAsStringAsync();
         return (answer.StatusCode, JsonSerializer.Deserialize<JsonElement>(text.Length == 0 ? "{}" : text));
     }
@@ -121,12 +134,25 @@ internal sealed class Host : IDisposable
         return body.GetProperty("token").GetString()!;
     }
 
-    /// <summary>The launcher registers the start; the client trades its hash for a game token at Zaap.</summary>
-    public static async Task<string> GameTokenAsync(string launcherToken)
+    private static readonly Dictionary<string, (int Instance, string Hash)> Launches = [];
+
+    /// <summary>What the launcher tells the server when the game it opened has ended.</summary>
+    public static async Task GameClosedAsync(string launcherToken)
     {
-        var (_, launch) = await PostAsync("lanzamiento", new { token = launcherToken, idioma = "en" });
+        var (instance, hash) = Launches[launcherToken];
+        var (_, body) = await PostAsync("fin-de-lanzamiento", new { token = launcherToken, instancia = instance, hash });
+        Failure.Unless(Accepted(body), $"the launch was not closed: {body}");
+    }
+
+    /// <summary>The launcher registers the start; the client trades its hash for a game token at Zaap.</summary>
+    public static async Task<string> GameTokenAsync(string launcherToken, IPAddress? from = null)
+    {
+        var (_, launch) = await PostAsync("lanzamiento", new { token = launcherToken, idioma = "en" }, from);
         Failure.Unless(Accepted(launch), $"launch refused: {launch}");
-        using var transport = new TSocketTransport("127.0.0.1", 15881, new TConfiguration());
+        Launches[launcherToken] = (launch.GetProperty("instancia").GetInt32(), launch.GetProperty("hash").GetString()!);
+        using var tcp = new TcpClient(new IPEndPoint(from ?? Home, 0));
+        await tcp.ConnectAsync(IPAddress.Loopback, 15881);
+        using var transport = new TSocketTransport(tcp, new TConfiguration());
         using var protocol = new TBinaryProtocol(transport);
         using var zaap = new ZaapService.Client(protocol);
         string session = await zaap.connect("dofus", "dofus3", launch.GetProperty("instancia").GetInt32(), launch.GetProperty("hash").GetString()!);

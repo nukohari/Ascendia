@@ -2427,6 +2427,7 @@ namespace Jondo.Unity.Server.Managers
                 Power = original.Power, Vitality = original.Vitality,
                 CriticalBonus = original.CriticalBonus, CriticalDamage = original.CriticalDamage,
                 DamageDealtPercent = original.DamageDealtPercent, FlatDamage = original.FlatDamage,
+                DifficultyLife = original.DifficultyLife, DifficultyDamage = original.DifficultyDamage,
                 EarthDamage = original.EarthDamage, FireDamage = original.FireDamage,
                 WaterDamage = original.WaterDamage, AirDamage = original.AirDamage,
                 NeutralDamage = original.NeutralDamage, PushDamage = original.PushDamage,

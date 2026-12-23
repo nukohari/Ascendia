@@ -30,21 +30,17 @@ namespace Jondo.Unity.Server.Managers
                 ? Math.Max(settings.ExperienceBonusPercent, settings.AlternateExperienceBonusPercent)
                 : settings.ExperienceBonusPercent;
 
-        /// <summary>The level of the highest other character of the same account and server; 0 without one.</summary>
+        /// <summary>
+        /// The highest regular level any other character of the same account and server ever reached, deleted
+        /// ones included (Ascendia.AscendiaStore); 0 without one.
+        /// </summary>
         internal static int HighestOther(long characterId)
         {
             if (characterId == 0) return 0;
             try
             {
-                using var connection = new SqliteConnection(DatabaseManager.WorldConnectionString);
-                connection.Open();
-                using var command = connection.CreateCommand();
-                command.CommandText = "SELECT COALESCE(MAX(other.Level), 0) FROM Characters me " +
-                                      "JOIN Characters other ON other.AccountId = me.AccountId AND other.Id <> me.Id " +
-                                      "AND COALESCE(other.ServerId, $server) = COALESCE(me.ServerId, $server) WHERE me.Id = $id;";
-                command.Parameters.AddWithValue("$id", characterId);
-                command.Parameters.AddWithValue("$server", DatabaseManager.DefaultServerId);
-                return Convert.ToInt32(command.ExecuteScalar());
+                return Math.Min(Ascendia.AscendiaStore.HighestOther(characterId),
+                                Ascendia.AscendiaBalance.Current.MaximumRegularLevel);
             }
             catch (SqliteException ex)
             {

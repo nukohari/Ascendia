@@ -25,6 +25,9 @@ namespace Jondo.Unity.World.Fights
         /// </remarks>
         public FightRules Reglas { get; set; } = FightRules.ContraMonstruos;
 
+        /// <summary>The id of the Ascendia world difficulty it was opened at, which stays to its end; empty where none applies.</summary>
+        public string WorldDifficulty { get; set; } = "";
+
         /// <summary>
         /// A character's turn in this fight, in tenths, when the group fought sets one
         /// (groups.json «playerTurn»): the guided tutorial's Puch celestial gives ten minutes.

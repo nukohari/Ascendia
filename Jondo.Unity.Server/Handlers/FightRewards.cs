@@ -228,6 +228,7 @@ namespace Jondo.Unity.Server.Handlers
                 // left out of it was the Dofus de la Fuente paying nothing in the Infinite Dream.
                 else if (dream != null)
                     xp = DreamExperienceFor(xp, dream.Difficulty, session.State);
+                xp = Ascendia.WorldDifficulty.Experience(fight, xp);
                 // And last, as the client cuts its tooltip: the limit he set on what he earns.
                 xp = ExperienceLimit.ApplyFor(fighter.Id, xp);
                 plan[fighter.Id] = new Reward

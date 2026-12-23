@@ -300,6 +300,9 @@ namespace Jondo.Unity.Server.Handlers
             TaxCollectorHandler.OnFightCreated(fight);
             PrismHandler.OnFightCreated(fight);
 
+            // Ascendia's world difficulty, over the life everything above has settled.
+            Ascendia.WorldDifficulty.OnFightCreated(fight, GameState.CharacterId);
+
             // All refusals precede the debit. Save on the roleplay map, before entering the arena.
             if (wagerKamas != 0)
             {
@@ -379,6 +382,7 @@ namespace Jondo.Unity.Server.Handlers
             // And now the rest of the world: his side and theirs before his board, the swords for
             // the map, the ilh for his party and the members who follow him in. See FightJoin.cs.
             await OpenFightOnMapAsync(fight, mobGroup, casillaDeRol);
+            await Ascendia.WorldDifficulty.TellAsync(SessionContext.Current, fight);
         }
 
         /// <summary>Starts a fight's placement deadline.</summary>
@@ -11816,6 +11820,22 @@ namespace Jondo.Unity.Server.Handlers
                                  $"{antesDelPorcentaje} becomes {damage}.");
             }
 
+            // Ascendia's world difficulty, on what a monster deals the other side. A share of its own life
+            // is already of the multiplied life, and a share of the target's is not the monster's.
+            if (!fulmina)
+            {
+                bool eroded = Managers.EffectEngine.PegaSegunLoErosionado(efecto.EffectId);
+                damage = Ascendia.WorldDifficulty.Blow(caster, target, damage, Managers.EffectEngine.ModoDe(efecto.EffectId) switch
+                {
+                    _ when eroded => efecto.EffectId is >= 1118 and <= 1122
+                        ? Ascendia.WorldDifficulty.BlowFrom.AttackerLife : Ascendia.WorldDifficulty.BlowFrom.Target,
+                    Managers.EffectEngine.ModoDeDano.VidaDelLanzador => Ascendia.WorldDifficulty.BlowFrom.AttackerLife,
+                    Managers.EffectEngine.ModoDeDano.VidaDelObjetivo or Managers.EffectEngine.ModoDeDano.DanoSufrido
+                        => Ascendia.WorldDifficulty.BlowFrom.Target,
+                    _ => Ascendia.WorldDifficulty.BlowFrom.Attacker,
+                });
+            }
+
             // THE KINDS OF THIS BLOW, for the rows that name one: "D" any, "DM"/"DCAC" from
             // next door, "DR" from further away, "DTB"/"DTE" a turn's poison.
             bool deCerca = Jondo.Unity.World.Maps.MapGeometry.Distance(caster.CellId, target.CellId) <= 1;
@@ -12323,6 +12343,7 @@ namespace Jondo.Unity.Server.Handlers
                                                    Fighter crashedInto = null)
         {
             if (quien == null || !quien.IsAlive || dano <= 0) return;
+            dano = Ascendia.WorldDifficulty.Blow(quienEmpuja, quien, dano);
 
             // The collision is a trigger whatever it costs: PD on the one pushed, and PMD too when he
             // crashed into a fighter; PPD on the one he was pushed into. Klim and Obsidiantre are
@@ -13866,6 +13887,7 @@ namespace Jondo.Unity.Server.Handlers
 
                 var monster = BuildMonsterFighter(member, fight.SiguienteIdDeInvocado(), cell);
                 shape(monster);
+                Ascendia.WorldDifficulty.ScaleArrival(fight, monster);
                 monster.Wave = wave;
                 fight.Join(monster);
                 arrivals.Add(monster);

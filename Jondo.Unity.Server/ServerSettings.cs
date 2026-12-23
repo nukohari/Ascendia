@@ -41,6 +41,12 @@ namespace Jondo.Unity.Server
         /// </summary>
         public int MatchmakingGroupSize { get; set; }
 
+        /// <summary>
+        /// How many different accounts may be connected from one address at the same time; 0 leaves the
+        /// launcher's limit of eight clients (<see cref="Ascendia.MonoAccount"/>).
+        /// </summary>
+        public int AccountsPerAddress { get; set; }
+
         /// <summary>Disable the 60-minute automatic dungeon search ban for leaving or being kicked from a group.</summary>
         public bool DisableDungeonSearchPenalties { get; set; }
 

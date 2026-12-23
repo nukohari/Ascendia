@@ -1,6 +1,7 @@
 {
   "ServerName": "Ascendia",
   "WelcomeMessage": "Welcome to Ascendia (local development server).",
+  "AccountsPerAddress": 1,
   "ExperienceBonusPercent": 200,
   "AlternateExperienceBonusPercent": 400,
   "DropBonusPercent": 200,

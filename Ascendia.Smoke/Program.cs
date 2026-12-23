@@ -13,8 +13,8 @@ bool broken = false;
 
 Console.WriteLine($"Server: {binary}");
 using var host = new Host(repository, binary);
-Player ana = new(), bea = new();
-string anaToken = "", beaToken = "";
+Player ana = new(), bea = new(Host.OtherHome);
+string anaToken = "", beaToken = "", carlToken = "";
 long anaId = 0, beaId = 0;
 List<object?[]> before = [], bagBefore = [], barBefore = [];
 
@@ -54,10 +54,31 @@ await Step("accounts: log in and reach the character list", async () =>
     anaToken = await Host.LoginAsync("smokeana", "Smoke-pass-1");
     beaToken = await Host.LoginAsync("smokebea", "Smoke-pass-1");
     int a = (await ana.ConnectAsync("smokeana", await Host.GameTokenAsync(anaToken))).Count;
-    int b = (await bea.ConnectAsync("smokebea", await Host.GameTokenAsync(beaToken))).Count;
+    int b = (await bea.ConnectAsync("smokebea", await Host.GameTokenAsync(beaToken, Host.OtherHome))).Count;
     Failure.Unless(a == 0 && b == 0, $"{a} and {b} characters on new accounts");
     return $"server {ana.ServerId}, both lists empty";
 }, vital: true);
+await Step("one account per address: a second one is refused at its launch", async () =>
+{
+    // Bea's own client counts at the other address, so a third account asks from Ana's.
+    var (_, made) = await Host.PostAsync("crear-cuenta", new { usuario = "smokecarl", clave = "Smoke-pass-1", apodo = "smokecarlnick" });
+    Failure.Unless(Host.Accepted(made), $"smokecarl: {made}");
+    carlToken = await Host.LoginAsync("smokecarl", "Smoke-pass-1");
+    var (_, launch) = await Host.PostAsync("lanzamiento", new { token = carlToken, idioma = "en" });
+    Failure.Unless(!Host.Accepted(launch), "a second account was launched from the same address");
+    string reason = launch.GetProperty("motivo").GetString()!;
+    Failure.Unless(reason == "other-account-at-address", $"refused for {reason}");
+    return $"{reason}, which the launcher explains in words";
+});
+await Step("one account per address: refused at the server too, without the launcher's check", async () =>
+{
+    // Launched from a free address and played from Ana's: what a modified launcher could try.
+    string token = await Host.GameTokenAsync(carlToken, Host.ThirdHome);
+    using var carl = new Player();
+    try { await carl.ConnectAsync("smokecarl", token); }
+    catch (Failure refusal) { return $"no way in: {refusal.Message}"; }
+    throw new Failure("a second account reached its character list from the same address");
+});
 await Step("characters: create one on each account", async () =>
 {
     anaId = (await ana.CreateAsync("Smokeana", Iop, IopHead)).Single().Id;
@@ -160,6 +181,31 @@ await Step("leveling: fights raise the level", async () =>
     Failure.Unless(ana.Saw<CharacterLevelUpEvent>(0), "the client was never told");
     return $"level {level}, {Row("Experience")} experience, {Row("RemainingPoints")} points to spend";
 });
+await Step("difficulty: chosen with a command, told to the player", async () =>
+{
+    int mark = ana.Mark;
+    await ana.SayAsync(".difficulty exalted");
+    var answer = await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains("Exalted")), mark);
+    return answer.Parameters.First(p => p.Contains("Exalted"));
+});
+await Step("difficulty: monsters have twice the life in an Exalted fight", async () =>
+{
+    int mark = ana.Mark;
+    long had = (long)Row("Experience");
+    var tally = await FightUntilAsync(won: 1);
+    await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains("World difficulty of this fight: Exalted")), mark);
+    Failure.Unless(!ana.Monsters.IsEmpty, "no monster's life was seen");
+    foreach (var (gid, grade, life) in ana.Monsters.Values)
+    {
+        long own = (long)host.Query("world.db", """
+            SELECT json_extract(g.value, '$.lifePoints') FROM Monsters m, json_each(m.Grades, '$.Array') g
+            WHERE m.Id = $m AND json_extract(g.value, '$.grade') = $g
+            """, ("$m", gid), ("$g", grade))[0][0]!;
+        Failure.Unless(life == 2 * own, $"monster {gid} of grade {grade} has {life} life, and {own} of its own");
+    }
+    await Player.UntilAsync(() => (long)Row("Experience") > had, "its experience");
+    return $"{string.Join(", ", ana.Monsters.Values.Select(m => $"monster {m.Gid} with {m.Life} life"))}; won in {tally.Casts} casts for {(long)Row("Experience") - had} experience";
+});
 await Step("persistence: both leave, note the state", async () =>
 {
     ana.Dispose();
@@ -183,20 +229,34 @@ await Step("persistence: same character after the restart", async () =>
     Failure.Unless(ana.Map == (long)before[0][1]!, $"it came back on map {ana.Map}");
     await Player.UntilAsync(() => ana.Bag.Count == bagBefore.Count, "the whole inventory");
     Failure.Unless(ana.Bag[wornUid].Position == RingSlot, "the ring is no longer worn");
-    return $"level, experience, kamas, position, {bagBefore.Count} objects and {barBefore.Count} bar slots identical, and it plays";
+    int mark = ana.Mark;
+    await ana.SayAsync(".difficulty");
+    await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.StartsWith("Your world difficulty: Exalted")), mark);
+    return $"level, experience, kamas, position, difficulty, {bagBefore.Count} objects and {barBefore.Count} bar slots identical, and it plays";
 });
 await Step("rates: an additional character earns 5x experience", async () =>
 {
     // Test setup: the account's first character is offline, and is given a level to catch up with.
     host.Query("world.db", "UPDATE Characters SET Level = 5 WHERE Id = $i", ("$i", beaId));
     beaToken = await Host.LoginAsync("smokebea", "Smoke-pass-1");
-    bea = new Player();
-    await bea.ConnectAsync("smokebea", await Host.GameTokenAsync(beaToken));
+    bea = new Player(Host.OtherHome);
+    await bea.ConnectAsync("smokebea", await Host.GameTokenAsync(beaToken, Host.OtherHome));
     long second = (await bea.CreateAsync("Smokesecond", Iop, IopHead)).Single(c => c.Id != beaId).Id;
     await bea.EnterAsync(second);
     int shown = (await bea.ExpectAsync<ServerExperienceModifierEvent>()).ExperiencePercentage;
     Failure.Unless(shown == 525, $"the client was told {shown} %");
     return $"the client is told {shown} % (105 %, five times) while the first character is higher";
+});
+await Step("one account per address: the place is free once the first player leaves", async () =>
+{
+    ana.Dispose();
+    await Host.GameClosedAsync(anaToken);
+    carlToken = await Host.LoginAsync("smokecarl", "Smoke-pass-1");
+    using var carl = new Player();
+    // The first player's session is taken out once its character is saved, a moment after the socket closes.
+    await Task.Delay(3000);
+    int count = (await carl.ConnectAsync("smokecarl", await Host.GameTokenAsync(carlToken))).Count;
+    return $"the other account reached its character list ({count} characters) from the same address";
 });
 await Step("server stops a second time, with a player online", async () => $"exit code 0 in {(await host.StopAsync(anaToken)).TotalSeconds:0.0} s");
 
@@ -253,13 +313,13 @@ static bool Easy(ActorPositionInformation actor)
     return group.Underlings.Count <= 1 && group.Underlings.Append(group.MainCreature).All(m => m.Level == 1);
 }
 
-// Hunts easy groups until enough fights are won or the level is reached.
+// Hunts easy groups until enough fights are won or the level is reached. Not monster 3172: the game's own data pays 0 experience for it.
 async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, long untilLevel = long.MaxValue)
 {
     int wins = 0, casts = 0, damaging = 0;
     var maps = host.Query("world.db", """
         SELECT DISTINCT MapId FROM MapMobs WHERE json_array_length(MembersJson) <= 2
-        AND NOT EXISTS (SELECT 1 FROM json_each(MembersJson) WHERE json_extract(value, '$.level') > 1) ORDER BY MapId NOT BETWEEN 153800000 AND 154700000, MapId LIMIT 60
+        AND NOT EXISTS (SELECT 1 FROM json_each(MembersJson) WHERE json_extract(value, '$.level') > 1 OR json_extract(value, '$.id') = 3172) ORDER BY MapId NOT BETWEEN 153800000 AND 154700000, MapId LIMIT 60
         """).Select(r => (long)r[0]!).ToList();
     for (int round = 0; round < 2; round++)
         foreach (long map in maps)

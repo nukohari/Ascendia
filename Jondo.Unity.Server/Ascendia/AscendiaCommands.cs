@@ -1,0 +1,59 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Launcher;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.ServerMods;
+
+namespace Jondo.Unity.Server.Ascendia
+{
+    /// <summary>The chat commands every player has for Ascendia's systems, until they have windows of their own.</summary>
+    public static class AscendiaCommands
+    {
+        public static void Register()
+        {
+            CommandHandler.RegisterModCommand(".difficulty", Roles.Jugador, Difficulty);
+        }
+
+        internal static string Difficulty(ModCommandRequest request)
+        {
+            var me = SessionRegistry.FindByCharacter(request.CharacterId);
+            string wanted = request.Arguments.Trim();
+            var party = Parties.Of(request.CharacterId);
+            bool led = party != null && party.LeaderId != request.CharacterId;
+
+            if (wanted.Length == 0)
+            {
+                var lines = new List<string> { $"Your world difficulty: {WorldDifficulty.Describe(WorldDifficulty.ChosenBy(request.CharacterId))}" };
+                if (led) lines.Add($"Your party fights at its leader's: {WorldDifficulty.Describe(WorldDifficulty.For(request.CharacterId))}");
+                lines.Add("Change it with .difficulty and one of: " + Names());
+                return string.Join("\n", lines);
+            }
+
+            var difficulty = WorldDifficulty.Find(wanted);
+            if (difficulty == null) return $"There is no difficulty called \"{wanted}\". Choose one of: {Names()}";
+            if (me?.State.IsInFight == true) return "The world difficulty cannot be changed during a fight.";
+
+            AscendiaStore.SaveDifficulty(request.CharacterId, difficulty.Id);
+            string now = WorldDifficulty.Describe(difficulty);
+            if (led) return $"Your world difficulty is now {now}. While you are in this party, its leader's choice counts.";
+            if (party != null)
+                _ = TellPartyAsync(Parties.MembersOf(party).Where(id => id != request.CharacterId).ToList(), $"Your party leader set the world difficulty to {now}");
+            return $"Your world difficulty is now {now}";
+        }
+
+        private static string Names() => string.Join(", ", AscendiaBalance.Current.Difficulties.Select(d => d.Name));
+
+        private static async Task TellPartyAsync(IReadOnlyList<long> members, string text)
+        {
+            foreach (long id in members)
+            {
+                try { if (SessionRegistry.FindByCharacter(id) is { } session) await session.SendAsync(InfoMessages.Notice(text)); }
+                catch (Exception ex) { Program.LogDebug($"[Ascendia] Could not tell {id}: {ex.Message}"); }
+            }
+        }
+    }
+}

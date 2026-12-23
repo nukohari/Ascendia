@@ -664,6 +664,7 @@ namespace Jondo.Unity.Server.Handlers
 
                 await SendFightEntryAsync(who, fight, joining: true);
             }
+            await Ascendia.WorldDifficulty.TellAsync(who, fight);
 
             // Where he stands, with the side he faces: the enemies first and him last, as every
             // kmk of a placement move is (follow 152, dungeon 135, challenge 51).
@@ -753,6 +754,7 @@ namespace Jondo.Unity.Server.Handlers
                 // whom this join or leave may have changed (Managers.AdventureScaling); never once
                 // the fight is on, when nothing is rebuilt.
                 if (fight.State == FightState.Placement) Managers.AdventureScaling.Apply(fight);
+                Ascendia.WorldDifficulty.ScaleMonsters(fight);
                 return regrown;
             }
         }

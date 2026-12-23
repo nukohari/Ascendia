@@ -5,7 +5,7 @@ using ConnectionServer = Jondo.Unity.Protocol.Connection.Server;
 namespace Jondo.Unity.Server.Network.Connection;
 
 /// <summary>Projects Jondo's account data and launch registry into the stable protocol.</summary>
-internal sealed class ConnectionBackend : IConnectionBackend
+internal sealed class ConnectionBackend(string clientAddress = "") : IConnectionBackend
 {
     public long ResolveAccount(string token) => ClientLaunchRegistry.ResolveToken(token);
 
@@ -24,6 +24,8 @@ internal sealed class ConnectionBackend : IConnectionBackend
             new AccountRights(false, DatabaseManager.GetAccountRole(accountId) >= (int)Jondo.Unity.Protocol.Game.Hierarchy.RoleModerator,
                 false, false), null, null, null);
     }
+
+    public bool MayPlay(long accountId) => !Ascendia.MonoAccount.IsTaken(clientAddress, accountId);
 
     public bool IsServerJoinable(int serverId) => DatabaseManager.IsServerJoinable(serverId);
 

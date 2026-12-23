@@ -1,0 +1,11 @@
+{
+  "maximumRegularLevel": 200,
+  "difficulties": [
+    { "id": "normal",       "name": "Normal",       "life": 1.0, "damage": 1.0,  "experience": 1.0, "extraShardChance": 0 },
+    { "id": "awakened",     "name": "Awakened",     "life": 1.5, "damage": 1.25, "experience": 1.5, "extraShardChance": 25 },
+    { "id": "exalted",      "name": "Exalted",      "life": 2.0, "damage": 1.5,  "experience": 2.0, "extraShardChance": 50 },
+    { "id": "mythic",       "name": "Mythic",       "life": 3.0, "damage": 2.0,  "experience": 3.0, "extraShardChance": 75 },
+    { "id": "ascendant",    "name": "Ascendant",    "life": 4.0, "damage": 2.5,  "experience": 4.0, "extraShardChance": 100 },
+    { "id": "transcendent", "name": "Transcendent", "life": 5.0, "damage": 3.0,  "experience": 5.0, "extraShardChance": 150 }
+  ]
+}
