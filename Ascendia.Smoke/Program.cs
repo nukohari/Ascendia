@@ -70,6 +70,14 @@ await Step("world: both enter", async () =>
     await bea.EnterAsync(beaId);
     return $"map {ana.Map}, cells {ana.Cell} and {bea.Cell}";
 }, vital: true);
+await Step("rates: professions at max and 3x experience", async () =>
+{
+    var jobs = (await ana.ExpectAsync<JobExperiencesUpdateEvent>()).Experiences;
+    Failure.Unless(jobs.Count > 0 && jobs.All(j => j.JobLevel == 200), "a profession is below level 200");
+    int shown = (await ana.ExpectAsync<ServerExperienceModifierEvent>()).ExperiencePercentage;
+    Failure.Unless(shown == 315, $"the client was told {shown} %");
+    return $"{jobs.Count} professions at level 200, and the client is told {shown} % (the game's own 105 %, three times)";
+});
 await Step("multiplayer: each sees the other", async () =>
 {
     Failure.Unless(ana.Map == bea.Map, "they start on different maps");
@@ -176,6 +184,19 @@ await Step("persistence: same character after the restart", async () =>
     await Player.UntilAsync(() => ana.Bag.Count == bagBefore.Count, "the whole inventory");
     Failure.Unless(ana.Bag[wornUid].Position == RingSlot, "the ring is no longer worn");
     return $"level, experience, kamas, position, {bagBefore.Count} objects and {barBefore.Count} bar slots identical, and it plays";
+});
+await Step("rates: an additional character earns 5x experience", async () =>
+{
+    // Test setup: the account's first character is offline, and is given a level to catch up with.
+    host.Query("world.db", "UPDATE Characters SET Level = 5 WHERE Id = $i", ("$i", beaId));
+    beaToken = await Host.LoginAsync("smokebea", "Smoke-pass-1");
+    bea = new Player();
+    await bea.ConnectAsync("smokebea", await Host.GameTokenAsync(beaToken));
+    long second = (await bea.CreateAsync("Smokesecond", Iop, IopHead)).Single(c => c.Id != beaId).Id;
+    await bea.EnterAsync(second);
+    int shown = (await bea.ExpectAsync<ServerExperienceModifierEvent>()).ExperiencePercentage;
+    Failure.Unless(shown == 525, $"the client was told {shown} %");
+    return $"the client is told {shown} % (105 %, five times) while the first character is higher";
 });
 await Step("server stops a second time, with a player online", async () => $"exit code 0 in {(await host.StopAsync(anaToken)).TotalSeconds:0.0} s");
 
