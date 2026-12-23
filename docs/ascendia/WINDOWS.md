@@ -2,7 +2,8 @@
 
 This runs Ascendia on your own computer, for you only. Nothing here opens it to a network.
 
-> Steps 1 to 4 were run on a Windows PC on 2026-12-23. Step 5, playing with the Dofus client, has **not** been tried yet. See
+> Steps 1 to 4 were run on a Windows PC on 2026-12-23. In step 5, login, character creation and leveling up
+> are confirmed; the rest is still being checked. See
 > [DEVELOPMENT_PROGRESS.md](../../DEVELOPMENT_PROGRESS.md).
 
 ## What you need
@@ -87,7 +88,8 @@ under Installed apps.
 3. In **Accounts**, create an account.
 4. In **Play**, keep the version on **Stable 3.6.10.11** and start the game.
 
-On the in-game server list the server appears as **Tal Kasha**. The client draws its own name for that server number, and
+On the in-game server list the server appears as **Tal Kasha**. The screen may open on other servers, such as Rafal, which
+are closed: use the arrows or tabs to find Tal Kasha. The client draws its own name for that server number, and
 the server cannot change it. Everything outside the game says Ascendia.
 
 ## If something goes wrong

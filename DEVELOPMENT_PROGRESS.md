@@ -18,7 +18,7 @@ or endgame mechanics may be added before it.**
 | Local server, databases, configuration | Works on Linux and Windows |
 | Start and stop | Verified on Linux and Windows: a clean stop, a restart, and a stop with a player online |
 | Baseline features | Verified through the server's sockets with an automated player, not with the Dofus client |
-| **Real Dofus 3.6.10.11 client** | **Not verified** |
+| **Real Dofus 3.6.10.11 client** | **Partly verified** by the owner on Windows: login, character creation, leveling up |
 | Branding | Done in the launcher, server window, database and server list data |
 | Public access | None. The server answers this computer only (see the port 8888 fix below) |
 
@@ -81,12 +81,21 @@ later changed to try the addresses at the same time; that version has run on Lin
 Its limits: one class, one spell, level 1 monsters and two players. An administrator command moves the character to the
 monsters and hands out the ring. It cannot see what the game draws.
 
+### Real client
+
+Played by the owner on their Windows PC on 2026-12-23, with the separate 3.6.10.11 client:
+
+| Feature | Result |
+|---|---|
+| Launcher, JondoFix and connection | The game opened and reached the server choice screen |
+| Login and character creation | Confirmed by the owner |
+| Leveling up | Confirmed by the owner. How the level was gained was not recorded |
+| Map changes, fights, equipment, saving after a logout and a server restart | **Not confirmed yet** |
+
 ### Not verified
 
-- Anything in the real Dofus client: opening it, connecting, the interface, animations, and spell previews.
-- On Windows: the launcher, and the installer. The server window was started but not looked at.
-- JondoFix inside the running game. The separate 3.6.10.11 client was downloaded from Ankama and prepared on the owner's PC,
-  and JondoFix built with 0 errors, but the client has not connected yet.
+- In the real client: the rows marked as not confirmed above, animations, and spell previews.
+- On Windows: the installer. The owner used the server window and the launcher; their pages were not checked one by one.
 - Players on different computers, more than two players, long sessions, and load.
 - Other classes, high-level fights, dungeons, quests, professions, guilds and trading, beyond JondoEmu's own tests.
 - The server module tests, and the Heroes and Headhunters packages.
@@ -94,7 +103,8 @@ monsters and hands out the ring. It cannot see what the game draws.
 ## Known issues
 
 1. **The game shows "Tal Kasha", not "Ascendia".** The client draws its own name for server 290, and the name is never sent
-   to it. Changing it needs a client mod, which is outside Phase 1.
+   to it. The server choice screen also opens on official servers such as Rafal, which are closed here, so a player has to
+   look for Tal Kasha. Changing either needs a client mod, which is outside Phase 1.
 2. **Published administrator password.** JondoEmu creates `keka` / `test` as an administrator. It must be changed before
    anybody else can connect.
 3. **Files whose rights are not settled.** The launcher still plays inherited music of unverified origin, and the
@@ -111,6 +121,6 @@ monsters and hands out the ring. It cannot see what the game draws.
 
 ## Next steps
 
-1. Connect the real 3.6.10.11 client and repeat the baseline by hand.
+1. Finish the checks with the real client that are not confirmed yet.
 2. The owner decides about the music and artwork in issue 3.
 3. The owner approves Phase 1. Only then is Phase 2 (progression, spells, endgame) designed.
