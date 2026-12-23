@@ -746,9 +746,13 @@ namespace JondoFix
         {
             try { ContributorStatues.Tick(); }
             catch (Exception ex) { if (_statueErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Statues: {ex.Message}"); }
+            try { AscendedAuras.Tick(); }
+            catch (Exception ex) { if (_auraErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Auras: {ex.Message}"); }
         }
 
         private static int _statueErrors;
+        private static int _auraErrors;
+        private static int _hudErrors;
 
         public override void OnUpdate()
         {
@@ -758,6 +762,8 @@ namespace JondoFix
 
             // The monster group tooltip's loot and achievements, as the server answers them.
             MonsterGroupTooltip.Tick();
+            try { AscendiaHud.Tick(); }
+            catch (Exception ex) { if (_hudErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Ascendia buttons: {ex.Message}"); }
             MapInfoRefresh.Tick();
             InitialHudViewportGuard.Tick();
 

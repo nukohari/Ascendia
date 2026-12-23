@@ -109,20 +109,25 @@ old file beside it, with the date in its name.
 
 ## World difficulty
 
-Type `.difficulty` in the chat to see yours, and `.difficulty Mythic` to change it. The choices are Normal, Awakened,
+Press the shield button above the menu bar and choose one. In the chat, `.difficulty` shows yours and `.difficulty Mythic`
+changes it. The choices are Normal, Awakened,
 Exalted, Mythic, Ascendant and Transcendent. It is remembered, and cannot be changed during a fight. In a party the leader's
 choice counts. [BALANCE_CONFIG.md](../../BALANCE_CONFIG.md) has the figures and how to change them.
 
 ## Ascended Monsters
 
-Some monsters are Ascended: Common, Uncommon, Rare, Epic or Legendary. They stand larger on the map. Hover over their group, or
+Some monsters are Ascended: Common, Uncommon, Rare, Epic or Legendary. They stand larger, on a
+glowing ring in the colour of their rarity. Hover over their group, or
 type `.ascended` in the chat, to see which they are and what their modifiers do. The fight's first messages list them, and
 `.ascended` works during it too. In those messages the monsters' names are in Spanish, the language of the server's data.
 
 ## Ascension levels
 
-Past level 200, fights above Normal difficulty give Ascension experience. `.ascension` in the chat shows your level and what
-is left to the next.
+Past level 200, fights above Normal difficulty give Ascension experience. The crystal button above the menu bar, or
+`.ascension` in the chat, shows your level and what is left to the next.
+
+To use other pictures for the two buttons, replace `difficulty.png` and `ascension.png` in `content\ascendia\icons`: square
+PNGs with a transparent background.
 
 ## One account at a time
 

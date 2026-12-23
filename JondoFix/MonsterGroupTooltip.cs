@@ -66,7 +66,7 @@ namespace JondoFix
             public List<(string Name, string Text)> Modifiers = new List<(string, string)>();
         }
 
-        private static string Token
+        internal static string Token
             => _token ??= (Environment.GetEnvironmentVariable("JONDO_PLAYER_TOKEN")
                            ?? Environment.GetEnvironmentVariable("JONDO_CONTROL_TOKEN") ?? "").Trim();
 

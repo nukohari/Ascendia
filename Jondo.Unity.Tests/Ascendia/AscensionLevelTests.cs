@@ -117,6 +117,16 @@ public sealed class AscensionLevelTests : IDisposable
         Assert.Equal(0, AscensionLevels.Admit(top, 1000, ascension: true));
     }
 
+    [Fact]
+    public void The_bar_shows_how_much_of_the_next_level_is_done()
+    {
+        long from = ExperienceTable.LevelFloor(205), to = ExperienceTable.NextLevelFloor(205);
+        Assert.Equal(0, AscensionLevels.Progress(150, ExperienceTable.LevelFloor(150)));
+        Assert.Equal(0, AscensionLevels.Progress(205, from));
+        Assert.Equal(.5, AscensionLevels.Progress(205, from + (to - from) / 2), 3);
+        Assert.Equal(1, AscensionLevels.Progress(ExperienceTable.MaxLevel, ExperienceTable.LevelFloor(ExperienceTable.MaxLevel)));
+    }
+
     [Theory]
     [InlineData(150, "begins at level 200")]
     [InlineData(200, "Ascension level 0: 0 of 50,000,000")]

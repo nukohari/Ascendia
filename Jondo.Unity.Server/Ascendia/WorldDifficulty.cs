@@ -131,8 +131,8 @@ namespace Jondo.Unity.Server.Ascendia
             bool earnsNothing = difficulty == Default && AscensionLevels.Enabled
                 && session.State.CharacterLevel >= AscendiaBalance.Current.MaximumRegularLevel;
             if (difficulty == Default && ChosenBy(session.CharacterId) == Default && !earnsNothing) return;
-            await session.SendAsync(InfoMessages.Notice($"World difficulty of this fight: {Describe(difficulty)}"
-                + (earnsNothing ? $". {difficulty.Name} gives no Ascension experience." : "")));
+            await AscendiaNotices.SendAsync(session, $"World difficulty of this fight: {Describe(difficulty)}"
+                + (earnsNothing ? $". {difficulty.Name} gives no Ascension experience." : ""));
         }
 
         public static string Describe(Difficulty d)

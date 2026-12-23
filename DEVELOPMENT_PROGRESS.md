@@ -6,8 +6,9 @@ prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANC
 [TODO.md](TODO.md).
 
 **Stopping point:** phases 2 to 5 are built and tested on the server side. Phases 2 to 4 are on `claude/project-thread-6jo1n1`,
-which stacks on `claude/project-thread-0irk7p`; phase 5 is on `claude/ascendia-phase-5`, on top of them. None is installed on the
-owner's PC or seen in the real client. Next is phase 6. Phase 5's coloured auras are not done.
+which stacks on `claude/project-thread-0irk7p`; phase 5 is on `claude/ascendia-phase-5`, on top of them. Phases 2 to 4 are installed on
+the owner's PC and played there. Phase 5's coloured auras and the difficulty and Ascension buttons are written, but not compiled
+against the client or seen in it. Phase 6 waits for that.
 
 | | |
 |---|---|
@@ -128,14 +129,32 @@ rarities and modifiers on a map after a restart.
 
 Known limits:
 
-- **The coloured auras are not made.** The client has to draw them, which needs JondoFix and the game's own files. The size is a
-  stand-in, not the design's.
-- **The JondoFix part has not been compiled.** It needs the client's files, which are only on the owner's PC. The server's answer to
-  it is tested.
+- **The auras and the buttons have not been compiled or seen in the client.** It needs the client's files, which are only on the
+  owner's PC. The server's answers to them are tested. The tooltip's part compiled there without errors.
 - Two groups with the same monsters on one map cannot be told apart by the tooltip, which then shows both.
 - Rarity and modifier names are in English, and the monsters' names in the messages are in Spanish.
 - Changing the chances or the modifiers redraws the groups at the next start.
 - Dungeon rooms, party fights and doubles use the same code as the tested cases, but were not played.
+
+### What the client mod draws
+
+| What | Where and how |
+|---|---|
+| Auras | `JondoFix/AscendedAuras.cs` asks `monsters/auras` and draws a glowing ring in the rarity's colour under each Ascended Monster, on the map and in fights. The server leaves out a monster that is invisible |
+| Difficulty and Ascension buttons | `JondoFix/AscendiaHud.cs`, above the game's menu bar. They ask `ascendia/hud` and `ascendia/difficulty`; the rules are the chat commands' |
+| Notices | What Ascendia tells a player is also shown at the top of the screen for a few seconds (`AscendiaNotices.cs`), because the chat does not always show it |
+| Icons | `content/ascendia/icons`, by the owner. Replacing the files is enough |
+
+In the owner's game on 2026-12-23, with phases 2 to 4: on Mythic the monsters had three times the life they had on Normal, and
+at level 200 a win on Awakened gave experience and one on Normal gave none. The answers in the chat showed on one login and not on
+another, where the character had been changed without restarting the game.
+
+Later results on Linux, with the auras and buttons: `Ascendia.Smoke` 37 passed, `Jondo.Unity.Server.Tests` 1,329 passed,
+`Jondo.Unity.Tests` 9,758 passed.
+
+One earlier baseline run failed at the Legendary fight, because the automated player tried to walk further than its movement points
+after a monster took one. Another could not win it with starting equipment. The automated player now tries a shorter walk and spends
+its characteristic points first; the server was right both times.
 
 ## Earlier answers: rates, professions and gear
 
@@ -264,7 +283,8 @@ The log showed no error that affected play. The client's one unrecognized reques
 ## Next steps
 
 1. The owner decides about the music and artwork in issue 3.
-2. Install phases 2 to 4 on the owner's PC, after a copy of their characters, and check them in the real client.
-3. There, compile JondoFix with phase 5 and make the coloured auras.
+2. Compile JondoFix on the owner's PC, install phase 5 there after a copy of their characters, and check the auras, buttons and
+   notices in the real client.
+3. Find out why the chat stops showing messages after "change character".
 4. Phase 6, in the order of [TODO.md](TODO.md).
 5. `ascendia/phase-1` has not been merged into `main`.

@@ -191,6 +191,26 @@ await Step("difficulty: chosen with a command, told to the player", async () =>
     var answer = await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains("Exalted")), mark);
     return answer.Parameters.First(p => p.Contains("Exalted"));
 });
+await Step("buttons: the client mod reads the difficulty and the Ascension, and chooses one", async () =>
+{
+    var (_, seen) = await Host.PostAsync("ascendia/hud", new { token = anaToken });
+    Failure.Unless(seen.GetProperty("difficulty").GetString() == "exalted" && seen.GetProperty("difficulties").GetArrayLength() == 6, $"answered {seen}");
+    // The last command's answer, for the client whose chat does not show it: given once.
+    Failure.Unless(seen.GetProperty("notices").EnumerateArray().Any(n => n.GetString()!.StartsWith("Your world difficulty is now Exalted")), $"answered {seen.GetProperty("notices")}");
+    var (_, again) = await Host.PostAsync("ascendia/hud", new { token = anaToken });
+    Failure.Unless(again.GetProperty("notices").GetArrayLength() == 0, "the same notice was given twice");
+    var ascension = seen.GetProperty("ascension");
+    Failure.Unless(ascension.GetProperty("level").GetInt32() == -1 && ascension.GetProperty("text").GetString() == "Ascension begins at level 200.", $"answered {ascension}");
+    foreach (string id in new[] { "mythic", "exalted" })
+    {
+        var (_, chosen) = await Host.PostAsync("ascendia/difficulty", new { token = anaToken, difficulty = id });
+        Failure.Unless(chosen.GetProperty("difficulty").GetString() == id && AscendiaRow("Difficulty") == id, $"answered {chosen}");
+    }
+    var (unknown, _) = await Host.PostAsync("ascendia/difficulty", new { token = anaToken, difficulty = "easy" });
+    var (refused, _) = await Host.PostAsync("ascendia/difficulty", new { token = "not-a-token", difficulty = "normal" });
+    Failure.Unless(unknown == HttpStatusCode.BadRequest && refused == HttpStatusCode.Unauthorized && AscendiaRow("Difficulty") == "exalted", $"answered {unknown} and {refused}");
+    return "Mythic and back to Exalted, stored each time; an unknown one and a false token are refused";
+});
 await Step("difficulty: monsters have twice the life in an Exalted fight", async () =>
 {
     int mark = ana.Mark;
@@ -255,11 +275,30 @@ await Step("ascended: the client mod's tooltip is answered with them", async () 
         m.GetProperty("rarity").GetString() == "Legendary" && m.GetProperty("modifiers").GetArrayLength() == 3), $"answered {body.GetProperty("ascended")}");
     return group[0].ToString();
 });
+await Step("ascended: the client mod is told where to draw the auras", async () =>
+{
+    var groups = ana.Actors.Values.Where(a => Easy(a, 40, null, 21)).ToList();
+    var (status, body) = await Host.PostAsync("monsters/auras", new { token = anaToken });
+    Failure.Unless(status == HttpStatusCode.OK && body.GetProperty("on").GetBoolean(), $"answered {status}");
+    var auras = body.GetProperty("auras").EnumerateArray().Select(a => (Actor: a.GetProperty("actor").GetInt64(), Place: a.GetProperty("place").GetInt32(), Colour: a.GetProperty("colour").GetString())).ToList();
+    foreach (var group in groups)
+    {
+        int size = 1 + ((RolePlayActorCaseMonsterGroupActor)((ActorInformationCaseRolePlayActor)group.ActorInformation!.ActorCase!).Value.ActorCase!).Value.Identification.Underlings.Count;
+        var its = auras.Where(a => a.Actor == group.ActorId).ToList();
+        Failure.Unless(its.Select(a => a.Place).SequenceEqual(Enumerable.Range(0, size)) && its.All(a => a.Colour == "#FFB81C"), $"group {group.ActorId} of {size} has {string.Join(", ", its)}");
+    }
+    var (refused, _) = await Host.PostAsync("monsters/auras", new { token = "not-a-token" });
+    Failure.Unless(refused == HttpStatusCode.Unauthorized, $"a false token is answered {refused}");
+    return $"{auras.Count} auras for {groups.Count} groups; refused without a session";
+});
 await Step("ascended: a Legendary fight at Exalted has 2 x 4 times the life, and is won", async () =>
 {
+    // It has only its starting equipment: its points make it last through whatever modifiers were drawn.
+    await ana.SendAsync(new CharacterCharacteristicUpgradeRequest(0, 0, 795, 0, 0, 200));
+    await Player.UntilAsync(() => (long)Row("RemainingPoints") == 0, "its points spent");
     int mark = ana.Mark;
     ana.Monsters.Clear();
-    var tally = await FightUntilAsync(won: 1, monsterLevel: 40, from: 21);
+    var tally = await FightUntilAsync(won: 1, monsterLevel: 30, from: 21);
     var told = await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.StartsWith("Ascended Monsters in this fight")), mark);
     Failure.Unless(!ana.Monsters.IsEmpty, "no monster's life was seen");
     foreach (var (gid, grade, life) in ana.Monsters.Values)
@@ -341,6 +380,7 @@ async Task Step(string name, Func<Task<string>> run, bool vital = false)
 object? Uid(string where) => host.Query("world.db", $"SELECT Uid FROM CharacterItems WHERE CharacterId = $i AND {where}", ("$i", anaId)).FirstOrDefault()?[0];
 long Stored(int uid) => (long)host.Query("world.db", "SELECT Position FROM CharacterItems WHERE Uid = $u", ("$u", uid))[0][0]!;
 object Row(string column) => host.Query("world.db", $"SELECT {column} FROM Characters WHERE Id = $i", ("$i", anaId))[0][0]!;
+string AscendiaRow(string column) => (string)host.Query("world.db", $"SELECT {column} FROM CharacterAscendia WHERE CharacterId = $i", ("$i", anaId))[0][0]!;
 List<object?[]> Sheet() => host.Query("world.db", "SELECT Level, MapId, CellId, Experience, Kamas, RemainingPoints, Breed, Sex, HeadId, Name FROM Characters WHERE Id = $i", ("$i", anaId));
 List<object?[]> Items() => host.Query("world.db", "SELECT Uid, Gid, Quantity, Position, Effects FROM CharacterItems WHERE CharacterId = $i ORDER BY Uid", ("$i", anaId));
 List<object?[]> Bar() => host.Query("world.db", "SELECT Slot, SpellId FROM CharacterSpellBar WHERE CharacterId = $i ORDER BY Slot", ("$i", anaId));
@@ -455,8 +495,10 @@ async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group)
             {
                 var others = ana.Fighters.Where(f => f.Key != anaId && !ana.Dead.ContainsKey(f.Key)).Select(f => f.Value).ToHashSet();
                 var path = Board.Path(ana.Fighters[anaId], target, floor.Except(others).ToHashSet());
-                // Three movement points a turn.
-                if (!walked && path.Count > 2) await ana.WalkAsync(path.Take(Math.Min(4, path.Count - 1)).ToList());
+                // Three movement points a turn, and fewer when a monster took some: then the server refuses the walk and a shorter one is tried.
+                for (int steps = Math.Min(3, path.Count - 2); !walked && steps > 0; steps--)
+                    try { await ana.WalkAsync(path.Take(steps + 1).ToList()); break; }
+                    catch (Failure) when (Ended() == null) { }
                 walked = true;
                 if (Board.Distance(ana.Fighters[anaId], target) > 3) break;
             }

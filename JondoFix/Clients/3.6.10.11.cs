@@ -73,6 +73,15 @@ namespace JondoFix
         internal static int MonsterId(this MonsterOfGroup monster) => monster.dbjj;
         internal static int Grade(this MonsterOfGroup monster) => monster.dbjk;
 
+        /// <summary>The monsters drawn behind their group's leader, in the client's order; empty for any other actor.</summary>
+        internal static System.Collections.Generic.List<UnityEngine.GameObject> Followers(UnityEngine.GameObject actor)
+        {
+            var found = new System.Collections.Generic.List<UnityEngine.GameObject>();
+            var followers = actor.GetComponent<Il2CppCore.Rendering.Entity.Entity>()?.dgdd?.dgox;
+            for (int i = 0; followers != null && i < followers.Count; i++) found.Add(followers[i]?.dgpf?.gameObject);
+            return found;
+        }
+
         // The shop.
         internal static Il2CppCore.UILogic.Web.Shop.Data.ShopArticleData Article(this ShopPurchase purchase) => purchase.dibw;
         internal static void SetBalance(this ShopConfirmation message, uint balance) => message.dxkx = balance;

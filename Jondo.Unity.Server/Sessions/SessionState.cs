@@ -32,6 +32,9 @@ namespace Jondo.Unity.Server
         /// <summary>Null until the client supplies channel preferences; empty means all channels off.</summary>
         internal IReadOnlyList<Jondo.Unity.Protocol.Game.ChatChannel>? ActiveChatChannels { get; set; }
 
+        /// <summary>What Ascendia told the player and the client mod has not collected yet (Ascendia.AscendiaNotices).</summary>
+        internal System.Collections.Concurrent.ConcurrentQueue<string> AscendiaNotices { get; } = new();
+
         // Positioning
         public long MapId
         {

@@ -767,7 +767,7 @@ namespace JondoFix
         /// A press, a release, a click or the wheel on the window ends at the window: whatever
         /// listens further up for a click on the map does not hear it.
         /// </summary>
-        private static void KeepEvents(VisualElement window)
+        internal static void KeepEvents(VisualElement window)
         {
             int kept = 0;
             try { window.RegisterCallback<PointerDownEvent>(Stop<PointerDownEvent>(), TrickleDown.NoTrickleDown); kept++; } catch { }

@@ -160,6 +160,9 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>The size a rarity is drawn at, in percent.</summary>
         internal static int LookScale(string? rarity) => Figures.Rarity(rarity)?.LookScale ?? 100;
 
+        /// <summary>A fighter's rarity, with today's figures; null when it is not Ascended.</summary>
+        internal static MonsterRarity? RarityOf(Fighter fighter) => Figures.Rarity(fighter.Ascended?.Rarity);
+
         /// <summary>The Ascended Monsters standing in a fight, one to a line; empty without any.</summary>
         internal static string Describe(FightInstance fight, bool explained = false)
             => Lines(fight.Rojo.Where(m => m.IsAlive && m.Ascended != null && m.DifficultyLife != 0)
@@ -183,7 +186,7 @@ namespace Jondo.Unity.Server.Ascendia
         {
             string monsters = Describe(fight);
             if (session == null || monsters.Length == 0) return;
-            await session.SendAsync(InfoMessages.Notice($"Ascended Monsters in this fight (.ascended explains them):\n{monsters}"));
+            await AscendiaNotices.SendAsync(session, $"Ascended Monsters in this fight (.ascended explains them):\n{monsters}");
         }
 
         /// <summary>A monster's name as the server's data has it.</summary>

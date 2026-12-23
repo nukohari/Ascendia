@@ -24,7 +24,7 @@ namespace Jondo.Unity.Server.Ascendia
     {
         public static bool Enabled => ServerSettings.Current.AscensionLevels;
 
-        private static int LastRegular => AscendiaBalance.Current.MaximumRegularLevel;
+        internal static int LastRegular => AscendiaBalance.Current.MaximumRegularLevel;
 
         /// <summary>The Ascension level inside a character's whole level.</summary>
         public static int Of(int level) => Math.Max(0, level - LastRegular);
@@ -66,6 +66,15 @@ namespace Jondo.Unity.Server.Ascendia
                 }
                 floors[level] = at += (long)Math.Round(step);
             }
+        }
+
+        /// <summary>How much of its next Ascension level a character has, from 0 to 1; none before they begin, all at the last.</summary>
+        internal static double Progress(int level, long experience)
+        {
+            if (level < LastRegular) return 0;
+            if (level >= ExperienceTable.MaxLevel) return 1;
+            long from = ExperienceTable.LevelFloor(level), to = ExperienceTable.NextLevelFloor(level);
+            return to <= from ? 0 : Math.Clamp((experience - from) / (double)(to - from), 0, 1);
         }
 
         /// <summary>A character's Ascension in words.</summary>
