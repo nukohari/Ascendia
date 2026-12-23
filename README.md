@@ -288,6 +288,9 @@ See [Server desktop and Linux deployment](docs/server-desktop.md) for requiremen
   | Fewest players to start a raid | Below the client's eight, for small guilds |
   | Most AP / most MP | A cap on what a character can stack |
   | Experience, drop and kamas bonus | A percent on top, for everybody |
+  | Experience bonus of additional characters | In place of the one above, until they reach the level of the account's highest character |
+  | Lowest profession level | For every character, new or not |
+  | Gear from any monster | One roll per monster for a piece of gear within ten levels, at the chance set for the piece's level. The drop bonus does not raise it |
   | Hardcore mode | Monsters at twice their size, with three times their life and characteristics |
   | Dying costs no energy | A lost fight keeps the energy |
   | Random loot | See below |
