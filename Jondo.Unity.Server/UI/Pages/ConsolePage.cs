@@ -84,7 +84,7 @@ internal sealed class ConsolePage : UserControl, IServerPage
         logArea.Children.Add(List);
         var logCard = ServerTheme.Card(logArea, LauncherPalette.GoldBorder);
         logCard.Margin = new Thickness(16, 0, 0, 0);
-        logCard.Background = ServerTheme.Brush(0xD90A0603);
+        logCard.Background = ServerTheme.Brush(0xD9050A1C);
         logCard.Padding = new Thickness(12, 12, 6, 8);
         Grid.SetColumn(logCard, 1);
         body.Children.Add(logCard);
@@ -130,7 +130,7 @@ internal sealed class ConsolePage : UserControl, IServerPage
                 var heading = ServerTheme.Heading("", 11);
                 group.Children.Add(heading);
                 var card = ServerTheme.Card(group);
-                card.Background = ServerTheme.Brush(0xE61A130C);
+                card.Background = ServerTheme.Brush(0xE60C1836);
                 card.Padding = new Thickness(16, 12);
                 _cards.Children.Add(card);
                 _rows.Add((metric, heading, label, value));

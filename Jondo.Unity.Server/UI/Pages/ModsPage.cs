@@ -55,7 +55,7 @@ internal sealed class ModsPage : UserControl, IServerPage
         _clientFiles = clientFiles ?? (() => ClientModCatalog.ListAvailable(Paths.ModsDirectory));
         var card = ServerTheme.Card(_rows);
         card.Padding = new Thickness(18, 14);
-        card.Background = ServerTheme.Brush(0xE61A130C);
+        card.Background = ServerTheme.Brush(0xE60C1836);
         _layout.Children.Add(new ScrollViewer
         {
             Content = card, Margin = new Thickness(0, 0, 12, 12),

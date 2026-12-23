@@ -50,6 +50,9 @@ All of these were run on Linux (Ubuntu 24.04, .NET SDK 10.0.116) on 2026-12-23.
 One launcher test failed at first, because the new palette made the cards less transparent than the test allows. The
 palette was corrected, not the test.
 
+After the general suite and the baseline run, four card colours in the server window were changed. The server suite was run
+again after that; the other two were not.
+
 ### Baseline run
 
 `Ascendia.Smoke` starts the built server on a temporary copy of the data and plays it over its real sockets, including the

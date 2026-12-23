@@ -162,7 +162,7 @@ internal sealed class EventsPage : UserControl, IServerPage
     private static Border Frame(string name, Control body, uint accent) => new()
     {
         Name = name, Child = body, Padding = new Thickness(18, 14), CornerRadius = new CornerRadius(8),
-        Background = ServerTheme.Brush(0xE61A130C), BorderThickness = new Thickness(1, 1, 1, 3),
+        Background = ServerTheme.Brush(0xE60C1836), BorderThickness = new Thickness(1, 1, 1, 3),
         BorderBrush = new LinearGradientBrush
         {
             StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative), EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
