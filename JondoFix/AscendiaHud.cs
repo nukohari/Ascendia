@@ -169,24 +169,24 @@ namespace JondoFix
                     tile.name = "JondoAscendia_" + name;
                     tile.style.position = new StyleEnum<Position>(Position.Absolute);
                     Round(tile, 3f);
-                    VisualElement Layer(float lower)
+                    VisualElement Sheet(float lower)
                     {
-                        var layer = new VisualElement();
-                        layer.pickingMode = PickingMode.Ignore;
-                        layer.style.position = new StyleEnum<Position>(Position.Absolute);
-                        layer.style.left = layer.style.right = new StyleLength(2f);
-                        layer.style.top = new StyleLength(2f + lower);
-                        layer.style.bottom = new StyleLength(2f - lower);
-                        tile.Add(layer);
-                        return layer;
+                        var sheet = new VisualElement();
+                        sheet.pickingMode = PickingMode.Ignore;
+                        sheet.style.position = new StyleEnum<Position>(Position.Absolute);
+                        sheet.style.left = sheet.style.right = new StyleLength(2f);
+                        sheet.style.top = new StyleLength(2f + lower);
+                        sheet.style.bottom = new StyleLength(2f - lower);
+                        tile.Add(sheet);
+                        return sheet;
                     }
                     Shadows[name] = ShadowLayers.Select(s =>
                     {
-                        var shadow = Layer(s.Lower);
+                        var shadow = Sheet(s.Lower);
                         shadow.style.unityBackgroundImageTintColor = new StyleColor(new Color(0f, 0f, 0f, s.Dark));
                         return shadow;
                     }).ToArray();
-                    var icon = Layer(0f);
+                    var icon = Sheet(0f);
                     tile.AddManipulator(new Clickable(AdminItemsUi.Do(() => Toggle(name))).Cast<IManipulator>());
                     Tiles[name] = tile;
                     Icons[name] = icon;

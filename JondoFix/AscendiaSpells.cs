@@ -179,7 +179,11 @@ namespace JondoFix
                     line.style.marginBottom = new StyleLength(4f);
                     line.style.marginRight = new StyleLength(4f);
                     line.Add(Framed(spell.GetProperty("icon").GetInt32(), 38f));
-                    var name = Write(line, spell.GetProperty("name").GetString(), 17f, Color.white);
+                    string called = spell.GetProperty("name").GetString();
+                    var name = Write(line, called, called.Length > 19 ? 15f : 17f, Color.white);
+                    name.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+                    name.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+                    name.style.textOverflow = new StyleEnum<TextOverflow>(TextOverflow.Ellipsis);
                     name.style.flexGrow = name.style.flexShrink = new StyleFloat(1f);
                     name.style.flexBasis = new StyleLength(0f);
                     name.style.marginLeft = new StyleLength(8f);
