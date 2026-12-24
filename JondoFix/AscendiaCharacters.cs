@@ -81,8 +81,6 @@ namespace JondoFix
             var written = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : default;
             if (written == _readAt) return;
             var characters = new Dictionary<long, Character>();
-            var lines = new Dictionary<int, string>();
-            var answers = new Dictionary<int, string>();
             if (written != default)
             {
                 string text;
@@ -103,21 +101,11 @@ namespace JondoFix
                         Loop = row.TryGetProperty("loop", out var loop) ? LoopOf(loop) : null,
                     };
                     JondoRenames.AddName(row.GetProperty("nameId").GetInt32(), row.GetProperty("name").GetString());
-                    // Its part in the tutorial.
-                    if (row.TryGetProperty("lines", out var said))
-                        foreach (var word in said.EnumerateObject()) lines[word.Value.GetProperty("id").GetInt32()] = word.Value.GetProperty("text").GetString();
-                    if (row.TryGetProperty("answers", out said))
-                        foreach (var word in said.EnumerateObject()) answers[word.Value.GetProperty("id").GetInt32()] = word.Value.GetProperty("text").GetString();
-                    if (!row.TryGetProperty("talk", out var talk)) continue;
-                    // Its own words, in place of its template's.
-                    lines[talk.GetProperty("message").GetInt32()] = talk.GetProperty("text").GetString();
-                    foreach (var reply in talk.GetProperty("replies").EnumerateArray()) answers[reply.GetProperty("id").GetInt32()] = reply.GetProperty("text").GetString();
                 }
             }
             _readAt = written;
             foreach (long id in Shown.Keys.ToList()) Remove(id);
             _characters = characters;
-            AscendiaTalk.Use(lines, answers);
             MelonLogger.Msg($"[JondoFix] {characters.Count} character(s) of Ascendia's own.");
         }
 

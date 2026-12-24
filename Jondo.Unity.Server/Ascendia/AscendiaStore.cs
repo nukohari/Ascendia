@@ -27,6 +27,8 @@ namespace Jondo.Unity.Server.Ascendia
 
         internal const string TutorialMigration = "20261227-ascendia-tutorial";
 
+        internal const string ScriptMigration = "20261228-tutorial-script";
+
         private static readonly ConcurrentDictionary<long, string> _difficulties = new();
 
         /// <summary>Creates the tables once. True when it did.</summary>
@@ -59,7 +61,11 @@ namespace Jondo.Unity.Server.Ascendia
                     "PRIMARY KEY (CharacterId, Mark));")
              | Apply(db, TutorialMigration,
                 // Step only goes up. Required is 1 while a new character may not leave the island.
-                "CREATE TABLE CharacterTutorial (CharacterId INTEGER PRIMARY KEY, Step INTEGER NOT NULL DEFAULT 0, Required INTEGER NOT NULL DEFAULT 0);");
+                "CREATE TABLE CharacterTutorial (CharacterId INTEGER PRIMARY KEY, Step INTEGER NOT NULL DEFAULT 0, Required INTEGER NOT NULL DEFAULT 0);")
+             | Apply(db, ScriptMigration,
+                // The ten steps of the first tutorial, on those of the owner's script.
+                "UPDATE CharacterTutorial SET Step = CASE Step WHEN 3 THEN 4 WHEN 4 THEN 5 WHEN 5 THEN 7 WHEN 6 THEN 10 WHEN 7 THEN 14 " +
+                    "WHEN 8 THEN 16 WHEN 9 THEN 17 ELSE Step END;");
 
         private static bool Apply(SqliteConnection db, string name, params string[] statements)
         {

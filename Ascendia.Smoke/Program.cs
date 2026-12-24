@@ -502,6 +502,28 @@ await Step("rates: an additional character earns 5x experience", async () =>
     Failure.Unless(shown == 525, $"the client was told {shown} %");
     return $"the client is told {shown} % (105 %, five times) while the first character is higher";
 });
+await Step("tutorial: Vaelor's words reach the client, line after line, and lead to Brannik", async () =>
+{
+    using var cast = JsonDocument.Parse(File.ReadAllText(Path.Combine(host.Root, "content", "ascendia", "characters.json")));
+    int vaelor = -960001 - cast.RootElement.GetProperty("characters").EnumerateArray().ToList().FindIndex(r => r.TryGetProperty("role", out var role) && role.GetString() == "vaelor");
+    int mark = bea.Mark, lines = 0;
+    await bea.SendAsync(new NpcGenericActionRequest(3, TutorialIsland, vaelor));
+    var question = await bea.ExpectAsync<NpcDialogQuestionEvent>(from: mark);
+    Failure.Unless(question.DialogParams[0].StartsWith("Ah, another adventurer!"), $"he begins with \"{question.DialogParams[0]}\"");
+    foreach (string answer in new[] { "Continue", "Continue", "What is Ascension?", "Continue", "Where do I begin?", "Continue", "Continue" })
+    {
+        lines++;
+        var reply = question.VisibleReplies.FirstOrDefault(r => question.DialogParams.Contains($"{r.ReplyId}={answer}"));
+        Failure.Unless(reply != null, $"\"{answer}\" cannot be answered to \"{question.DialogParams[0]}\"");
+        mark = bea.Mark;
+        await bea.SendAsync(new NpcDialogReplyRequest(reply!.ReplyId));
+        if (lines < 7) question = await bea.ExpectAsync<NpcDialogQuestionEvent>(from: mark);
+    }
+    await bea.ExpectAsync<DialogLeaveEvent>(from: mark);
+    long step = (long)host.Query("world.db", "SELECT t.Step FROM CharacterTutorial t JOIN Characters c ON c.Id = t.CharacterId WHERE c.Name = 'Smokesecond'")[0][0]!;
+    Failure.Unless(step == 1, $"the tutorial is at step {step}");
+    return $"{lines} lines, and the next is Brannik";
+});
 await Step("one account per address: the place is free once the first player leaves", async () =>
 {
     ana.Dispose();

@@ -164,6 +164,7 @@ namespace JondoFix
                 Tiles.Clear();
                 Icons.Clear();
                 Shadows.Clear();
+                Glows.Clear();
                 foreach (string name in Buttons)
                 {
                     var tile = new VisualElement();
@@ -225,6 +226,7 @@ namespace JondoFix
                 tile.style.width = tile.style.height = new StyleLength(size);
                 bool lit = Windows[name].IsOpen;
                 Light(tile, lit ? "menu_tile_open" : "menu_tile", lit ? TileLit : Tile, "menu_tile_hover", TileUnder);
+                Glow(name, !lit);
             }
 
             AscendiaArt.Back(_bar, upright ? "menu_box" : "menu_box_lying", Frame);
@@ -292,7 +294,7 @@ namespace JondoFix
         {
             if (Lights.Count == 0) return;
             var now = IntPtr.Zero;
-            foreach (var on in Windows.Values.Append(Ending).Where(w => w.IsOpen).Select(w => w.Body).Append(_bar).Append(_guide))
+            foreach (var on in Windows.Values.Append(Ending).Append(Forge).Where(w => w.IsOpen).Select(w => w.Body).Append(_bar).Append(_guide))
             {
                 if (on?.panel == null || !AdminItemsUi.PanelPointer(on, out var at)) continue;
                 for (var hit = on.panel.Pick(at); hit != null && now == IntPtr.Zero; hit = hit.hierarchy.parent)
@@ -376,7 +378,7 @@ namespace JondoFix
             {
                 if (!pair.Value.IsOpen || pair.Key == "spells") continue;
                 string now = AscendiaArt.Version + "|" + (pair.Key == "difficulty"
-                    ? string.Join("|", SaidIn("difficulty"), _state.Difficulty, _state.Leaders, _state.Fighting, string.Join(",", _state.Difficulties))
+                    ? string.Join("|", SaidIn("difficulty"), _state.Difficulty, _state.Leaders, _state.Fighting, AskedFor("difficulty"), string.Join(",", _state.Difficulties))
                     : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension));
                 Ground(pair.Value.Body, pair.Key);
                 if (Drawn.TryGetValue(pair.Key, out string had) && had == now) continue;
@@ -439,6 +441,7 @@ namespace JondoFix
             frame.style.position = new StyleEnum<Position>(Position.Absolute);
             frame.style.left = frame.style.right = frame.style.top = frame.style.bottom = new StyleLength(0f);
             card.Add(frame);
+            if (can && id == "awakened" && AskedFor("difficulty")) Ring(card, 1f);
             if (can)
             {
                 Light(card, "cardframe", Color.clear, "cardframe_hover", new Color(1f, 1f, 1f, 0.12f), frame);
@@ -586,6 +589,7 @@ namespace JondoFix
                     }
                     else if (window != null && _state != null) _state.Said = "The server did not answer. Try again.";
                     if (_state != null) Draw();
+                    DrawForge();
                 });
             });
         }

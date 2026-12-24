@@ -13,21 +13,18 @@ using Jondo.Unity.Server.Network;
 namespace Jondo.Unity.Server.Ascendia
 {
     /// <summary>
-    /// What a character says when it is talked to: one of its template's messages, and its replies. The words, by the
-    /// texts' keys, are put there by JondoFix.
+    /// What a character says when it is talked to: one of its template's messages, and its replies, with the words shown in
+    /// their place.
     /// </summary>
-    public sealed record CharacterTalk(int Message, IReadOnlyList<CharacterReply> Replies);
+    public sealed record CharacterTalk(int Message, string Text, IReadOnlyList<CharacterReply> Replies);
 
     /// <param name="Trade">Whether it opens the character's trade; otherwise it only ends the talk.</param>
-    public sealed record CharacterReply(int Id, bool Trade = false);
+    public sealed record CharacterReply(int Id, string Text, bool Trade = false);
 
-    /// <summary>Something one of the tutorial's characters says, or that can be answered it: its template's own, with JondoFix's words.</summary>
-    public sealed record SaidLine(int Id);
-
-    /// <param name="Role">Its part in the tutorial (AscendiaTutorial), which chooses among its Lines and Answers, by their names.</param>
     /// <summary>A character drawn for Ascendia: the NPC that stands for it. Its picture is JondoFix's affair.</summary>
+    /// <param name="Role">Its part in the tutorial (AscendiaTutorial), whose words (TutorialWords) are shown in place of its template's Messages and Replies.</param>
     public sealed record AscendiaCharacter(string Name, long Map, int Cell, int Orientation, int Npc, int NameId, string Look, string? Trades = null, CharacterTalk? Talk = null,
-        string? Role = null, IReadOnlyDictionary<string, SaidLine>? Lines = null, IReadOnlyDictionary<string, SaidLine>? Answers = null)
+        string? Role = null, IReadOnlyList<int>? Messages = null, IReadOnlyList<int>? Replies = null)
     {
         /// <summary>Its actor's id, by its place in the file, as JondoFix counts it.</summary>
         public long ContextId { get; init; }
@@ -73,10 +70,17 @@ namespace Jondo.Unity.Server.Ascendia
                 if (session.State.IsInFight) return;
                 session.State.OpenActorDialogue = character.ContextId;
                 await session.SendAsync(new NpcDialogCreationEvent(character.Map, checked((int)character.ContextId)));
-                await session.SendAsync(new NpcDialogQuestionEvent(talk.Message, talk.Replies.Select(r => new VisibleReply(r.Id, [])).ToArray(), []));
+                await session.SendAsync(Question(talk.Message, talk.Text, talk.Replies.Select(r => (r.Id, r.Text)).ToList()));
             }
             else if (Counter.Of(character.Trades) is { } counter) await counter.OpenAsync(session, character);
         }
+
+        /// <summary>
+        /// Something said and its replies. The client only has its templates' words, so the ones to show go as the question's
+        /// parameters: what is said, and "id=words" for each reply. JondoFix puts them in the window (AscendiaTalk.cs).
+        /// </summary>
+        internal static NpcDialogQuestionEvent Question(int message, string says, IReadOnlyList<(int Id, string Text)> replies)
+            => new(message, replies.Select(r => new VisibleReply(r.Id, [])).ToArray(), [says, .. replies.Select(r => $"{r.Id}={r.Text}")]);
 
         /// <summary>A reply to the character being talked to: the talk ends, and its trade opens if that was the reply. False when it is none of these.</summary>
         internal static async Task<bool> ReplyAsync(GameSession session, long reply)
@@ -123,9 +127,9 @@ namespace Jondo.Unity.Server.Ascendia
             foreach (var c in characters)
                 if (string.IsNullOrWhiteSpace(c.Name) || c.Cell is < 0 or > 559 || c.Orientation is < 0 or > 7 || c.Npc <= 0 || c.Trades != null && Counter.Of(c.Trades) == null)
                     throw new JsonException($"{c.Name} has something missing or out of range.");
-                else if (c.Talk is { } talk && (talk.Message <= 0 || talk.Replies is not { Count: > 0 } || talk.Replies.Any(r => r.Id <= 0 || r.Trade && c.Trades == null)))
+                else if (c.Talk is { } talk && (talk.Message <= 0 || talk.Replies is not { Count: > 0 } || string.IsNullOrWhiteSpace(talk.Text) || talk.Replies.Any(r => r.Id <= 0 || string.IsNullOrWhiteSpace(r.Text) || r.Trade && c.Trades == null)))
                     throw new JsonException($"{c.Name} has a talk that cannot be had.");
-                else if (c.Role != null && (c.Role != AscendiaTutorial.Zaap && c.Lines is not { Count: > 0 } || (c.Lines ?? new Dictionary<string, SaidLine>()).Concat(c.Answers ?? new Dictionary<string, SaidLine>()).Any(l => l.Value.Id <= 0)))
+                else if (c.Role is not (null or AscendiaTutorial.Zaap) && (c.Messages is not { Count: > 1 } || c.Replies is not { Count: > 1 } || c.Messages.Concat(c.Replies).Any(id => id <= 0)))
                     throw new JsonException($"{c.Name} has a part in the tutorial and nothing to say.");
             return characters.Select((c, place) => c with { ContextId = ContextBase - 1 - place }).ToList();
         }
