@@ -53,7 +53,7 @@ public sealed class AscendiaCharactersTests
         Assert.All(file.RootElement.GetProperty("characters").EnumerateArray(), row =>
         {
             Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{row.GetProperty("picture").GetString()}.png")));
-            Assert.InRange(row.GetProperty("height").GetSingle(), 40f, 260f);
+            Assert.InRange(row.GetProperty("height").GetSingle(), 40f, 340f);
             Assert.All(row.GetProperty("feet").EnumerateArray(), at => Assert.InRange(at.GetSingle(), 0f, 1f));
         });
     }

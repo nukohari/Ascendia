@@ -14,6 +14,8 @@
     { "name": "Dorrin", "map": 237776911, "cell": 248, "orientation": 1, "picture": "dorrin", "height": 112, "feet": [0.555, 0.1],
       "npc": 339, "nameId": 8725, "look": "{1|10,2019,1079||53}" },
     { "name": "Anvil", "map": 237776911, "cell": 247, "orientation": 1, "picture": "anvil", "height": 58, "feet": [0.55, 0.2],
-      "npc": 511, "nameId": 7741, "look": "{180}" }
+      "npc": 511, "nameId": 7741, "look": "{180}" },
+    { "name": "Ascension Altar", "map": 237776911, "cell": 287, "orientation": 1, "picture": "fountain", "height": 318.8, "feet": [0.492, 0.235],
+      "npc": 510, "nameId": 8773, "look": "{234}" }
   ]
 }

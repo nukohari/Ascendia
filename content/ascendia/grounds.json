@@ -7,6 +7,7 @@
     "  width, x, top   in the map's units: how wide the picture is, where its middle is and where its top edge is.",
     "                  The screen is 1778 wide, x 0 is its middle and top 500 its upper edge.",
     "  walk            the cells that can be walked on, but none on the board's left and right edge: the client changes map there",
+    "  flat            pictures lying on the ground, under whoever walks there; measured as the ground is",
     "  arrive          the cell .island puts you on"
   ],
   "grounds": [
@@ -14,9 +15,11 @@
       "name": "Sanctuary of the First Spark", "map": 237776911, "picture": "island", "width": 1778, "x": 0, "top": 500, "arrive": 256,
       "walk": [
         "91-94", "104-108", "118-122", "131-136", "145-151", "158-164", "173-179", "186-193", "201-207", "214-221", "228-235",
-        "241-246", 249, "254-263", "268-277", "282-291", "296-305", "310-319", "324-333", "338-347", "352-361", "366-375", "380-389",
-        "394-403", "408-416", "422-430", "436-442", "450-451", "455-456", 464, 479
-      ]
+        "241-246", 249, "254-257", "261-263", "268-270", "275-277", "282-285", "289-291", "296-298", "303-305", "310-313",
+        "317-319", "324-333", "338-347", "352-361", "366-375", "380-389", "394-403", "408-416", "422-430", "436-442", "450-451",
+        "455-456", 464, 479
+      ],
+      "flat": [ { "picture": "paving", "width": 329.82, "x": 24.03, "top": 297.55 } ]
     }
   ]
 }
