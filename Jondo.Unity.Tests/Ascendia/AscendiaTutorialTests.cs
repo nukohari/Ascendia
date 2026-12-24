@@ -54,54 +54,86 @@ public sealed class AscendiaTutorialTests : IDisposable
         var session = me.Session;
 
         // Nobody else has anything to teach yet, and the way out is shut.
-        await SayAsync(session, "dorrin");
-        await SayAsync(session, "brannik");
-        Assert.DoesNotContain(Id("brannik", "fight"), session.State.LastNpcReplies);
+        await HearAsync(session, "dorrin", "before", "Goodbye.");
+        await HearAsync(session, "brannik", "before", "Goodbye.");
         await Leave(session);
         Assert.Equal(Island.Map, session.MapId);
+        Assert.Contains("Speak to Vaelor.", Shown(session));
 
-        await SayAsync(session, "vaelor", "about", "begin");
-        Assert.Equal(1, AscendiaTutorial.Of(id).Step);
+        await HearAsync(session, "vaelor", "begin", "What is Ascension?", "Where do I begin?");
+        Assert.Equal(AscendiaTutorial.FirstFight, AscendiaTutorial.Of(id).Step);
+        Assert.Contains("Speak to Brannik.", Shown(session));
         int start = session.State.CharacterLevel;
 
         // Losing costs nothing and teaches nothing.
-        await FightAsync(session, won: false);
-        Assert.Equal((1, Island.Map), (AscendiaTutorial.Of(id).Step, session.MapId));
-        await FightAsync(session, won: true);
-        Assert.Equal((2, Island.Map), (AscendiaTutorial.Of(id).Step, session.MapId));
+        await FightAsync(session, won: false, "I'm ready.");
+        Assert.Equal((AscendiaTutorial.FirstFight, Island.Map), (AscendiaTutorial.Of(id).Step, session.MapId));
+        // Asked again, he does not tell it all once more.
+        await AscendiaTutorial.TalkAsync(session, Who("brannik"));
+        Assert.StartsWith("Let's see which kind you are.", Page(session).Says);
+        await FightAsync(session, won: true, "I'm ready.");
+        Assert.Equal((AscendiaTutorial.AscendedFight, Island.Map), (AscendiaTutorial.Of(id).Step, session.MapId));
         Assert.Equal(1, Equipment.HowMany(session, 10784));
 
-        var ascended = await FightAsync(session, won: true);
-        Assert.True(ascended);
+        Assert.True(await FightAsync(session, won: true, "What makes them different?", "Let's do it."));
         await AscendiaTutorial.OnMapLoadedAsync(session);
         await AscendiaTutorial.OnMapLoadedAsync(session);
         // One shard, and it is the lesson's: it can be neither traded nor spent.
-        Assert.Equal((3, 1, 0), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Common), AscensionShards.Held(session, Common)));
+        Assert.Equal((AscendiaTutorial.AfterAscended, 1, 0), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Common), AscensionShards.Held(session, Common)));
+        await HearAsync(session, "brannik", "ha");
 
-        await SayAsync(session, "lysera", "accept");
-        await SayAsync(session, "lysera");
-        Assert.DoesNotContain(Id("lysera", "next"), session.State.LastNpcReplies);
+        await HearAsync(session, "lysera", "shards", "What do you mean?", "How do I get one?");
+        Assert.Equal(AscendiaTutorial.Unlock, AscendiaTutorial.Of(id).Step);
+        Assert.Contains("\"highlight\":\"spells\"", Shown(session));
+        await HearAsync(session, "lysera", "unlock", "Goodbye.");
         var damage = AscendiaBalance.Current.SpellAscension.Enhancement("damage5")!;
         int spell = SpellAscension.SpellsOf(session).First(s => SpellAscension.Refusal(damage, s, session.State.CharacterLevel) == null);
         await SpellAscension.OpenSlotAsync(session, spell);
         await SpellAscension.UnlockAsync(session, spell, damage);
+        await HearAsync(session, "lysera", "unlocked");
+        Assert.Equal(AscendiaTutorial.Equip, AscendiaTutorial.Of(id).Step);
+        await HearAsync(session, "lysera", "equip", "Goodbye.");
         SpellAscension.Equip(session, spell, damage, 1);
-        await SayAsync(session, "lysera", "next");
-        Assert.Equal(5, AscendiaTutorial.Of(id).Step);
+        await HearAsync(session, "lysera", "equipped", "What's next?");
+        Assert.Contains("Return to Brannik.", Shown(session));
 
-        await SayAsync(session, "brannik");
-        Assert.DoesNotContain(Id("brannik", "fight"), session.State.LastNpcReplies);
+        await HearAsync(session, "brannik", "back", "Another fight?", "Increase the difficulty?");
+        Assert.Contains("\"highlight\":\"difficulty\"", Shown(session));
+        // Awakened it has to be, no more and no less.
+        AscendiaStore.SaveDifficulty(id, "exalted");
+        await HearAsync(session, "brannik", "choose", "Goodbye.");
         AscendiaStore.SaveDifficulty(id, "awakened");
-        await FightAsync(session, won: true);
+        await FightAsync(session, won: true, "I'm ready.");
         // Coming back after a lost connection gives nothing twice, and what was lost comes back.
         AscendiaTutorial.ForgetCache();
         for (int i = 0; i < 3; i++) await AscendiaTutorial.OnMapLoadedAsync(session);
-        Assert.Equal((6, 3, 1), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Fragment), Equipment.HowMany(session, Common)));
+        Assert.Equal((AscendiaTutorial.AfterAwakened, 3, 1), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Fragment), Equipment.HowMany(session, Common)));
+        Assert.Null(await AscendiaTutorial.CraftAsync(session));
+        await HearAsync(session, "brannik", "damned");
 
-        await SayAsync(session, "dorrin", "craft");
-        Assert.Equal((7, 1, 0), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Spark), Equipment.HowMany(session, Fragment)));
-        await SayAsync(session, "vaelor", "finish");
-        Assert.Contains("\"finished\":true", System.Text.Json.JsonSerializer.Serialize(AscendiaTutorial.Hud(session)));
+        await HearAsync(session, "dorrin", "materials", "Brannik sent me.", "What are we making?", "How do we make it?");
+        Assert.Contains("\"forge\":1", Shown(session));
+        Assert.Contains("\"have\":3,\"need\":3", Shown(session));
+        // Closed without crafting: he opens it again.
+        await HearAsync(session, "dorrin", "craft");
+        Assert.Contains("\"forge\":2", Shown(session));
+        Assert.Equal("You made the Spark Dofus.", await AscendiaTutorial.CraftAsync(session));
+        Assert.Null(await AscendiaTutorial.CraftAsync(session));
+        Assert.Equal((AscendiaTutorial.Crafted, 1, 0), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Spark), Equipment.HowMany(session, Fragment)));
+        await HearAsync(session, "dorrin", "crafted");
+        await HearAsync(session, "dorrin", "wear", "Goodbye.");
+        Equipment.All(session).Single(i => i.Template == Spark).Position = 9;
+        await HearAsync(session, "dorrin", "worn");
+        Assert.Contains("Return to Vaelor.", Shown(session));
+
+        // It may stay a while, and is asked again.
+        await HearAsync(session, "vaelor", "stay", "What happens now?", "I'd like to stay a little longer.");
+        Assert.Equal(AscendiaTutorial.Staying, AscendiaTutorial.Of(id).Step);
+        await Leave(session);
+        Assert.Equal(Island.Map, session.MapId);
+        await HearAsync(session, "vaelor", "leave", "I'm ready to begin my adventure.");
+        Assert.Contains("\"finished\":true", Shown(session));
+        Assert.Contains("Crafted and equipped the Spark Dofus.", Shown(session));
         // Nobody is thrown into the world: it waits for the button.
         Assert.Equal(Island.Map, session.MapId);
         Assert.True(session.State.CharacterLevel >= start);
@@ -114,9 +146,8 @@ public sealed class AscendiaTutorialTests : IDisposable
 
         // Back by the zaap: Vaelor tells it all again, and nothing is given again.
         await TeleportHandler.ToMapAsync(session, Island.Map, Island.Arrive);
-        await SayAsync(session, "vaelor", "forge", "spells");
-        await SayAsync(session, "dorrin");
-        Assert.DoesNotContain(Id("dorrin", "craft"), session.State.LastNpcReplies);
+        await HearAsync(session, "vaelor", "spells", "The Ascended Forge", "Spell Ascension", "Goodbye.");
+        await HearAsync(session, "dorrin", "after", "Goodbye.");
         await AscendiaTutorial.OnMapLoadedAsync(session);
         Assert.Equal((1, 0, 0), (Equipment.HowMany(session, Spark), Equipment.HowMany(session, Common), Equipment.HowMany(session, Fragment)));
         Assert.Null(AscendiaTutorial.Hud(session));
@@ -128,18 +159,18 @@ public sealed class AscendiaTutorialTests : IDisposable
         long first = await CreateAsync("Skipone");
         await using (var me = await PlayAsync(first))
         {
-            await SayAsync(me.Session, "vaelor");
-            Assert.DoesNotContain(Id("vaelor", "skip"), me.Session.State.LastNpcReplies);
+            Assert.False(await AscendiaTutorial.SkipAsync(me.Session));
+            Assert.Contains("\"skip\":false", Shown(me.Session));
         }
         long second = await CreateAsync("Skiptwo");
         // The first has not finished either.
         await using var other = await PlayAsync(second);
         Assert.False(AscendiaTutorial.MaySkip(other.Session));
-        Sql($"UPDATE CharacterTutorial SET Step = 9 WHERE CharacterId = {first};");
-        // It is asked first: one answer alone takes nobody away.
-        await SayAsync(other.Session, "vaelor", "skip", "bye");
-        Assert.Equal(Island.Map, other.Session.MapId);
-        await SayAsync(other.Session, "vaelor", "skip", "leave");
+        Sql($"UPDATE CharacterTutorial SET Step = {AscendiaTutorial.Over} WHERE CharacterId = {first};");
+        Assert.Contains("\"skip\":true", Shown(other.Session));
+        // It is a button of its own: nothing anybody says takes a player away.
+        Assert.DoesNotContain(TutorialWords.All.Values.SelectMany(t => t).SelectMany(p => p.Answers), a => a.Text.Contains("skip", StringComparison.OrdinalIgnoreCase));
+        Assert.True(await AscendiaTutorial.SkipAsync(other.Session));
         Assert.Equal(AstrubZaap, other.Session.MapId);
         Assert.Null(AscendiaTutorial.HoldNotice(other.Session));
         Assert.Equal(0, Equipment.HowMany(other.Session, Spark));
@@ -175,40 +206,79 @@ public sealed class AscendiaTutorialTests : IDisposable
     {
         const int rogue = 13;
         long id = DatabaseManager.CreateCharacter(Account, 1, "Breedling", breed, 0, 1, [-1, -1, -1, -1, -1], Island.Map, 1, 0, 0, [], Island.Arrive);
-        Sql($"INSERT INTO CharacterTutorial (CharacterId, Step, Required) VALUES ({id}, {AscendiaTutorial.PowerWithin}, 1);");
+        Sql($"INSERT INTO CharacterTutorial (CharacterId, Step, Required) VALUES ({id}, {AscendiaTutorial.Shards}, 1);");
         await using var me = await PlayAsync(id);
-        await SayAsync(me.Session, "lysera", "accept");
-        await SayAsync(me.Session, "lysera");
         // A Rogue starts with bombs, none of which can take one: it goes on, and keeps the gift.
-        Assert.Equal(breed == rogue, me.Session.State.LastNpcReplies.Contains(Id("lysera", "next")));
-        if (breed == rogue) await SayAsync(me.Session, "lysera", "next");
-        Assert.Equal(breed == rogue ? AscendiaTutorial.Challenge : AscendiaTutorial.Enhance, AscendiaTutorial.Of(id).Step);
+        if (breed == rogue) await HearAsync(me.Session, "lysera", "later", "What do you mean?", "How do I get one?", "What's next?");
+        else await HearAsync(me.Session, "lysera", "shards", "What do you mean?", "How do I get one?");
+        Assert.Equal(breed == rogue ? AscendiaTutorial.Back : AscendiaTutorial.Unlock, AscendiaTutorial.Of(id).Step);
         Assert.Equal((1, 1), (AscendedForge.FreeSlots(id), AscendedForge.FreeUnlocks(id, "common")));
+    }
+
+    [Fact]
+    public void Every_talk_is_there_and_fits_its_character()
+    {
+        foreach (string role in new[] { "vaelor", "brannik", "lysera", "dorrin" })
+        {
+            var who = Who(role);
+            var talks = TutorialWords.All.Where(t => t.Key.Role == role).ToList();
+            Assert.NotEmpty(talks);
+            Assert.All(talks.SelectMany(t => t.Value), p => Assert.InRange(p.Answers.Count, 1, who.Replies.Count));
+            Assert.All(talks.SelectMany(t => t.Value).SelectMany(p => p.Answers.Select(a => a.Text).Append(p.Says)), t => Assert.False(string.IsNullOrWhiteSpace(t)));
+        }
+    }
+
+    [Fact]
+    public void The_words_travel_with_the_question()
+    {
+        var question = AscendiaCharacters.Question(38162, "Welcome.", [(49744, "What is Ascension?"), (49746, "1 = 1?")]);
+        Assert.Equal(["Welcome.", "49744=What is Ascension?", "49746=1 = 1?"], question.DialogParams);
+        Assert.Equal([49744, 49746], question.VisibleReplies.Select(r => r.ReplyId));
     }
 
     private static AscendiaCharacter Who(string role) => AscendiaCharacters.OnMap(Island.Map).Single(c => c.Role == role);
 
-    private static long Id(string role, string answer) => Who(role).Answers![answer].Id;
+    private static string Shown(GameSession session)
+        => System.Text.Json.JsonSerializer.Serialize(AscendiaTutorial.Hud(session), new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping });
 
-    /// <summary>A click on one of them and the answers picked, each of which has to be offered.</summary>
-    private static async Task SayAsync(GameSession session, string role, params string[] answers)
+    private static TutorialPage Page(GameSession session) => session.State.Tutorial is { } at ? TutorialWords.Of(at.Role, at.Talk)[at.Page] : throw new InvalidOperationException("no talk");
+
+    /// <summary>
+    /// A click on one of them and all of what it has to say, to the end: Continue where nothing is asked, and these answers
+    /// where something is, in this order.
+    /// </summary>
+    /// <param name="last">The talk it ends with.</param>
+    private static async Task HearAsync(GameSession session, string role, string last, params string[] answers)
     {
         await AscendiaTutorial.TalkAsync(session, Who(role));
-        foreach (string answer in answers)
+        int given = 0;
+        string heard = "";
+        for (int pages = 0; session.State.OpenActorDialogue != 0; pages++)
         {
-            Assert.Contains(Id(role, answer), session.State.LastNpcReplies);
-            Assert.True(await AscendiaTutorial.ReplyAsync(session, Who(role), Id(role, answer)));
+            Assert.True(pages < 40, "the talk has no end");
+            heard = session.State.Tutorial!.Talk;
+            var offered = Page(session).Answers;
+            Assert.Equal(offered.Count, session.State.LastNpcReplies.Count);
+            string answer = offered[0].Text == TutorialWords.Continue ? TutorialWords.Continue : answers[given++];
+            int nth = offered.ToList().FindIndex(a => a.Text == answer);
+            Assert.True(nth >= 0, $"\"{answer}\" is not among {string.Join(", ", offered)}");
+            long reply = session.State.LastNpcReplies[nth];
+            Assert.True(await AscendiaTutorial.ReplyAsync(session, Who(role), reply));
+            // A second click on the same answer does not answer the next page.
+            if (offered.Count == 1 && session.State.LastNpcReplies.Count == 1) Assert.DoesNotContain(reply, session.State.LastNpcReplies);
         }
+        Assert.Equal((last, answers.Length), (heard, given));
     }
 
     /// <summary>Brannik's fight, ended by the harness. Whether one of its monsters was Ascended.</summary>
-    private static async Task<bool> FightAsync(GameSession session, bool won)
+    private static async Task<bool> FightAsync(GameSession session, bool won, params string[] answers)
     {
         using var scope = SessionContext.Push(session);
-        await SayAsync(session, "brannik", "fight");
+        await HearAsync(session, "brannik", AscendiaTutorial.Of(session.CharacterId).Step switch { AscendiaTutorial.FirstFight => "recruit", AscendiaTutorial.AscendedFight => "standing", _ => "awakened" }, answers);
         var fight = FightHandler.FightOf(session.CharacterId);
         Assert.NotNull(fight);
         Assert.Equal(AscendiaTutorial.Of(session.CharacterId).Step, fight.TutorialStep);
+        Assert.Equal(fight.TutorialStep == AscendiaTutorial.FirstFight, Shown(session).Contains("Casting costs AP"));
         bool ascended = fight.Todos.Any(f => f.Ascended != null);
         int mine = fight.EquipoDe(session.CharacterId);
         await FightHandler.TestFinishAsync(session.Stream, fight, won ? mine : 1 - mine);

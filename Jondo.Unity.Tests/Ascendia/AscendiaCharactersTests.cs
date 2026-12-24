@@ -44,15 +44,15 @@ public sealed class AscendiaCharactersTests
             command.CommandText = $"SELECT Data FROM NpcTemplates WHERE Id = {c.Npc} AND NameId = {c.NameId}";
             using var template = JsonDocument.Parse((string)command.ExecuteScalar()!);
             int Length(string list) => template.RootElement.GetProperty(list).GetProperty("Array").GetArrayLength();
-            IEnumerable<(int, int)> Pairs(string list) => template.RootElement.GetProperty(list).GetProperty("Array").EnumerateArray()
-                .Select(p => p.GetProperty("values").GetProperty("Array")).Select(p => (p[0].GetInt32(), p[1].GetInt32()));
-            if (c.Lines != null)
+            IEnumerable<int> Ids(string list) => template.RootElement.GetProperty(list).GetProperty("Array").EnumerateArray()
+                .Select(p => p.GetProperty("values").GetProperty("Array")).Select(p => p[0].GetInt32());
+            // The client only shows what the template has; the words put in its place are the server's.
+            if (c.Messages != null)
             {
                 Assert.Equal([Npcs.Talk], template.RootElement.GetProperty("actions").GetProperty("Array").EnumerateArray().Select(a => a.GetInt32()));
-                using var part = JsonDocument.Parse(Text);
-                var row = part.RootElement.GetProperty("characters").EnumerateArray().First(r => r.GetProperty("npc").GetInt32() == c.Npc);
-                Assert.All(row.GetProperty("lines").EnumerateObject(), l => Assert.Contains((l.Value.GetProperty("id").GetInt32(), l.Value.GetProperty("textId").GetInt32()), Pairs("dialogMessages")));
-                Assert.All(row.GetProperty("answers").EnumerateObject(), l => Assert.Contains((l.Value.GetProperty("id").GetInt32(), l.Value.GetProperty("textId").GetInt32()), Pairs("dialogReplies")));
+                Assert.Subset(Ids("dialogMessages").ToHashSet(), c.Messages.ToHashSet());
+                Assert.Subset(Ids("dialogReplies").ToHashSet(), c.Replies!.ToHashSet());
+                Assert.Equal((c.Messages.Count, c.Replies!.Count), (c.Messages.Distinct().Count(), c.Replies.Distinct().Count()));
                 return;
             }
             if (c.Talk == null && c.Role == null)
@@ -62,19 +62,12 @@ public sealed class AscendiaCharactersTests
             }
             // The zaap: it is the click that opens the list, whatever the game's own would say.
             if (c.Talk == null) return;
-            // The client offers what the template says and takes the words from it: they have to be there, under the keys the file gives.
             Assert.Equal([Npcs.Exchange, Npcs.Talk], template.RootElement.GetProperty("actions").GetProperty("Array").EnumerateArray().Select(a => a.GetInt32()));
-            using var words = JsonDocument.Parse(Text);
-            var talk = words.RootElement.GetProperty("characters").EnumerateArray().First(r => r.GetProperty("npc").GetInt32() == c.Npc).GetProperty("talk");
-            Assert.Contains((c.Talk.Message, talk.GetProperty("textId").GetInt32()), Pairs("dialogMessages"));
-            Assert.All(talk.GetProperty("replies").EnumerateArray(), r => Assert.Contains((r.GetProperty("id").GetInt32(), r.GetProperty("textId").GetInt32()), Pairs("dialogReplies")));
+            Assert.Contains(c.Talk.Message, Ids("dialogMessages"));
+            Assert.Subset(Ids("dialogReplies").ToHashSet(), c.Talk.Replies.Select(r => r.Id).ToHashSet());
         });
 
         using var file = JsonDocument.Parse(Text);
-        // JondoFix writes each text over one of the game's: two under one key would both read as the last.
-        var keys = file.RootElement.GetProperty("characters").EnumerateArray().SelectMany(r => new[] { "lines", "answers" }
-            .Where(part => r.TryGetProperty(part, out _)).SelectMany(part => r.GetProperty(part).EnumerateObject().Select(w => w.Value.GetProperty("textId").GetInt32()))).ToList();
-        Assert.Equal(keys.Count, keys.Distinct().Count());
         Assert.All(file.RootElement.GetProperty("characters").EnumerateArray(), row =>
         {
             Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{row.GetProperty("picture").GetString()}.png")));

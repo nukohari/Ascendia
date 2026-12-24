@@ -247,6 +247,12 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>Whether any spell of a character wears an enhancement.</summary>
         public static bool WearsAny(long character) => Load(character).Values.Any(s => s.Unlocked.Values.Any(slot => slot > 0));
 
+        /// <summary>Whether a character has unlocked an enhancement of any spell.</summary>
+        internal static bool UnlockedAny(long character) => Load(character).Values.Any(s => s.Unlocked.Count > 0);
+
+        /// <summary>Whether it has opened a slot of any spell.</summary>
+        internal static bool OpenedAny(long character) => Load(character).Values.Any(s => s.Slots > 0);
+
         /// <summary>
         /// Puts an unlocked enhancement in a slot of its spell, in place of what is there; slot 0 is the first empty one.
         /// It moves when it is in another slot.

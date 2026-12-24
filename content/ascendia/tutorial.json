@@ -1,0 +1,239 @@
+{
+  "comment": "The words of the tutorial, The First Ascension, by the owner of Ascendia. Each character ('role' in characters.json) has its talks, by the names AscendiaTutorial.cs uses. A talk is read from top to bottom: a text is one thing the character says, shown alone, and what follows it as 'player' are the answers to choose from. Without any, the answer is Continue. An answer goes on with the talk; with 'to' it goes to another talk of the same character, and with an empty 'to' it ends the talk and nothing happens. 'answersOf' offers the answers of another talk's last line. Read again when it changes.",
+  "talks": {
+    "vaelor": {
+      "welcome": [
+        "Ah, another adventurer! Welcome to Ascendia. I was beginning to think I'd have to start training the local wildlife.",
+        "You may think you know how this world works, but things are a little different here. Creatures can grow beyond their natural strength, ordinary spells can become extraordinary, and even the most humble adventurer can achieve greatness.",
+        "We call this phenomenon Ascension. Understanding it will be the difference between becoming a legend and becoming something's lunch.",
+        { "player": "What is Ascension?", "to": "about" },
+        { "player": "Where do I begin?", "to": "begin" }
+      ],
+      "about": [
+        "Ascension is a mysterious power that flows throughout our world. Some creatures absorb it, becoming stronger and more dangerous than their ordinary counterparts.",
+        "Fortunately for us, that power doesn't belong exclusively to monsters. With the right knowledge, you can harness it yourself.",
+        { "player": "Where do I begin?", "to": "begin" }
+      ],
+      "begin": [
+        "First, we'll need to make sure you can handle yourself in a fight. Find Brannik at the training grounds.",
+        "He's not particularly friendly, but he's very good at keeping adventurers alive. Most of them, anyway."
+      ],
+      "wait": [
+        "Your lessons are not over yet. Follow the golden marker to whoever is waiting for you.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "final": [
+        "There you are! And in one piece, no less.",
+        "Brannik tells me you've proven yourself in battle. Lysera says you've unlocked your first enhancement, and Dorrin has helped you forge your very own Spark Dofus.",
+        "You've accomplished quite a bit in such a short time.",
+        { "player": "What happens now?" },
+        "Now? That's entirely up to you.",
+        "Beyond this island lies a world filled with powerful creatures, forgotten treasures, dangerous dungeons, and secrets that even I have yet to uncover.",
+        "You may choose to challenge the strongest monsters, master your spells, become a renowned craftsman, or make your fortune trading with other adventurers.",
+        "There is no single path to greatness in Ascendia.",
+        "Remember what you've learned here. Seek out Ascended Monsters, experiment with your enhancements, and challenge yourself when you feel ready.",
+        "Power is not simply something you are given. It is something you discover, something you shape, and something you earn.",
+        "Today, you leave this island as an adventurer.",
+        "Perhaps one day, you'll return as a legend.",
+        { "player": "I'm ready to begin my adventure.", "to": "leave" },
+        { "player": "I'd like to stay a little longer.", "to": "stay" }
+      ],
+      "leave": [
+        "Then go, adventurer. May your battles be victorious, your treasures plentiful, and your repair bills mercifully small.",
+        "Welcome to Ascendia."
+      ],
+      "stay": [
+        "Of course. The world isn't going anywhere. Take your time, explore the island, and speak to me whenever you're ready to depart."
+      ],
+      "stayed": [
+        "Perhaps one day, you'll return as a legend.",
+        { "answersOf": "final" }
+      ],
+      "depart": [
+        "Welcome to Ascendia.",
+        { "player": "I'm ready to begin my adventure." },
+        { "player": "I'd like to stay a little longer.", "to": "" }
+      ],
+      "guide": [
+        "Good to see you again. What would you like to hear about?",
+        { "player": "World difficulties", "to": "difficulty" },
+        { "player": "Ascended Monsters and shards", "to": "monsters" },
+        { "player": "Spell Ascension", "to": "spells" },
+        { "player": "The Ascended Forge", "to": "forge" },
+        { "player": "Ascension levels", "to": "ascension" },
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "difficulty": [
+        "World Difficulty is in your menu. Higher difficulties make monsters tougher, but give more experience and more Ascension Shards. All of them are open to you from the start, and you can change outside a fight.",
+        { "answersOf": "guide" }
+      ],
+      "monsters": [
+        "Ascended Monsters glow in the color of their rarity: common, uncommon, rare, epic or legendary. Each one you defeat leaves you a shard of its rarity. Seva, at the Astrub zaap, trades 100 of one rarity for 1 of the next.",
+        { "answersOf": "guide" }
+      ],
+      "spells": [
+        "Every spell can have up to three slots. Open Spell Ascension in your menu, spend shards to open a slot and to unlock enhancements, then change them as often as you like outside a fight.",
+        { "answersOf": "guide" }
+      ],
+      "forge": [
+        "Ascended Dofus are crafted, never found. Your Spark Dofus can rise to rank three with Ascension Shards, and an upgrade never fails.",
+        { "answersOf": "guide" }
+      ],
+      "ascension": [
+        "After level 200, fights above Normal difficulty give Ascension experience. You lose nothing on the way: your level, your gear and your spells stay as they are.",
+        { "answersOf": "guide" }
+      ]
+    },
+    "brannik": {
+      "before": [
+        "I'm Brannik. I teach people to fight. Talk to Vaelor first, over by the altar.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "recruit": [
+        "So, you're the new recruit? Vaelor keeps sending me adventurers who think holding a weapon makes them a warrior.",
+        "Let's see which kind you are. There's a creature nearby that should make for a decent warm-up.",
+        { "player": "I'm ready." },
+        "Good. Remember, charging into battle without a plan is just a creative way of losing teeth."
+      ],
+      "standing": [
+        "Well, look at that. You're still standing.",
+        "Not terrible for a beginner. But ordinary monsters are the least of your worries around here.",
+        "Some creatures absorb Ascension energy and become considerably more dangerous. We call them Ascended Monsters.",
+        { "player": "What makes them different?" },
+        "Stronger, tougher, and generally more unpleasant. But here's the interesting part: defeating them can reward you with Ascension Shards.",
+        "I've tracked down an Ascended creature nearby. Consider this your first real test.",
+        { "player": "Let's do it." }
+      ],
+      "ha": [
+        "Ha! Now that was a fight worth watching.",
+        "See those shards you collected? Don't go selling them for pocket change just yet. They're worth more than they look.",
+        "Take them to Lysera. She knows how to turn that strange energy into something useful.",
+        "And try not to touch anything in her workshop. Last time I did, my eyebrows took three weeks to grow back."
+      ],
+      "lysera": [
+        "Take them to Lysera. She knows how to turn that strange energy into something useful.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "back": [
+        "Back already? I take it Lysera didn't accidentally turn you into a Gobball.",
+        "You've got yourself an enhancement now. Let's see whether you actually know how to use it.",
+        { "player": "Another fight?" },
+        "Of course another fight! What did you think I did for a living?",
+        "This time, we're going to increase the difficulty.",
+        { "player": "Increase the difficulty?" },
+        "In Ascendia, you can choose how challenging your battles will be. Stronger enemies mean greater risks, but they also offer opportunities for better rewards.",
+        "You don't have to prove anything to anyone. Fight at a difficulty you're comfortable with, and increase it when you're ready.",
+        "For now, switch your difficulty to Awakened."
+      ],
+      "choose": [
+        "For now, switch your difficulty to Awakened.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "awakened": [
+        "There it is. Things won't be quite so forgiving now.",
+        "Use what you've learned, make good use of your enhanced spell, and don't get careless.",
+        { "player": "I'm ready." }
+      ],
+      "damned": [
+        "Well, I'll be damned.",
+        "You might actually have what it takes to survive out there.",
+        "Take the materials you've collected to Dorrin, our blacksmith. He's been working on something that might help you on your journey.",
+        "And if he starts complaining about the quality of your materials, just nod. He does that to everyone."
+      ],
+      "dorrin": [
+        "Take the materials you've collected to Dorrin, our blacksmith. He's been working on something that might help you on your journey.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "after": [
+        "You fight well. You can change the world difficulty whenever you like, but never in the middle of a fight.",
+        { "player": "Goodbye.", "to": "" }
+      ]
+    },
+    "lysera": {
+      "before": [
+        "Hello there! I'm Lysera. I study what a spell can become. Come back once Brannik has taught you to fight.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "shards": [
+        "Oh! Hello there! Brannik sent you, didn't he?",
+        "And you've brought Ascension Shards! Wonderful. Let me have a look.",
+        "Most adventurers spend their lives learning how to use their spells. I prefer discovering what those spells could become.",
+        { "player": "What do you mean?" },
+        "Ascension energy allows us to unlock special modifications called Spell Enhancements.",
+        "Imagine a spell that reaches farther than it normally should, strikes harder, or gains an entirely new effect.",
+        "Some exceptionally rare enhancements can even reduce a spell's AP cost or remove its line-of-sight requirement!",
+        { "player": "How do I get one?" },
+        "That's where your shards come in. I'll guide you through unlocking your first enhancement."
+      ],
+      "unlock": [
+        "That's where your shards come in. I'll guide you through unlocking your first enhancement.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "later": [
+        "None of your spells can hold an enhancement yet, so my gift will wait for you. Once you learn a spell that deals damage, open Spell Ascension in your menu.",
+        { "player": "What's next?" },
+        "Go show Brannik what you've learned. He's probably pretending he isn't impressed already."
+      ],
+      "unlocked": [
+        "There we go! Your first enhancement. Now, unlocking one isn't enough. You'll need to equip it to its corresponding spell."
+      ],
+      "equip": [
+        "Unlocking one isn't enough. You'll need to equip it to its corresponding spell.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "equipped": [
+        "Excellent! That spell is now a little different from everyone else's.",
+        "As you explore Ascendia, you'll discover more enhancements. Some will complement your fighting style, while others might inspire you to try an entirely different build.",
+        { "player": "What's next?" },
+        "Go show Brannik what you've learned. He's probably pretending he isn't impressed already."
+      ],
+      "brannik": [
+        "Go show Brannik what you've learned. He's probably pretending he isn't impressed already.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "after": [
+        "Every spell has three slots. Try different enhancements and find your own way to fight.",
+        { "player": "Goodbye.", "to": "" }
+      ]
+    },
+    "dorrin": {
+      "before": [
+        "Unless you're here to buy something, fix something, or carry something heavy, I'm busy.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "materials": [
+        "Unless you're here to buy something, fix something, or carry something heavy, I'm busy.",
+        { "player": "Brannik sent me." },
+        "Of course he did. That man hasn't paid for his last hammer.",
+        "Well? Let's see what you've brought.",
+        "Hmm. Not bad. Not particularly good, either. But they'll do.",
+        { "player": "What are we making?" },
+        "A Spark Dofus. A small vessel capable of holding Ascension energy.",
+        "It's no legendary treasure, mind you, but every great adventure starts somewhere.",
+        "And there's something satisfying about carrying a piece of equipment you helped create yourself.",
+        { "player": "How do we make it?" },
+        "I'll show you. Pay attention, because I'm not explaining it twice."
+      ],
+      "craft": [
+        "Pay attention, because I'm not explaining it twice."
+      ],
+      "crafted": [
+        "There! A proper piece of craftsmanship.",
+        "Well, mostly mine, but you helped.",
+        "Go on, equip it. It won't do you much good collecting dust in your inventory."
+      ],
+      "wear": [
+        "Go on, equip it. It won't do you much good collecting dust in your inventory.",
+        { "player": "Goodbye.", "to": "" }
+      ],
+      "worn": [
+        "Remember, equipment isn't always something you find lying around after a fight. Sometimes the finest treasures are the ones you make yourself.",
+        "Now get going. Vaelor's waiting for you, and I've got actual work to do."
+      ],
+      "after": [
+        "Look after your Spark Dofus. Ascension Shards can raise its rank, and an upgrade never fails or breaks it.",
+        { "player": "Goodbye.", "to": "" }
+      ]
+    }
+  }
+}

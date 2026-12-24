@@ -1,5 +1,6 @@
 using System;
 using System.Linq;
+using System.Threading.Tasks;
 using Jondo.Unity.Server.Ascendia;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.ServerMods;
@@ -53,12 +54,21 @@ namespace Jondo.Unity.Server.Network
             finally { me.UnoCadaVez.Release(); }
         }
 
-        /// <summary>The "Enter Ascendia" of the tutorial's last screen (JondoFix's AscendiaGuide.cs).</summary>
-        private static Respuesta EnterAscendia(long account)
+        /// <summary>The "Begin Your Adventure" of the tutorial's last screen (JondoFix's AscendiaGuide.cs).</summary>
+        private static Respuesta EnterAscendia(long account) => InTheTutorial(account, async me => await AscendiaTutorial.EnterAsync(me) ? "" : null);
+
+        /// <summary>The "Skip tutorial" of its box, already confirmed there.</summary>
+        private static Respuesta SkipTutorial(long account) => InTheTutorial(account, async me => await AscendiaTutorial.SkipAsync(me) ? "" : null);
+
+        /// <summary>The "Craft" of its forge.</summary>
+        private static Respuesta CraftInTutorial(long account) => InTheTutorial(account, AscendiaTutorial.CraftAsync);
+
+        /// <param name="act">What to tell the player once done; null when it is not the moment for it.</param>
+        private static Respuesta InTheTutorial(long account, Func<GameSession, Task<string?>> act)
         {
             if (InTheWorld(account) is not { } me) return Mal(409, "world");
             if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
-            try { return AscendiaTutorial.EnterAsync(me).GetAwaiter().GetResult() ? Bien(HudOf(me, "")) : Mal(409, "tutorial"); }
+            try { return act(me).GetAwaiter().GetResult() is { } said ? Bien(HudOf(me, said)) : Mal(409, "tutorial"); }
             finally { me.UnoCadaVez.Release(); }
         }
 

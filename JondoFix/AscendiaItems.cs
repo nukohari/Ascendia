@@ -47,6 +47,9 @@ namespace JondoFix
             if (_pictures && _items.Count > 0 && _items.All(o => o.Item != null)) KeepPictures();
         }
 
+        /// <summary>The name of the picture of one of them; null for any other item.</summary>
+        internal static string PictureOf(int item) => _items?.FirstOrDefault(o => o.Id == item)?.Picture;
+
         private static List<Own> Read()
         {
             var items = new List<Own>();
