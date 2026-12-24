@@ -152,15 +152,21 @@ await Step("movement: cross to the next map", async () =>
     await Player.UntilAsync(() => !bea.Actors.ContainsKey(anaId), "the other player to see it leave");
     return $"{left} to {ana.Map}, arriving on cell {ana.Cell}";
 });
-await Step("inventory: starting equipment and kamas", async () =>
+await Step("inventory: no starting kit", async () =>
 {
-    await Player.UntilAsync(() => ana.Bag.Count > 1, "the inventory");
+    await Player.UntilAsync(() => ana.Bag.Count > 0, "the inventory");
+    Failure.Unless(ana.Kamas == 0, $"a new character has {ana.Kamas} kamas");
+    Failure.Unless(ana.Bag.All(o => o.Value.Gid != 2478), "a new character has the Adventurer's Amulet");
     return $"{ana.Bag.Count} objects in the bag, {ana.Kamas:N0} kamas";
 });
 int wornUid = 0;
 await Step("equipment: a piece above the character's level is refused", async () =>
 {
-    int amulet = ana.Bag.First(o => o.Value.Gid == 2478).Key;
+    // Test setup: a new character has no equipment, so staff rights hand the amulet out.
+    await ana.SayAsync(".item 2478");
+    await Player.UntilAsync(() => Uid("Gid = 2478") is not null, "the amulet in the database");
+    int amulet = checked((int)(long)Uid("Gid = 2478")!);
+    ana.Bag.TryAdd(amulet, (2478, Bag));
     await ana.SendAsync(new ObjectSetPositionRequest(1, amulet, 0));
     await Task.Delay(1500);
     Failure.Unless(ana.Bag[amulet].Position == Bag && Stored(amulet) == Bag, "a level 1 character wears the level 5 amulet");
@@ -168,7 +174,7 @@ await Step("equipment: a piece above the character's level is refused", async ()
 });
 await Step("equipment: put a level 1 piece on, off and on", async () =>
 {
-    // Test setup: the starting set begins at level 4, so staff rights hand out something wearable.
+    // Test setup: a new character has no equipment, so staff rights hand out something wearable.
     await ana.SayAsync($".item {LevelOneRing}");
     await Player.UntilAsync(() => Uid("Gid = " + LevelOneRing) is not null, "the ring in the database");
     wornUid = checked((int)(long)Uid("Gid = " + LevelOneRing)!);

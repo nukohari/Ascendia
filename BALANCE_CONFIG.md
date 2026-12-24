@@ -112,7 +112,7 @@ An item's rank is the highest whose figures it reaches. After raising a rank's f
 
 ## `config/server_settings.json`
 
-The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress`, `AscensionLevels` and `AscendedMonsters`, which are only in the file.
+The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress`, `AscensionLevels`, `AscendedMonsters` and `JondoAdditions`, which are only in the file.
 Ascendia's values come from `ascendia/server_settings.example.json`. Bonuses are percentages on top: 200 is 3x.
 
 | Name | Now | What it does |
@@ -120,6 +120,11 @@ Ascendia's values come from `ascendia/server_settings.example.json`. Bonuses are
 | `AccountsPerAddress` | 1 | Accounts connected at once from one IP address. 0 removes the limit |
 | `AscensionLevels` | true | Past level 200 only fights above Normal give experience. Off, those levels work as in JondoEmu |
 | `AscendedMonsters` | true | The world's monsters can be Ascended. Off, none is |
+| `JondoAdditions` | false | What JondoEmu adds to the original game: Jondo Coins from monsters, the vendors and dimension portals of the Amakna village square, the Koliseo's card against a bot, hero mode and the head hunters. Only in the file |
+| `SimulatedPlayers`, `EnableLobbyBots`, `RandomLoot`, `Hardcore`, `OpenWorld` | false | JondoEmu's optional extras |
+| `HavenBagLottery` | false | JondoEmu's haven bag machine, which gives equipment stronger than any in the game |
+| `StartingKamas`, `StartingScrollStats` | 0 | What a new character starts with. JondoEmu gives 1,000,000 kamas and 100 points in each characteristic |
+| `StartingAdventurerSet` | false | The Adventurer's Set for a new character |
 | `ExperienceBonusPercent` | 200 | 3x experience |
 | `AlternateExperienceBonusPercent` | 400 | 5x, in place of the 3x, for a character below the account's highest |
 | `DropBonusPercent`, `KamasBonusPercent` | 200 | 3x drops and kamas |

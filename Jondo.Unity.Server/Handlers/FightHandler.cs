@@ -15411,8 +15411,11 @@ namespace Jondo.Unity.Server.Handlers
                 // the monster's table, it is what the fight pays. The quantity comes from the level, in
                 // steps of 25 (see Managers.JondoCoin).
                 int monedas = Managers.JondoCoin.RewardFor(monster.Level);
-                loot.TryGetValue(Managers.JondoCoin.TemplateId, out int llevadas);
-                loot[Managers.JondoCoin.TemplateId] = llevadas + monedas;
+                if (monedas > 0)
+                {
+                    loot.TryGetValue(Managers.JondoCoin.TemplateId, out int llevadas);
+                    loot[Managers.JondoCoin.TemplateId] = llevadas + monedas;
+                }
 
                 // Today's Almanax raises the chances where its day says so (type 16): this monster,
                 // this place, what he wears.

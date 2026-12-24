@@ -77,7 +77,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (member.Monster <= 0) continue;
                 // The server's coin falls off every monster, without a roll (JondoCoin).
-                Add(JondoCoin.TemplateId, 100.0);
+                if (ServerSettings.Current.JondoAdditions) Add(JondoCoin.TemplateId, 100.0);
 
                 foreach (var row in DatabaseManager.GetMonsterDrops(member.Monster, Math.Max(0, member.Grade - 1)))
                 {

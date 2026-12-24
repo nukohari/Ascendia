@@ -173,7 +173,7 @@ namespace JondoFix
                 catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Item window: {ex.Message}"); }
             }
 
-            switch (AdminWindowKeys.For(KeyPressed(k => k.f10Key), KeyPressed(k => k.escapeKey), _window != null))
+            switch (AdminWindowKeys.For(AdminWindowKeys.Offered && KeyPressed(k => k.f10Key), KeyPressed(k => k.escapeKey), _window != null))
             {
                 case AdminWindowKeys.Action.Open: Open(); break;
                 case AdminWindowKeys.Action.Close: Close(); break;

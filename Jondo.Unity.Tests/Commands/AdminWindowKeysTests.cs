@@ -19,5 +19,8 @@ namespace Jondo.Unity.Tests.Commands
         [InlineData(false, false, true, AdminWindowKeys.Action.None)]
         public void F10_toggles_the_window_and_Escape_closes_it(bool f10, bool escape, bool open, AdminWindowKeys.Action expected)
             => Assert.Equal(expected, AdminWindowKeys.For(f10, escape, open));
+
+        [Fact]
+        public void Ascendia_does_not_offer_it() => Assert.False(AdminWindowKeys.Offered);
     }
 }

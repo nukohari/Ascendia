@@ -224,6 +224,7 @@ namespace Jondo.Unity.Server.Managers
                     if (Vendors.IsAbsorbed(reader.GetInt32(1))) continue;
 
                     long mapId = reader.GetInt64(0);
+                    if (mapId == DimensionPortals.VillageMap && !ServerSettings.Current.JondoAdditions) continue;
                     if (!_byMap.TryGetValue(mapId, out var here))
                     {
                         here = new List<Spawn>();

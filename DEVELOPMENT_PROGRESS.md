@@ -315,6 +315,20 @@ character, and answered "That worked". They did not report the checks one by one
 Not verified in the real client: the tooltip figure, the drop chances as measured rates, and the end of the 5x when a character
 catches up. The client works out quest and achievement kamas by itself, so its windows should show them without the 3x.
 
+## JondoEmu's additions, taken out
+
+The owner's wish of 2026-12-24: Ascendia keeps the original game and its own features, not what JondoEmu added.
+
+- `JondoAdditions` (off in `ascendia/server_settings.example.json`) covers the Jondo Coins monsters pay, the vendors and the
+  dimension portals of the Amakna village square, the Koliseo's card against a bot, hero mode and the head hunters. The code
+  stays, so JondoEmu's updates still merge, and `true` brings them back.
+- The starting kit (kamas, scrolled characteristics, Adventurer's Set), the haven bag machine's overpowered equipment, the
+  simulated players and the other optional extras are JondoEmu's own settings, now off.
+- `Start-Server.ps1` switches all of these off once in a settings file from before.
+- F10 no longer opens the admin window (`JondoFix/AdminWindowKeys.cs`). Staff chat commands still work.
+- Not changed: characters made before keep their kamas, points, gear and coins. The game's own shop still takes coins or ogrines.
+- What JondoEmu had to fill in for the original game (dialogues, quest objectives, positions, monster groups) stays.
+
 ## Test results
 
 Except where noted, these were run on Linux (Ubuntu 24.04, .NET SDK 10.0.116) on 2026-12-23.

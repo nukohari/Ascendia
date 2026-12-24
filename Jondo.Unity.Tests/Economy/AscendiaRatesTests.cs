@@ -26,7 +26,7 @@ public sealed class AscendiaRatesTests : IDisposable
     private readonly ServerSettings _before = ServerSettings.Current;
     private readonly List<long> _characters = [];
 
-    private static ServerSettings Ascendia()
+    internal static ServerSettings Ascendia()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
         {

@@ -59,6 +59,12 @@ namespace Jondo.Unity.Server
         /// </summary>
         public bool AscendedMonsters { get; set; }
 
+        /// <summary>
+        /// What JondoEmu adds to the original game: the Jondo Coins monsters pay, the vendors and the four dimension
+        /// portals of the Amakna village square, the Koliseo's card against a JondoBot, hero mode and the head hunters. Off, none of them is there.
+        /// </summary>
+        public bool JondoAdditions { get; set; } = true;
+
         /// <summary>Disable the 60-minute automatic dungeon search ban for leaving or being kicked from a group.</summary>
         public bool DisableDungeonSearchPenalties { get; set; }
 
