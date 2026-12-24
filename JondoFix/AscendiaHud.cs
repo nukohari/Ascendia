@@ -535,7 +535,7 @@ namespace JondoFix
         {
             if (_state.AscensionOn) Divider(into);
             Centred(into, "Ascension Shards", 21f, Color.white, true);
-            Centred(into, "Every Ascended Monster gives one of its rarity." + (_state.Trader.Length > 0 ? $" {_state.Trader} trades {_state.Each} for 1 of the next." : ""), 14f, Faint);
+            Centred(into, "Each Ascended Monster gives one." + (_state.Trader.Length > 0 ? $" {_state.Trader} trades {_state.Each} for 1 of the next." : ""), 14f, Faint);
             foreach (var one in _state.Shards)
             {
                 var row = Box(into, 56f);
