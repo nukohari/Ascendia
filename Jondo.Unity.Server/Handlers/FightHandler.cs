@@ -14423,6 +14423,9 @@ namespace Jondo.Unity.Server.Handlers
             // the map if he won; a lost fight ends the chain.
             ScriptedFightHandler.FightEnded(GameState.CharacterId, fight.FightId, won);
 
+            // And the lesson of Ascendia's tutorial it was.
+            await Ascendia.AscendiaTutorial.FightEndedAsync(session, fight, won);
+
             // And what the achievements count, set aside until the character is back on the map.
             AchievementWatcher.FightEnded(fight, won);
 

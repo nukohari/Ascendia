@@ -232,6 +232,8 @@ namespace JondoFix
                 foreach (var row in doc.RootElement.GetProperty("grounds").EnumerateArray())
                 {
                     var ground = new Ground { Name = row.GetProperty("name").GetString(), Whole = PieceOf(row) };
+                    // What the list of zaaps calls it.
+                    if (row.TryGetProperty("zaap", out var zaap)) JondoRenames.AddName(zaap.GetProperty("nameId").GetInt32(), ground.Name);
                     if (row.TryGetProperty("flat", out var flat)) ground.Flat.AddRange(flat.EnumerateArray().Select(PieceOf));
                     grounds[row.GetProperty("map").GetInt64()] = ground;
                 }

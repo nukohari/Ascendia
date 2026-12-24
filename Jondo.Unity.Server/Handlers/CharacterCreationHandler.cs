@@ -172,6 +172,9 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // It starts on Ascendia's tutorial island.
+            Ascendia.AscendiaTutorial.Begin(id);
+
             // A Beliade is made in the lineage picked on the creation screen.
             if (modeling.LineageId is int lineage) Lineages.Follow(id, modeling.BreedId, lineage);
 
@@ -192,8 +195,8 @@ namespace Jondo.Unity.Server.Handlers
 
             await CharacterListService.Live.SendAsync(session, characters);
 
-            Console.WriteLine($"[Characters] Created {modeling.Name} (id {id}), breed {modeling.BreedId}, before the " +
-                              $"tutorial's statue, {(ServerSettings.Current.StartingAdventurerSet ? "with" : "without")} the " +
+            Console.WriteLine($"[Characters] Created {modeling.Name} (id {id}), breed {modeling.BreedId}, on the " +
+                              $"tutorial island, {(ServerSettings.Current.StartingAdventurerSet ? "with" : "without")} the " +
                               $"adventurer's set and with {ServerSettings.Current.StartingKamas} kamas.");
         }
 

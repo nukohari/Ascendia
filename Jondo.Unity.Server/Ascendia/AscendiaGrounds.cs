@@ -5,13 +5,16 @@ using System.Linq;
 using System.Text.Json;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.ServerMods;
 
 namespace Jondo.Unity.Server.Ascendia
 {
     /// <summary>A map whose ground is a picture of Ascendia's own, and the cells that can be walked on there.</summary>
-    public sealed record AscendiaGround(string Name, long Map, string Picture, int Arrive, IReadOnlySet<int> Walk);
+    /// <param name="ZaapCell">Where its zaap stands; 0 for a map without one.</param>
+    /// <param name="ZaapSubArea">The subarea the list of zaaps names it by, whose name JondoFix writes.</param>
+    public sealed record AscendiaGround(string Name, long Map, string Picture, int Arrive, IReadOnlySet<int> Walk, int ZaapCell = 0, int ZaapSubArea = 0);
 
     /// <summary>
     /// The maps drawn for Ascendia (content/ascendia/grounds.json). JondoFix draws their pictures (AscendiaGrounds.cs there).
@@ -34,12 +37,24 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>Whether that cell is off the ground of a map that has one of these.</summary>
         public static bool IsOff(long map, int cell) => Of(map) is { } ground && !ground.Walk.Contains(cell);
 
+        /// <summary>The ones with a zaap, which every character knows.</summary>
+        internal static IEnumerable<AscendiaGround> WithZaap => Current.Where(g => g.ZaapCell > 0);
+
+        /// <summary>
+        /// A ground's zaap for whoever asks what zaap a map has. It is one of Ascendia's characters and no element of the client's
+        /// map, so it is never declared to the client: a click on it comes to AscendiaCharacters.
+        /// </summary>
+        internal static Interactives.Element ZaapOf(long map) => Of(map) is { ZaapCell: > 0 } ground ? new Interactives.Element(ZaapElement, ground.ZaapCell, 0) : default;
+
+        private const int ZaapElement = 960_000_000;
+
         /// <summary>.island: from the Astrub zaap to the tutorial island, and back.</summary>
         internal static string Island(ModCommandRequest request)
         {
             if (Current.FirstOrDefault() is not { } island) return "There is no island on this server.";
             if (SessionRegistry.FindByCharacter(request.CharacterId) is not { } me) return "";
             if (me.State.IsInFight) return "You cannot leave during a fight.";
+            if (AscendiaTutorial.HoldNotice(me) is { } hold) return hold;
             bool there = me.State.MapId == island.Map;
             if (!there && me.State.MapId != Zaap) return "Go to the Astrub zaap first, then write .island.";
             // A command runs in its character's own turn.
@@ -77,7 +92,9 @@ namespace Jondo.Unity.Server.Ascendia
             {
                 var walk = row.GetProperty("walk").EnumerateArray().SelectMany(Cells).ToHashSet();
                 var ground = new AscendiaGround(row.GetProperty("name").GetString()!, row.GetProperty("map").GetInt64(),
-                    row.GetProperty("picture").GetString()!, row.GetProperty("arrive").GetInt32(), walk);
+                    row.GetProperty("picture").GetString()!, row.GetProperty("arrive").GetInt32(), walk,
+                    row.TryGetProperty("zaap", out var zaap) ? zaap.GetProperty("cell").GetInt32() : 0,
+                    row.TryGetProperty("zaap", out zaap) ? zaap.GetProperty("subArea").GetInt32() : 0);
                 if (walk.Any(cell => cell is < 0 or > 559) || !walk.Contains(ground.Arrive))
                     throw new JsonException($"{ground.Name} has a cell out of range, or its arrival is not on its ground.");
                 grounds.Add(ground);

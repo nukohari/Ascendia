@@ -58,6 +58,10 @@ namespace Jondo.Unity.World.Fights
         public bool EsPvp => !Reglas.EnfrenteHayMonstruos;
 
         public long MapId { get; set; }
+
+        /// <summary>The step of Ascendia's tutorial this fight is for, whose win it counts as and which pays no Ascension Shards; 0 for any other fight.</summary>
+        public int TutorialStep { get; set; }
+
         /// <summary>Who in this fight has already received the preparation.</summary>
         /// <remarks>
         /// This was <c>HasLoadedMap</c>, ONE boolean for the whole fight, and it worked while

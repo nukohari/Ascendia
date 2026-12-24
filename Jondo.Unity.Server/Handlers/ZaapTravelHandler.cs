@@ -126,6 +126,14 @@ namespace Jondo.Unity.Server.Handlers
                               $"{destinations.Count} destinations.");
         }
 
+        /// <summary>The list of zaaps from one that is no element of the client's map: the tutorial island's (Ascendia.AscendiaGrounds).</summary>
+        internal static async Task OpenDrawnAsync(GameSession session)
+        {
+            using var scope = SessionContext.Push(session);
+            long saved = FightHandler.SavePointOf(session.CharacterId).Map;
+            await TravelWindow.ShowAsync(session, 0, saved == 0 ? null : saved, Destinations(session.MapId));
+        }
+
         /// <summary>
         /// The close button. The client sends an empty kla and waits: the window does not close until the
         /// server answers.

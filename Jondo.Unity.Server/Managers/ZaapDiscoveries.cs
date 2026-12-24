@@ -26,7 +26,7 @@ namespace Jondo.Unity.Server.Managers
             var discovered = ServerSettings.Current.RequireZaapDiscovery ? Read(characterId) : null;
             return Interactives.Waypoints
                 .Where(waypoint => waypoint.Activated &&
-                    (discovered == null || discovered.Contains(waypoint.MapId)) &&
+                    (discovered == null || discovered.Contains(waypoint.MapId) || Ascendia.AscendiaGrounds.Of(waypoint.MapId) != null) &&
                     HasTravelZaap(waypoint.MapId))
                 .Select(waypoint => waypoint.MapId);
         }

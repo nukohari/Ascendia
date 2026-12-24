@@ -8,11 +8,14 @@
     "                  The screen is 1778 wide, x 0 is its middle and top 500 its upper edge.",
     "  walk            the cells that can be walked on, but none on the board's left and right edge: the client changes map there",
     "  flat            pictures lying on the ground, under whoever walks there; measured as the ground is",
-    "  arrive          the cell .island puts you on"
+    "  arrive          the cell .island puts you on, and where a new character wakes up",
+    "  zaap            the cell of its zaap, which every character knows. The list of zaaps names it by a subarea: 'subArea' is one",
+    "                  the game gives no map, and JondoFix writes 'name' in place of its name's text, 'nameId'"
   ],
   "grounds": [
     {
       "name": "Sanctuary of the First Spark", "map": 237776911, "picture": "island", "width": 1778, "x": 0, "top": 500, "arrive": 256,
+      "zaap": { "cell": 199, "subArea": 775, "nameId": 4546 },
       "walk": [
         "91-94", "104-108", "118-123", "131-136", "145-150", "158-165", "173-179", "186-193", "201-207", "214-221", "228-235",
         "241-246", 249, "254-257", "261-263", "268-270", "275-277", "282-285", "289-291", "296-298", "303-305", "310-313",

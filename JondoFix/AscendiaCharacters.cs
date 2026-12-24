@@ -52,6 +52,11 @@ namespace JondoFix
 
         private static Dictionary<long, Character> _characters = new Dictionary<long, Character>();
         private static readonly Dictionary<long, Drawn> Shown = new Dictionary<long, Drawn>();
+        /// <summary>The one the tutorial's marker is over (AscendiaHud); 0 for none.</summary>
+        internal static long Marked;
+        private const float MarkHeight = 44f, MarkAbove = 4f, MarkSway = 5f;
+        private static SpriteRenderer _mark;
+        private static Texture2D _markTexture;
         private static DateTime _readAt;
         private static int _errors;
         private static bool _told;
@@ -65,6 +70,7 @@ namespace JondoFix
                 if (_characters.Count == 0) return;
                 if (Time.frameCount % 15 == 0) Find();
                 foreach (var drawn in Shown.Values) Follow(drawn);
+                Mark();
             }
             catch (Exception ex) { if (_errors++ < 5) MelonLogger.Warning($"[JondoFix] Ascendia characters: {ex.Message}"); }
         }
@@ -95,6 +101,10 @@ namespace JondoFix
                         Loop = row.TryGetProperty("loop", out var loop) ? LoopOf(loop) : null,
                     };
                     JondoRenames.AddName(row.GetProperty("nameId").GetInt32(), row.GetProperty("name").GetString());
+                    // Its part in the tutorial.
+                    foreach (string said in new[] { "lines", "answers" })
+                        if (row.TryGetProperty(said, out var words))
+                            foreach (var word in words.EnumerateObject()) AddText(word.Value);
                     if (!row.TryGetProperty("talk", out var talk)) continue;
                     // Its own words, in place of its template's.
                     AddText(talk);
@@ -192,6 +202,35 @@ namespace JondoFix
             if (material == null) return;
             int queue = material.renderQueue;
             if (queue > 0 && drawn.Figure.material.renderQueue != queue) drawn.Figure.material.renderQueue = queue;
+        }
+
+        /// <summary>The marker over whoever is waiting for the player, swaying a little, before everything on the map.</summary>
+        private static void Mark()
+        {
+            var texture = Marked == 0 ? null : AscendiaArt.Picture("guide_marker");
+            bool on = texture != null && Shown.TryGetValue(Marked, out var over) && over.Holder != null && over.Figure.enabled && over.Figure.sprite != null;
+            if (!on)
+            {
+                if (_mark != null) _mark.enabled = false;
+                return;
+            }
+            if (_mark == null)
+            {
+                _mark = new GameObject("jondo_guide_marker").AddComponent<SpriteRenderer>();
+                _markTexture = null;
+            }
+            if (_markTexture != texture)
+            {
+                _markTexture = texture;
+                _mark.sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0f), texture.height / MarkHeight);
+                _mark.sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            }
+            var figure = Shown[Marked].Figure;
+            var bounds = figure.bounds;
+            _mark.enabled = true;
+            _mark.transform.position = new Vector3(bounds.center.x, bounds.max.y + MarkAbove + MarkSway * (1f + Mathf.Sin(Time.time * 3f)), figure.transform.position.z);
+            _mark.sortingLayerID = figure.sortingLayerID;
+            _mark.sortingOrder = figure.sortingOrder + 1;
         }
 
         /// <summary>Its picture as tall as the file says, held by its feet; null without one.</summary>

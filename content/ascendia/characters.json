@@ -1,12 +1,6 @@
 {
-  "comment": "Characters drawn for Ascendia, standing on the game's maps. The server puts an NPC on the 'cell' of the 'map' and JondoFix draws 'picture', a PNG in content/ascendia/icons, in place of its look. 'height' is the whole picture's on the map, where a cell is 86 wide and 43 high and a player about 100 tall; 'feet' is the point of the picture that stands on the middle of the cell, from its left and from its bottom, 0 to 1. 'npc' is a template the game gives no place, no action and no words, one for each character; 'trades': \"shards\" makes a character trade Ascension Shards for the next ones when it is clicked. The client only offers what the template can do, so that one is 'npc' 4910 with 'nameId' 793290, a free template with the actions 2, trade, and 3, talk. 'talk' is what it says and the replies to choose from: 'message' and 'id' are its template's own, whose texts ('textId') JondoFix shows as 'text'; a reply with 'trade' opens the trade and any other ends the talk. 'face' is a square picture for the windows that show who one deals with. 'loop' makes it move: a picture with that many 'frames' of the still one, row by row, 'columns' in each, played over and over in that many 'seconds'. 'nameId' is its name's text, shown as 'name'. 'look' is what a client without JondoFix draws, and what is clicked with it. Read again when it changes: the next time the map loads for a place, within seconds for the rest. An empty list takes them all away.",
+  "comment": "Characters drawn for Ascendia, standing on the game's maps. The server puts an NPC on the 'cell' of the 'map' and JondoFix draws 'picture', a PNG in content/ascendia/icons, in place of its look. 'height' is the whole picture's on the map, where a cell is 86 wide and 43 high and a player about 100 tall; 'feet' is the point of the picture that stands on the middle of the cell, from its left and from its bottom, 0 to 1. 'npc' is a template the game gives no place, no action and no words, one for each character; 'trades': \"shards\" makes a character trade Ascension Shards for the next ones when it is clicked. The client only offers what the template can do, so that one is 'npc' 4910 with 'nameId' 793290, a free template with the actions 2, trade, and 3, talk. 'talk' is what it says and the replies to choose from: 'message' and 'id' are its template's own, whose texts ('textId') JondoFix shows as 'text'; a reply with 'trade' opens the trade and any other ends the talk. 'face' is a square picture for the windows that show who one deals with. 'loop' makes it move: a picture with that many 'frames' of the still one, row by row, 'columns' in each, played over and over in that many 'seconds'. 'role' is its part in the tutorial (AscendiaTutorial.cs), which picks by name among its 'lines' and 'answers', kept like the words of 'talk'; the one of the zaap opens the list of zaaps. 'nameId' is its name's text, shown as 'name'. 'look' is what a client without JondoFix draws, and what is clicked with it. Read again when it changes: the next time the map loads for a place, within seconds for the rest. An empty list takes them all away.",
   "characters": [
-    { "name": "Dorrin", "map": 191105026, "cell": 258, "orientation": 1, "picture": "dorrin", "height": 112, "feet": [0.555, 0.1],
-      "npc": 4235, "nameId": 740943, "look": "{1|10,2019,1079||53}" },
-    { "name": "Vaelor", "map": 191105026, "cell": 256, "orientation": 1, "picture": "vaelor", "height": 76, "feet": [0.58, 0.1],
-      "npc": 4214, "nameId": 740599, "look": "{1|90,2145,1078||53}" },
-    { "name": "Brannik", "map": 191105026, "cell": 263, "orientation": 3, "picture": "brannik", "height": 123, "feet": [0.37, 0.094],
-      "npc": 2620, "nameId": 505054, "look": "{1|90,2140||53}" },
     { "name": "Seva", "map": 191105026, "cell": 254, "orientation": 1, "picture": "seva", "height": 104, "feet": [0.543, 0.095],
       "npc": 4910, "nameId": 793290, "look": "{1|100,2156,1655,456||57}", "trades": "shards", "face": "seva_face",
       "talk": {
@@ -16,10 +10,47 @@
           { "id": 45294, "textId": 793293, "text": "Not now, thank you." }
         ]
       } },
+    { "name": "Vaelor", "map": 237776911, "cell": 243, "orientation": 1, "picture": "vaelor", "height": 76, "feet": [0.58, 0.1],
+      "npc": 5134, "nameId": 814015, "look": "{1|90,2145,1078||53}", "role": "vaelor",
+      "lines": {
+        "welcome": { "id": 38162, "textId": 1086959, "text": "Welcome, traveler. I am Vaelor, Keeper of Ascension. You stand in the Sanctuary of the First Spark, where every great journey in Ascendia begins." },
+        "about": { "id": 38163, "textId": 816266, "text": "In Ascendia, power is earned. Your fights give three times the usual experience, and a new character catches up with your strongest one even faster. My friends here will show you how to grow. Follow the golden marker." },
+        "wait": { "id": 38165, "textId": 813887, "text": "Your lessons are not over yet. Follow the golden marker above whoever is waiting for you." },
+        "final": { "id": 38166, "textId": 813889, "text": "You have fought, ascended a spell and forged a Dofus. One truth remains: level 200 is not the end. Beyond it lie the Ascension levels, earned only in fights above Normal difficulty." },
+        "farewell": { "id": 38168, "textId": 813893, "text": "Your Ascension begins. The zaap will take you into the world, and it will always bring you back here." },
+        "guide": { "id": 38193, "textId": 813962, "text": "Good to see you again. What would you like to hear about?" },
+        "difficulty": { "id": 38167, "textId": 816267, "text": "World Difficulty is in your menu. Higher difficulties make monsters tougher, but give more experience and more Ascension Shards. All of them are open to you from the start, and you can change outside a fight." },
+        "monsters": { "id": 38189, "textId": 816268, "text": "Ascended Monsters glow in the color of their rarity: common, uncommon, rare, epic or legendary. Each one you defeat leaves you a shard of its rarity. Seva, at the Astrub zaap, trades 100 of one rarity for 1 of the next." },
+        "spells": { "id": 38164, "textId": 813885, "text": "Every spell can have up to three slots. Open Spell Ascension in your menu, spend shards to open a slot and to unlock enhancements, then change them as often as you like outside a fight." },
+        "forge": { "id": 38545, "textId": 815686, "text": "Ascended Dofus are crafted, never found. Your Spark Dofus can rise to rank three with Ascension Shards, and an upgrade never fails." },
+        "ascension": { "id": 38546, "textId": 815687, "text": "After level 200, fights above Normal difficulty give Ascension experience. You lose nothing on the way: your level, your gear and your spells stay as they are." }
+      },
+      "answers": {
+        "about": { "id": 49744, "textId": 813884, "text": "What is Ascendia?" },
+        "begin": { "id": 49746, "textId": 813888, "text": "I am ready to begin." },
+        "skip": { "id": 49747, "textId": 813890, "text": "I know all this. Skip the lessons." },
+        "bye": { "id": 49749, "textId": 813894, "text": "Goodbye." },
+        "finish": { "id": 49774, "textId": 813964, "text": "I am ready for the world." },
+        "enter": { "id": 49748, "textId": 813892, "text": "Enter Ascendia." },
+        "difficulty": { "id": 49770, "textId": 813957, "text": "World difficulties" },
+        "monsters": { "id": 49745, "textId": 813886, "text": "Ascended Monsters and shards" },
+        "spells": { "id": 49773, "textId": 813963, "text": "Spell Ascension" },
+        "forge": { "id": 49769, "textId": 813956, "text": "The Ascended Forge" },
+        "ascension": { "id": 50257, "textId": 815689, "text": "Ascension levels" }
+      } },
     { "name": "Zaap", "map": 237776911, "cell": 199, "orientation": 1, "picture": "zaap", "height": 230, "feet": [0.48, 0.327],
-      "npc": 338, "nameId": 7711, "look": "{6403}" },
+      "npc": 995, "nameId": 627354, "look": "{6407}", "role": "zaap" },
     { "name": "Dorrin", "map": 237776911, "cell": 248, "orientation": 1, "picture": "dorrin", "height": 112, "feet": [0.555, 0.1],
-      "npc": 339, "nameId": 8725, "look": "{1|10,2019,1079||53}" },
+      "npc": 6010, "nameId": 869564, "look": "{1|10,2019,1079||53}", "role": "dorrin",
+      "lines": {
+        "before": { "id": 44169, "textId": 877334, "text": "Dorrin, master of the Ascended Forge. Bring me something worth forging, and we will talk." },
+        "craft": { "id": 44170, "textId": 877335, "text": "Spark Fragments, an Awakened Core, a Dormant Egg and a shard? That is everything I need for a Spark Dofus. Shall we wake it up?" },
+        "after": { "id": 44171, "textId": 877338, "text": "Look after your Spark Dofus. Ascension Shards can raise its rank, and an upgrade never fails or breaks it." }
+      },
+      "answers": {
+        "craft": { "id": 57705, "textId": 877337, "text": "Craft the Spark Dofus." },
+        "bye": { "id": 57714, "textId": 877350, "text": "Goodbye." }
+      } },
     { "name": "Anvil", "map": 237776911, "cell": 247, "orientation": 1, "picture": "anvil", "height": 58, "feet": [0.55, 0.2],
       "npc": 511, "nameId": 7741, "look": "{180}" },
     { "name": "Ascension Altar", "map": 237776911, "cell": 287, "orientation": 1, "picture": "fountain", "height": 318.8, "feet": [0.492, 0.235],
@@ -30,12 +61,37 @@
     { "name": "Broken pillar", "map": 237776911, "cell": 333, "orientation": 1, "picture": "pillar_broken", "height": 148, "feet": [0.23, 0.149],
       "npc": 516, "nameId": 7743, "look": "{156|||105}" },
     { "name": "Brannik", "map": 237776911, "cell": 383, "orientation": 3, "picture": "brannik", "height": 123, "feet": [0.37, 0.094],
-      "npc": 685, "nameId": 8450, "look": "{1|90,2140||53}" },
+      "npc": 5108, "nameId": 808343, "look": "{1|90,2140||53}", "role": "brannik",
+      "lines": {
+        "before": { "id": 36089, "textId": 808346, "text": "I am Brannik. I teach people to fight. See Vaelor first, over by the altar." },
+        "hunt": { "id": 36090, "textId": 808347, "text": "So you want to learn to fight? Good. I have a small gobball for you. Beat it and take what it drops: in Ascendia, ordinary gear comes from monsters." },
+        "greater": { "id": 36091, "textId": 808350, "text": "Not bad. Now put that gear on, because the next one is an Ascended Monster. See the glow around it? The color tells you its rarity. They hit harder, but they always leave a shard." },
+        "lysera": { "id": 36135, "textId": 808752, "text": "You did well. Now take that shard's light to Lysera, near the zaap." },
+        "choose": { "id": 36092, "textId": 808353, "text": "Back for more? Open World Difficulty in your menu and choose Awakened. Then come and talk to me." },
+        "challenge": { "id": 36136, "textId": 808753, "text": "Awakened it is. These two have more health and hit harder than before, and they are worth more experience too. Ready?" },
+        "after": { "id": 36137, "textId": 808754, "text": "You fight well. You can change the world difficulty whenever you like, but never in the middle of a fight." }
+      },
+      "answers": {
+        "fight": { "id": 47890, "textId": 808357, "text": "I am ready. Let's fight!" },
+        "bye": { "id": 47884, "textId": 808349, "text": "Not now." }
+      } },
     { "name": "Training dummy", "map": 237776911, "cell": 396, "orientation": 1, "picture": "dummy_flipped", "height": 128, "feet": [0.567, 0.02],
       "npc": 686, "nameId": 7897, "look": "{883}" },
     { "name": "Training dummy", "map": 237776911, "cell": 399, "orientation": 1, "picture": "dummy", "height": 128, "feet": [0.433, 0.02],
       "npc": 687, "nameId": 113159, "look": "{697|||110}" },
     { "name": "Lysera", "map": 237776911, "cell": 283, "orientation": 1, "picture": "lysera", "height": 108, "feet": [0.556, 0.083],
-      "npc": 950, "nameId": 7659, "look": "{1|100,2156||57}" }
+      "npc": 6012, "nameId": 869566, "look": "{1|100,2156||57}", "role": "lysera",
+      "lines": {
+        "before": { "id": 44181, "textId": 877393, "text": "I am Lysera. I study what a spell can become. Come back once Brannik has taught you to fight." },
+        "gift": { "id": 44182, "textId": 877394, "text": "That shard you carry holds a little of the First Spark. Let me show you what it can do: the first slot of a spell and its first enhancement are my gift to you. Keep the shard. Dorrin will want it." },
+        "how": { "id": 44183, "textId": 877405, "text": "Open Spell Ascension in your menu and choose a spell you like. Open its first slot, unlock a common enhancement and equip it. The first of each is free. Then come back to me." },
+        "worn": { "id": 44184, "textId": 877406, "text": "There, your spell is stronger already. You can change enhancements freely outside a fight. More slots and rarer enhancements cost shards. Now, Brannik has a harder fight for you." },
+        "after": { "id": 44186, "textId": 877414, "text": "Every spell has three slots. Try different enhancements and find your own way to fight." }
+      },
+      "answers": {
+        "accept": { "id": 57738, "textId": 877426, "text": "Show me." },
+        "next": { "id": 57739, "textId": 877427, "text": "Thank you, Lysera." },
+        "bye": { "id": 57729, "textId": 877396, "text": "I will." }
+      } }
   ]
 }

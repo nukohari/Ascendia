@@ -147,7 +147,9 @@ namespace Jondo.Unity.Server.Managers
         }
 
         internal static string? HoldNotice(GameSession session) => !_escorting.Value && IsJailed(session.CharacterId)
-            ? CommandTexts.Get(session.State.Language, "jail.held", Minutes(Left(session.CharacterId))) : null;
+            ? CommandTexts.Get(session.State.Language, "jail.held", Minutes(Left(session.CharacterId)))
+            // A first character stays on Ascendia's tutorial island until the tutorial is over.
+            : Ascendia.AscendiaTutorial.HoldNotice(session);
 
         /// <summary>Whether a line on this chat channel is allowed: a prisoner has the general one only.</summary>
         /// <remarks>Private messages travel by their own message (ktb) and are always allowed.</remarks>

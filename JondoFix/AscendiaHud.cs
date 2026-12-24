@@ -15,7 +15,7 @@ namespace JondoFix
 {
     /// <summary>
     /// Ascendia's buttons, in a box attached to the game's menu bar, each with its window: the world difficulty, the
-    /// character's Ascension and its spells' (AscendiaSpells.cs).
+    /// character's Ascension and its spells' (AscendiaSpells.cs). With them, the tutorial's guide (AscendiaGuide.cs).
     /// </summary>
     /// <remarks>
     /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>); this asks as the
@@ -38,6 +38,7 @@ namespace JondoFix
             public bool Fighting, AscensionOn, SpellsOn;
             public int Level = -1;
             public float Progress;
+            public Guide Guide;
             public long Gained, Needed;
             public List<(string Id, string Name, double Life, double Damage, double Experience)> Difficulties = new List<(string, string, double, double, double)>();
         }
@@ -77,10 +78,12 @@ namespace JondoFix
             if (_menu == null)
             {
                 foreach (var window in Windows.Values) if (window.IsOpen) window.Close();
+                TickGuide(false);
                 return;
             }
             TickSpells();
             if (!_asking && Time.realtimeSinceStartup - _askedAt >= (_off ? WhenOff : Again)) Ask("ascendia/hud");
+            TickGuide(shown);
             if (!shown)
             {
                 if (_bar != null) _bar.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
@@ -289,7 +292,7 @@ namespace JondoFix
         {
             if (Lights.Count == 0) return;
             var now = IntPtr.Zero;
-            foreach (var on in Windows.Values.Where(w => w.IsOpen).Select(w => w.Body).Append(_bar))
+            foreach (var on in Windows.Values.Append(Ending).Where(w => w.IsOpen).Select(w => w.Body).Append(_bar).Append(_guide))
             {
                 if (on?.panel == null || !AdminItemsUi.PanelPointer(on, out var at)) continue;
                 for (var hit = on.panel.Pick(at); hit != null && now == IntPtr.Zero; hit = hit.hierarchy.parent)
@@ -596,6 +599,7 @@ namespace JondoFix
             return new State
             {
                 SpellsOn = root.TryGetProperty("spells", out var spells) && spells.GetBoolean(),
+                Guide = GuideOf(root),
                 Said = root.GetProperty("said").GetString() ?? "",
                 Fighting = root.GetProperty("fighting").GetBoolean(),
                 Difficulty = root.GetProperty("difficulty").GetString() ?? "",

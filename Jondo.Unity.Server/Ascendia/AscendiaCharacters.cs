@@ -21,8 +21,13 @@ namespace Jondo.Unity.Server.Ascendia
     /// <param name="Trade">Whether it opens the character's trade; otherwise it only ends the talk.</param>
     public sealed record CharacterReply(int Id, bool Trade = false);
 
+    /// <summary>Something one of the tutorial's characters says, or that can be answered it: its template's own, with JondoFix's words.</summary>
+    public sealed record SaidLine(int Id);
+
+    /// <param name="Role">Its part in the tutorial (AscendiaTutorial), which chooses among its Lines and Answers, by their names.</param>
     /// <summary>A character drawn for Ascendia: the NPC that stands for it. Its picture is JondoFix's affair.</summary>
-    public sealed record AscendiaCharacter(string Name, long Map, int Cell, int Orientation, int Npc, int NameId, string Look, string? Trades = null, CharacterTalk? Talk = null)
+    public sealed record AscendiaCharacter(string Name, long Map, int Cell, int Orientation, int Npc, int NameId, string Look, string? Trades = null, CharacterTalk? Talk = null,
+        string? Role = null, IReadOnlyDictionary<string, SaidLine>? Lines = null, IReadOnlyDictionary<string, SaidLine>? Answers = null)
     {
         /// <summary>Its actor's id, by its place in the file, as JondoFix counts it.</summary>
         public long ContextId { get; init; }
@@ -62,7 +67,8 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>One of its actions chosen: its trade, or the talk that leads to it.</summary>
         internal static async Task InteractAsync(GameSession session, AscendiaCharacter character, int action)
         {
-            if (action == Npcs.Talk && character.Talk is { } talk)
+            if (character.Role != null) await AscendiaTutorial.TalkAsync(session, character);
+            else if (action == Npcs.Talk && character.Talk is { } talk)
             {
                 if (session.State.IsInFight) return;
                 session.State.OpenActorDialogue = character.ContextId;
@@ -75,6 +81,8 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>A reply to the character being talked to: the talk ends, and its trade opens if that was the reply. False when it is none of these.</summary>
         internal static async Task<bool> ReplyAsync(GameSession session, long reply)
         {
+            if (session.State.OpenActorDialogue != 0 && Find(session.State.MapId, session.State.OpenActorDialogue) is { Role: not null } guide)
+                return await AscendiaTutorial.ReplyAsync(session, guide, reply);
             if (session.State.OpenActorDialogue == 0 || Find(session.State.MapId, session.State.OpenActorDialogue) is not { Talk: { } talk } character
                 || talk.Replies.FirstOrDefault(r => r.Id == reply) is not { } chosen) return false;
             session.State.OpenActorDialogue = 0;
@@ -117,6 +125,8 @@ namespace Jondo.Unity.Server.Ascendia
                     throw new JsonException($"{c.Name} has something missing or out of range.");
                 else if (c.Talk is { } talk && (talk.Message <= 0 || talk.Replies is not { Count: > 0 } || talk.Replies.Any(r => r.Id <= 0 || r.Trade && !c.TradesShards)))
                     throw new JsonException($"{c.Name} has a talk that cannot be had.");
+                else if (c.Role != null && (c.Role != AscendiaTutorial.Zaap && c.Lines is not { Count: > 0 } || (c.Lines ?? new Dictionary<string, SaidLine>()).Concat(c.Answers ?? new Dictionary<string, SaidLine>()).Any(l => l.Value.Id <= 0)))
+                    throw new JsonException($"{c.Name} has a part in the tutorial and nothing to say.");
             return characters.Select((c, place) => c with { ContextId = ContextBase - 1 - place }).ToList();
         }
     }

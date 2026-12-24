@@ -41,7 +41,7 @@ namespace Jondo.Unity.Server.Ascendia
         internal static Dictionary<int, int> Roll(FightInstance fight, Func<double> percent)
         {
             var shards = new Dictionary<int, int>();
-            if (!Enabled) return shards;
+            if (!Enabled || fight.TutorialStep != 0) return shards;
             double chance = WorldDifficulty.Of(fight).ExtraShardChance;
             foreach (var monster in FightHandler.PayingMonsters(fight))
             {

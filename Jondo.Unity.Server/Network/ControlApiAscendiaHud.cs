@@ -53,6 +53,15 @@ namespace Jondo.Unity.Server.Network
             finally { me.UnoCadaVez.Release(); }
         }
 
+        /// <summary>The "Enter Ascendia" of the tutorial's last screen (JondoFix's AscendiaGuide.cs).</summary>
+        private static Respuesta EnterAscendia(long account)
+        {
+            if (InTheWorld(account) is not { } me) return Mal(409, "world");
+            if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
+            try { return AscendiaTutorial.EnterAsync(me).GetAwaiter().GetResult() ? Bien(HudOf(me, "")) : Mal(409, "tutorial"); }
+            finally { me.UnoCadaVez.Release(); }
+        }
+
         internal static object HudOf(GameSession me, string said)
         {
             long id = me.State.CharacterId;
@@ -70,6 +79,7 @@ namespace Jondo.Unity.Server.Network
                 leaders = counts == chosen ? "" : counts.Name,
                 difficulties = AscendiaBalance.Current.Difficulties.Select(d => new { id = d.Id, name = d.Name, life = d.Life, damage = d.Damage, experience = d.Experience }),
                 spells = SpellAscension.Enabled,
+                tutorial = AscendiaTutorial.Hud(me),
                 ascension = new
                 {
                     on,

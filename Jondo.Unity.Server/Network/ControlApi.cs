@@ -95,6 +95,7 @@ namespace Jondo.Unity.Server.Network
                     case Prefijo + "monsters/auras": return ConSesion(cuerpo, AscendedAuras);
                     // JondoFix's difficulty and Ascension buttons (ControlApiAscendiaHud.cs).
                     case Prefijo + "ascendia/hud": return ConSesion(cuerpo, AscendiaHud);
+                    case Prefijo + "ascendia/enter": return ConSesion(cuerpo, EnterAscendia);
                     case Prefijo + "ascendia/spells": return ConSesion(cuerpo, cuenta => AscendSpells(cuerpo, cuenta));
                     case Prefijo + "ascendia/difficulty": return ConSesion(cuerpo, cuenta => ChooseDifficulty(cuerpo, cuenta));
                     case Prefijo + "palette/save": return ConSesion(cuerpo, cuenta => SavePalette(cuerpo, cuenta));
