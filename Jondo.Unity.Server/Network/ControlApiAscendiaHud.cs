@@ -24,21 +24,6 @@ namespace Jondo.Unity.Server.Network
             return Bien(HudOf(me, said));
         }
 
-        /// <summary>{ rarity, times }: shards of a rarity into the next, as many times as asked.</summary>
-        private static Respuesta CombineShards(string cuerpo, long account)
-        {
-            if (InTheWorld(account) is not { } me) return Mal(409, "world");
-            if (AscendiaBalance.Current.AscendedMonsters.Rarity(Texto(cuerpo, "rarity")) is not { } rarity) return Mal(400, "rarity");
-            int times = (int)Math.Clamp(Numero(cuerpo, "times"), 1, int.MaxValue);
-            if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
-            try
-            {
-                using (SessionContext.Push(me))
-                    return Bien(HudOf(me, AscensionShards.ConvertAsync(me, rarity, times).GetAwaiter().GetResult()));
-            }
-            finally { me.UnoCadaVez.Release(); }
-        }
-
         /// <summary>
         /// { spell, do, enhancement, slot }: a spell's slots and enhancements, after doing what is asked: "slot" opens the
         /// next one, "unlock" and "equip" an enhancement, "remove" what a slot holds. Without "do" it only tells.
@@ -75,6 +60,8 @@ namespace Jondo.Unity.Server.Network
             {
                 on = AscensionShards.Enabled,
                 each = figures.ShardsForNext,
+                // Who trades them for the next; nobody when no character does.
+                trader = AscendiaCharacters.ShardTrader?.Name ?? "",
                 list = !AscensionShards.Enabled ? [] : figures.Rarities.Select(r => new
                 {
                     id = r.Id, name = r.Name, colour = r.Colour, item = r.Shard, held = AscensionShards.Held(me, r.Shard),

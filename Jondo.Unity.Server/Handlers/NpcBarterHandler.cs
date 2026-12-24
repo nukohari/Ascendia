@@ -39,6 +39,10 @@ namespace Jondo.Unity.Server.Handlers
         {
             public int NpcId { get; init; }
             public long ActorId { get; init; }
+
+            /// <summary>Ascendia's trade of shards, which has no recipes in the file (<see cref="Ascendia.ShardTrade"/>).</summary>
+            public bool Shards { get; init; }
+
             public List<(long Uid, int Quantity)> Laid { get; } = new();
             public List<(int Item, int Count)> Offer { get; set; } = new();
         }
@@ -100,6 +104,11 @@ namespace Jondo.Unity.Server.Handlers
             if (barter == null) return false;
 
             var item = session.State.EquipmentItems.GetValueOrDefault(uid);
+            if (barter.Shards && item != null && !Ascendia.AscensionShards.IsPlain(item))
+            {
+                await Ascendia.ShardTrade.SayAsync(session, "Only Ascension Shards can be traded here.");
+                return true;
+            }
             int index = barter.Laid.FindIndex(o => o.Uid == uid);
             int had = index >= 0 ? barter.Laid[index].Quantity : 0;
             int now = item == null || item.Position != Equipment.Bag ? 0 : (int)Math.Clamp((long)had + delta, 0, item.Quantity);
@@ -136,12 +145,8 @@ namespace Jondo.Unity.Server.Handlers
             }
         }
 
-        /// <summary>
-        /// The recipe whose price is what lies on the table, exactly or times a whole number: the
-        /// exact one first (sixteen beers are a gratrooll), then the dearest that fits a whole number
-        /// of times (four beers are two eggs).
-        /// </summary>
-        private static List<(int Item, int Count)> Answer(GameSession session, Barter barter)
+        /// <summary>What lies on the table, by item.</summary>
+        private static Dictionary<int, int> LaidOf(GameSession session, Barter barter)
         {
             var laid = new Dictionary<int, int>();
             foreach (var (uid, quantity) in barter.Laid)
@@ -150,6 +155,18 @@ namespace Jondo.Unity.Server.Handlers
                 if (item == null) continue;
                 laid[item.Template] = laid.GetValueOrDefault(item.Template) + quantity;
             }
+            return laid;
+        }
+
+        /// <summary>
+        /// The recipe whose price is what lies on the table, exactly or times a whole number: the
+        /// exact one first (sixteen beers are a gratrooll), then the dearest that fits a whole number
+        /// of times (four beers are two eggs).
+        /// </summary>
+        private static List<(int Item, int Count)> Answer(GameSession session, Barter barter)
+        {
+            var laid = LaidOf(session, barter);
+            if (barter.Shards) return Ascendia.ShardTrade.Offer(laid);
             if (laid.Count == 0 || !Recipes.TryGetValue(barter.NpcId, out var recipes)) return new();
 
             int Times(Recipe r)
@@ -185,7 +202,8 @@ namespace Jondo.Unity.Server.Handlers
             // stack was laid, and a stack can leave the bag since without a kcr -- traded away,
             // sold, used, banked -- or the character walk off. The NPC then gave for nothing.
             var laid = barter.Laid.Select(l => (session.State.EquipmentItems.GetValueOrDefault(l.Uid), l.Quantity)).ToList();
-            bool here = Npcs.Find(session.MapId, barter.ActorId) != null;
+            bool here = barter.Shards ? Ascendia.AscendiaCharacters.Find(session.MapId, barter.ActorId) is { TradesShards: true }
+                                      : Npcs.Find(session.MapId, barter.ActorId) != null;
             bool whole = laid.All(l => l.Item1 != null && l.Item1.Position == Equipment.Bag && l.Item1.Quantity >= l.Quantity);
             var offer = here && whole ? Answer(session, barter) : new List<(int Item, int Count)>();
             if (offer.Count == 0)
@@ -195,6 +213,15 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             }
             barter.Offer = offer;
+
+            if (barter.Shards)
+            {
+                var said = await Ascendia.ShardTrade.MakeAsync(session, LaidOf(session, barter));
+                await Ascendia.ShardTrade.SayAsync(session, said ?? "Your shards changed meanwhile. Try again.");
+                session.State.Barter = null;
+                await session.SendAsync(new Game.ExchangeLeaveEvent(said != null, Game.DialogType.DialogExchange));
+                return true;
+            }
 
             foreach (var (item, quantity) in laid)
             {

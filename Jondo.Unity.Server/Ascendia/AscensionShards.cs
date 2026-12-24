@@ -12,13 +12,13 @@ using Microsoft.Data.Sqlite;
 namespace Jondo.Unity.Server.Ascendia
 {
     /// <summary>
-    /// Ascension Shards: what each Ascended Monster defeated gives every winner, and enough of one rarity made
-    /// into one of the next.
+    /// Ascension Shards: what each Ascended Monster defeated gives every winner. <see cref="ShardTrade"/> makes enough of
+    /// one rarity into one of the next.
     /// </summary>
     /// <remarks>
     /// They are ordinary items (<see cref="AscendiaItems"/>), so the bag, the bank, trades and the marketplace treat them as
     /// any resource. A winner's are rolled with the rest of the loot, once per fight, and handed over in one
-    /// transaction. The rates of the server do not multiply them. Only plain ones are converted: a shard with an effect
+    /// transaction. The rates of the server do not multiply them. Only plain ones are spent: a shard with an effect
     /// on it, such as being bound to its character, stays as it is.
     /// </remarks>
     public static class AscensionShards
@@ -90,38 +90,22 @@ namespace Jondo.Unity.Server.Ascendia
             }
         }
 
-        // ─── The conversion ─────────────────────────────────────────────────────────────
+        // ─── What is held ──────────────────────────────────────────────────────────────
 
         /// <summary>The rarity after this one; null for the last.</summary>
         internal static MonsterRarity? Next(MonsterRarity rarity) => Figures.Rarities.SkipWhile(r => r.Id != rarity.Id).Skip(1).FirstOrDefault();
+
+        /// <summary>Whether it is a plain shard of the bag, which can be spent.</summary>
+        internal static bool IsPlain(Equipment.Item item) => IsShard(item.Template) && item.Position == Equipment.Bag && item.Effects.Count == 0;
 
         /// <summary>How many plain ones of an item are in the bag.</summary>
         internal static int Held(GameSession session, int item)
             => Equipment.All(session).Where(i => i.Template == item && i.Position == Equipment.Bag && i.Effects.Count == 0).Sum(i => i.Quantity);
 
-        /// <summary>
-        /// Makes shards into as many of the next rarity, <paramref name="times"/> times over, and says what came of it.
-        /// The session's turn must be held.
-        /// </summary>
-        internal static async Task<string> ConvertAsync(GameSession session, MonsterRarity rarity, int times)
-        {
-            if (!Enabled) return "Ascension Shards are off on this server.";
-            if (Next(rarity) is not { } next) return $"{rarity.Name} shards are the last ones.";
-            if (Hindrance(session) is { } why) return why;
-            int held = Held(session, rarity.Shard), each = Figures.ShardsForNext;
-            times = Math.Min(times, held / each);
-            if (times <= 0) return $"It takes {each} {rarity.Name} shards to make one {next.Name} shard. You have {held}.";
-
-            var stacks = Change(session.CharacterId, new Dictionary<int, int> { [rarity.Shard] = -each * times, [next.Shard] = times });
-            if (stacks == null) return "Your shards changed meanwhile. Try again.";
-            await ShowAsync(session, stacks);
-            return $"{each * times} {rarity.Name} shards became {times} {next.Name}.";
-        }
-
         /// <summary>Why a character cannot spend shards just now; null when it can.</summary>
         internal static string? Hindrance(GameSession session)
             => session.State.IsInFight ? "Not during a fight."
-             : session.State.Trade != null || session.State.Commission != null || session.State.Workshop != null || session.State.TaxCollectorExchange != null
+             : session.State.Trade != null || session.State.Commission != null || session.State.Barter != null || session.State.Workshop != null || session.State.TaxCollectorExchange != null
                 ? "Finish your exchange first." : null;
 
         /// <summary>What a transaction did to the bag, in the session and on the player's screen.</summary>

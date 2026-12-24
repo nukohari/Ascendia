@@ -41,8 +41,12 @@ public sealed class AscendiaCharactersTests
             using var command = db.CreateCommand();
             command.CommandText = $"SELECT Data FROM NpcTemplates WHERE Id = {c.Npc} AND NameId = {c.NameId}";
             using var template = JsonDocument.Parse((string)command.ExecuteScalar()!);
-            foreach (string list in new[] { "actions", "dialogMessages", "dialogReplies" })
-                Assert.Equal(0, template.RootElement.GetProperty(list).GetProperty("Array").GetArrayLength());
+            int Length(string list) => template.RootElement.GetProperty(list).GetProperty("Array").GetArrayLength();
+            Assert.Equal(0, Length("dialogReplies"));
+            if (c.TradesShards)
+                // The client offers what the template says, so it has to say "trade".
+                Assert.Contains(Npcs.Exchange, template.RootElement.GetProperty("actions").GetProperty("Array").EnumerateArray().Select(a => a.GetInt32()));
+            else Assert.Equal((0, 0), (Length("actions"), Length("dialogMessages")));
         });
 
         using var file = JsonDocument.Parse(Text);
@@ -83,6 +87,7 @@ public sealed class AscendiaCharactersTests
     [InlineData("""{ "name": "X", "map": 1, "cell": 560, "orientation": 1, "npc": 5, "look": "{1}" }""")]
     [InlineData("""{ "name": "X", "map": 1, "cell": 5, "orientation": 8, "npc": 5, "look": "{1}" }""")]
     [InlineData("""{ "name": "", "map": 1, "cell": 5, "orientation": 1, "npc": 5, "look": "{1}" }""")]
+    [InlineData("""{ "name": "X", "map": 1, "cell": 5, "orientation": 1, "npc": 5, "look": "{1}", "trades": "hats" }""")]
     public void One_that_would_keep_its_map_from_loading_is_refused(string row)
         => Assert.Throws<JsonException>(() => AscendiaCharacters.Parse($$"""{ "characters": [{{row}}] }"""));
 

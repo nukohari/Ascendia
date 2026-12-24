@@ -113,7 +113,7 @@ Common, Uncommon, Rare, Epic and Legendary, as original items in distinct colour
 
 - Each Ascended Monster defeated gives every eligible player at least one shard of its rarity, without competition, and the
   difficulty may add more. All rarities are within reach of low levels. A reward is never paid twice.
-- A hundred of one make one of the next, always (the owner's figure of 2026-12-23; ten in the first plan). Freely tradable, sold, given and banked. Tutorial shards are bound.
+- A hundred of one make one of the next, always (the owner's figure of 2026-12-23; ten in the first plan), traded with an NPC in the game's own trade window (the owner's wish of 2026-12-24). Freely tradable, sold, given and banked. Tutorial shards are bound.
 - Assumed: eligible is whoever wins the fight, fallen or disconnected too, but not whoever left it. The 3x drop rate and
   prospecting do not multiply shards. They are made only outside fights and exchanges.
 - Used for spell slots and enhancements, Ascended equipment, and crafting and upgrading Ascended Dofus.

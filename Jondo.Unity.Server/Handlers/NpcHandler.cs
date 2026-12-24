@@ -123,6 +123,13 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Ascendia's own characters, whose template's words are not theirs: one trades shards, whichever of its actions is chosen.
+            if (Ascendia.AscendiaCharacters.Find(session.MapId, contextualId) is { } drawn)
+            {
+                if (drawn.TradesShards) await Ascendia.ShardTrade.OpenAsync(session, drawn);
+                return;
+            }
+
             var npc = Npcs.Find(mapId, contextualId);
             if (npc == null)
             {

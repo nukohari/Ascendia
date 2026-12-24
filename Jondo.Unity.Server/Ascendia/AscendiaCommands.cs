@@ -78,23 +78,14 @@ namespace Jondo.Unity.Server.Ascendia
             return string.Join("\n", lines);
         }
 
-        /// <summary>The character's shards; with a rarity, makes them into the next one, all that can be or as many as the number after it.</summary>
+        /// <summary>The character's shards, and who trades them for the next ones.</summary>
         internal static string Shards(ModCommandRequest request)
         {
             if (!AscensionShards.Enabled) return "Ascension Shards are off on this server.";
             if (SessionRegistry.FindByCharacter(request.CharacterId) is not { } me) return "";
             var figures = AscendiaBalance.Current.AscendedMonsters;
-            var words = request.Arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            string names = string.Join(", ", figures.Rarities.SkipLast(1).Select(r => r.Name));
-            if (words.Length == 0)
-                return "Your Ascension Shards: " + string.Join(", ", figures.Rarities.Select(r => $"{AscensionShards.Held(me, r.Shard)} {r.Name}"))
-                     + $".\n{figures.ShardsForNext} of one make 1 of the next: .shards and one of {names}.";
-            if (figures.Rarities.FirstOrDefault(r => r.Name.Equals(words[0], StringComparison.OrdinalIgnoreCase)) is not { } rarity)
-                return $"There are no \"{words[0]}\" shards. Choose one of: {names}";
-            int times = int.MaxValue;
-            if (words.Length > 1 && (!int.TryParse(words[1], out times) || times < 1)) return "How many to make must be a whole number, 1 or more.";
-            // A command runs in its character's own turn.
-            return AscensionShards.ConvertAsync(me, rarity, times).GetAwaiter().GetResult();
+            string held = "Your Ascension Shards: " + string.Join(", ", figures.Rarities.Select(r => $"{AscensionShards.Held(me, r.Shard)} {r.Name}")) + ".";
+            return AscendiaCharacters.ShardTrader is { } trader ? $"{held}\n{trader.Name} trades {figures.ShardsForNext} of one for 1 of the next." : held;
         }
 
         /// <summary>The Ascended Monsters of the fight the character is in, or of the map it stands on, with what their modifiers do.</summary>

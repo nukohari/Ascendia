@@ -18,7 +18,7 @@ namespace JondoFix
     /// character's Ascension and its spells' (AscendiaSpells.cs).
     /// </summary>
     /// <remarks>
-    /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>, <c>ascendia/shards</c>); this asks as the
+    /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>); this asks as the
     /// session's own account, draws the answer and sends the choice. The box is one more piece of the client's own menu, in its colours and with tiles of its size: it goes where the player puts the
     /// menu, upright or lying, and is there while it is. The pictures are files that can be replaced: see AscendiaArt.
     /// </remarks>
@@ -34,7 +34,7 @@ namespace JondoFix
 
         private sealed class State
         {
-            public string Said = "", Difficulty = "", Leaders = "", Ascension = "";
+            public string Said = "", Difficulty = "", Leaders = "", Ascension = "", Trader = "";
             public bool Fighting, AscensionOn, SpellsOn;
             public int Level = -1;
             public float Progress;
@@ -55,7 +55,7 @@ namespace JondoFix
         private static readonly Dictionary<string, AscendiaWindow> Windows = new Dictionary<string, AscendiaWindow>
         {
             ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 968f, 730f),
-            ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 620f, 650f),
+            ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 620f, 610f),
             ["spells"] = new AscendiaWindow("JondoAscendiaSpells", "Spell Ascension", 1080f, 820f),
         };
         /// <summary>What each window shows, to draw it again only when that changes.</summary>
@@ -376,7 +376,7 @@ namespace JondoFix
                 if (!pair.Value.IsOpen || pair.Key == "spells") continue;
                 string now = AscendiaArt.Version + "|" + (pair.Key == "difficulty"
                     ? string.Join("|", SaidIn("difficulty"), _state.Difficulty, _state.Leaders, _state.Fighting, string.Join(",", _state.Difficulties))
-                    : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension, _state.Fighting, SaidIn("ascension"), string.Join(",", _state.Shards)));
+                    : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension, _state.Trader, string.Join(",", _state.Shards)));
                 Ground(pair.Value.Body, pair.Key);
                 if (Drawn.TryGetValue(pair.Key, out string had) && had == now) continue;
                 Drawn[pair.Key] = now;
@@ -530,12 +530,12 @@ namespace JondoFix
                 .style.marginTop = new StyleLength(5f);
         }
 
-        /// <summary>The five kinds of shards: how many he has, and the buttons that make them into the next.</summary>
+        /// <summary>The five kinds of shards: how many he has. A character trades them for the next.</summary>
         private static void DrawShards(VisualElement into)
         {
             if (_state.AscensionOn) Divider(into);
             Centred(into, "Ascension Shards", 21f, Color.white, true);
-            Centred(into, $"Every Ascended Monster gives one of its rarity. {_state.Each} make 1 of the next.", 14f, Faint);
+            Centred(into, "Every Ascended Monster gives one of its rarity." + (_state.Trader.Length > 0 ? $" {_state.Trader} trades {_state.Each} for 1 of the next." : ""), 14f, Faint);
             foreach (var one in _state.Shards)
             {
                 var row = Box(into, 56f);
@@ -548,25 +548,9 @@ namespace JondoFix
                 name.style.marginLeft = new StyleLength(12f);
                 var held = Write(row, Number(one.Held), 20f, Color.white, true);
                 held.style.flexGrow = new StyleFloat(1f);
-                if (one.Next.Length == 0)
-                {
-                    Write(row, "The highest there is", 15f, Gold).style.marginRight = new StyleLength(14f);
-                    continue;
-                }
-                int all = one.Held / _state.Each;
-                row.Add(Combine(one.Id, $"Make 1 {one.Next}", 1, all >= 1));
-                row.Add(Combine(one.Id, "All", Math.Max(1, all), all >= 2));
+                held.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight);
+                held.style.marginRight = new StyleLength(18f);
             }
-            Centred(into, SaidIn("ascension"), 16f, Good).style.marginTop = new StyleLength(6f);
-        }
-
-        private static VisualElement Combine(string rarity, string text, int times, bool can)
-        {
-            return Press(text, can && !_state.Fighting, () =>
-            {
-                // One press, one combination: the next waits for the server's answer.
-                if (!_choosing) Ask("ascendia/shards", "ascension", ("rarity", rarity), ("times", times));
-            });
         }
 
         private static VisualElement Press(string text, bool can, Action press)
@@ -642,6 +626,7 @@ namespace JondoFix
             return new State
             {
                 Each = shards ? purse.GetProperty("each").GetInt32() : 0,
+                Trader = shards && purse.TryGetProperty("trader", out var trader) ? trader.GetString() ?? "" : "",
                 Shards = !shards ? new List<(string, string, string, int, string)>() : purse.GetProperty("list").EnumerateArray().Select(s => (s.GetProperty("id").GetString(),
                     s.GetProperty("name").GetString(), s.GetProperty("colour").GetString(), s.GetProperty("held").GetInt32(), s.GetProperty("next").GetString())).ToList(),
                 SpellsOn = root.TryGetProperty("spells", out var spells) && spells.GetBoolean(),

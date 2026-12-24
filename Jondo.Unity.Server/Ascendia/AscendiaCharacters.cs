@@ -8,15 +8,18 @@ using Jondo.Unity.Launcher;
 namespace Jondo.Unity.Server.Ascendia
 {
     /// <summary>A character drawn for Ascendia: the NPC that stands for it. Its picture is JondoFix's affair.</summary>
-    public sealed record AscendiaCharacter(string Name, long Map, int Cell, int Orientation, int Npc, int NameId, string Look)
+    public sealed record AscendiaCharacter(string Name, long Map, int Cell, int Orientation, int Npc, int NameId, string Look, string? Trades = null)
     {
         /// <summary>Its actor's id, by its place in the file, as JondoFix counts it.</summary>
         public long ContextId { get; init; }
+
+        /// <summary>Whether it trades Ascension Shards for the next ones.</summary>
+        public bool TradesShards => Trades == ShardTrade.Key;
     }
 
     /// <summary>
     /// The characters drawn for Ascendia (content/ascendia/characters.json), each an NPC actor on its map that JondoFix
-    /// draws the picture of (AscendiaCharacters.cs there). They have no words yet: they only stand.
+    /// draws the picture of (AscendiaCharacters.cs there). They have no words yet: one trades shards (ShardTrade), the others only stand.
     /// </summary>
     public static class AscendiaCharacters
     {
@@ -33,6 +36,12 @@ namespace Jondo.Unity.Server.Ascendia
         private static DateTime _readAt;
 
         public static IEnumerable<AscendiaCharacter> OnMap(long map) => Current.Where(c => c.Map == map);
+
+        /// <summary>The one a click is on; null when it is none of them.</summary>
+        public static AscendiaCharacter? Find(long map, long contextId) => OnMap(map).FirstOrDefault(c => c.ContextId == contextId);
+
+        /// <summary>The first of them that trades Ascension Shards; null without one.</summary>
+        public static AscendiaCharacter? ShardTrader => Current.FirstOrDefault(c => c.TradesShards);
 
         /// <summary>The file as it is now; none without it, and the last good ones while it cannot be read.</summary>
         private static IReadOnlyList<AscendiaCharacter> Current
@@ -60,7 +69,7 @@ namespace Jondo.Unity.Server.Ascendia
             var characters = JsonSerializer.Deserialize<Cast>(text, Json)?.Characters ?? [];
             // One that could not be sent would keep its whole map from loading.
             foreach (var c in characters)
-                if (string.IsNullOrWhiteSpace(c.Name) || c.Cell is < 0 or > 559 || c.Orientation is < 0 or > 7 || c.Npc <= 0)
+                if (string.IsNullOrWhiteSpace(c.Name) || c.Cell is < 0 or > 559 || c.Orientation is < 0 or > 7 || c.Npc <= 0 || c.Trades is not (null or ShardTrade.Key))
                     throw new JsonException($"{c.Name} has something missing or out of range.");
             return characters.Select((c, place) => c with { ContextId = ContextBase - 1 - place }).ToList();
         }

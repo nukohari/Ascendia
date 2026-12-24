@@ -18,7 +18,7 @@ using Xunit;
 
 namespace Jondo.Unity.Tests.Ascendia;
 
-/// <summary>Ascension Shards: what a fight pays, to whom and how often, ten into one, and that they are goods like any other.</summary>
+/// <summary>Ascension Shards: what a fight pays, to whom and how often, a hundred traded for one, and that they are goods like any other.</summary>
 [Collection("server rates")]
 public sealed class AscensionShardTests : IDisposable
 {
@@ -199,64 +199,124 @@ public sealed class AscensionShardTests : IDisposable
         Assert.Equal((1, 1), (InBag(Me, Common), InBag(Me, Rare)));
     }
 
-    // ─── Ten into one ───────────────────────────────────────────────────────────
+    // ─── A hundred for one ──────────────────────────────────────────────────────
 
     [Fact]
-    public void Enough_of_a_rarity_always_make_one_of_the_next()
+    public async Task Enough_of_a_rarity_always_give_one_of_the_next()
     {
         var me = Playing(Me);
         Give(me, Common, Each * Each * Each * Each);
-        foreach (string name in new[] { "Common", "uncommon", "RARE", "epic" }) Assert.Contains("became", Say(name));
+        foreach (int shard in new[] { Common, Uncommon, Rare, Epic }) Assert.True(await TradeAsync(me, (shard, int.MaxValue)));
         Assert.Equal([0, 0, 0, 0, 1], Held(me));
-        Assert.Contains("the last ones", Say("legendary"));
+        Assert.False(await TradeAsync(me, (Legendary, 1)));
         Assert.Equal([0, 0, 0, 0, 1], Held(me));
     }
 
     [Fact]
-    public void As_many_as_asked_are_made_and_the_rest_stays()
+    public async Task What_is_over_a_whole_number_of_trades_stays_and_several_rarities_go_at_once()
     {
         var me = Playing(Me);
-        Give(me, Common, 3 * Each - 3);
-        Give(me, Common, 8);
-        Assert.Equal($"{Each} Common shards became 1 Uncommon.", Say("common 1"));
-        Assert.Equal([2 * Each + 5, 1, 0, 0, 0], Held(me));
-        Assert.Contains(_sent, e => e is ObjectAddedEvent);
-        Assert.Equal($"{2 * Each} Common shards became 2 Uncommon.", Say("common"));
-        Assert.Equal([5, 3, 0, 0, 0], Held(me));
-        Assert.Equal($"It takes {Each} Common shards to make one Uncommon shard. You have 5.", Say("common"));
-        Assert.Contains("whole number", Say("common 0"));
-        Assert.Contains("no \"golden\" shards", Say("golden"));
-        Assert.StartsWith("Your Ascension Shards: 5 Common, 3 Uncommon, 0 Rare", Say(""));
-        Assert.Equal([5, 3, 0, 0, 0], Held(me));
+        Give(me, Common, 3 * Each + 5);
+        Give(me, Uncommon, Each);
+        Assert.True(await TradeAsync(me, (Common, int.MaxValue), (Uncommon, Each)));
+        Assert.Equal([5, 3, 1, 0, 0], Held(me));
+        Assert.Contains(_sent.OfType<TextInformationEvent>(), m => m.Parameters.Any(p => p.Contains($"{3 * Each} Common shards became 3 Uncommon.")));
+        Assert.True(_sent.OfType<ExchangeLeaveEvent>().Last().Success);
+        Assert.False(await TradeAsync(me, (Common, 5)));
+        Assert.Equal([5, 3, 1, 0, 0], Held(me));
+        Assert.StartsWith("Your Ascension Shards: 5 Common, 3 Uncommon, 1 Rare", Say(""));
+        Assert.Contains($"{Trader.Name} trades {Each} of one for 1 of the next", Say(""));
     }
 
     [Fact]
-    public void Shards_with_an_effect_on_them_stay_as_they_are()
+    public async Task The_trader_shows_what_it_gives_as_shards_are_laid()
     {
         var me = Playing(Me);
-        Give(me, Common, Each - 1);
-        Give(me, Common, 500, "[[981,0,0,0]]");
-        Assert.Contains($"You have {Each - 1}", Say("common"));
+        long uid = Give(me, Common, 2 * Each);
+        await OpenAsync(me);
+        Assert.Equal(new ExchangeNpcTradeStartedEvent(Trader.ContextId), Assert.Single(_sent.OfType<ExchangeNpcTradeStartedEvent>()));
+        await NpcBarterHandler.MoveAsync(me, Each - 1, uid);
+        Assert.Empty(me.State.Barter!.Offer);
+        await NpcBarterHandler.MoveAsync(me, 1, uid);
+        Assert.Equal([(Uncommon, 1)], me.State.Barter.Offer);
+        var shown = _sent.OfType<ExchangeObjectsAddedEvent>().Last();
+        Assert.True(shown.Remote);
+        Assert.Equal((Uncommon, 1), (shown.Objects[0].Item.Gid, shown.Objects[0].Item.Quantity));
+        await NpcBarterHandler.CloseAsync(me);
+        Assert.Equal([2 * Each, 0, 0, 0, 0], Held(me));
+    }
+
+    [Fact]
+    public async Task Only_plain_shards_are_taken()
+    {
+        var me = Playing(Me);
+        long bound = Give(me, Common, 5 * Each, "[[981,0,0,0]]"), other = Give(me, 1984, Each);
+        await OpenAsync(me);
+        await NpcBarterHandler.MoveAsync(me, Each, bound);
+        await NpcBarterHandler.MoveAsync(me, Each, other);
+        Assert.Empty(me.State.Barter!.Laid);
+        await NpcBarterHandler.CloseAsync(me);
         AscensionShards.PayLoot(Fight("normal", ["common"]), Me, new Dictionary<int, int> { [Common] = 1 });
-        Assert.Equal(1L, Count($"SELECT COUNT(*) FROM CharacterItems WHERE CharacterId = {Me} AND Quantity = 500"));
-        Assert.Equal(1L, Count($"SELECT COUNT(*) FROM CharacterItems WHERE CharacterId = {Me} AND Quantity = {Each}"));
+        Assert.Equal(1L, Count($"SELECT COUNT(*) FROM CharacterItems WHERE CharacterId = {Me} AND Gid = {Common} AND Quantity = {5 * Each}"));
+        Assert.Equal(1L, Count($"SELECT COUNT(*) FROM CharacterItems WHERE CharacterId = {Me} AND Gid = {Common} AND Quantity = 1"));
     }
 
     [Fact]
-    public void Nothing_is_made_during_a_fight_or_an_exchange_nor_from_what_is_no_longer_there()
+    public async Task Nothing_is_traded_during_a_fight_or_an_exchange_nor_from_what_is_no_longer_there()
     {
         var me = Playing(Me);
         Give(me, Common, Each);
         me.State.IsInFight = true;
-        Assert.Contains("uring a fight", Say("common"));
+        await OpenAsync(me);
         me.State.IsInFight = false;
         me.State.TaxCollectorExchange = "open";
-        Assert.Contains("Finish your exchange", Say("common"));
+        await OpenAsync(me);
         me.State.TaxCollectorExchange = null;
+        Assert.Null(me.State.Barter);
 
+        // Gone from the database behind the session's back.
+        long uid = me.State.EquipmentItems.Values.Single(i => i.Template == Common).Uid;
+        await OpenAsync(me);
+        await NpcBarterHandler.MoveAsync(me, Each, uid);
         Sql($"UPDATE CharacterItems SET Quantity = 4 WHERE CharacterId = {Me};");
-        Assert.Contains("Try again", Say("common"));
+        await NpcBarterHandler.ReadyAsync(me, true);
+        Assert.False(_sent.OfType<ExchangeLeaveEvent>().Last().Success);
         Assert.Equal((4, 0), (InBag(Me, Common), InBag(Me, Uncommon)));
+
+        // And from another map.
+        Sql($"UPDATE CharacterItems SET Quantity = {Each} WHERE CharacterId = {Me};");
+        await OpenAsync(me);
+        await NpcBarterHandler.MoveAsync(me, Each, uid);
+        me.State.MapId = 191104002;
+        await NpcBarterHandler.ReadyAsync(me, true);
+        Assert.Equal((Each, 0), (InBag(Me, Common), InBag(Me, Uncommon)));
+    }
+
+    [Fact]
+    public async Task The_other_characters_trade_nothing()
+    {
+        var me = Playing(Me);
+        foreach (var other in AscendiaCharacters.OnMap(me.State.MapId).Where(c => !c.TradesShards))
+            await NpcHandler.InteractAsync(me, new NpcGenericActionRequest(Npcs.Exchange, other.Map, (int)other.ContextId));
+        Assert.Null(me.State.Barter);
+        Assert.Empty(_sent);
+    }
+
+    private static AscendiaCharacter Trader => AscendiaCharacters.ShardTrader!;
+
+    private static Task OpenAsync(GameSession me)
+        => NpcHandler.InteractAsync(me, new NpcGenericActionRequest(Npcs.Exchange, Trader.Map, (int)Trader.ContextId));
+
+    /// <summary>The whole trade as the client asks for it: whether the shards changed hands.</summary>
+    private static async Task<bool> TradeAsync(GameSession me, params (int Shard, int Count)[] laid)
+    {
+        await OpenAsync(me);
+        foreach (var (shard, count) in laid)
+            await NpcBarterHandler.MoveAsync(me, count, me.State.EquipmentItems.Values.Single(i => i.Template == shard).Uid);
+        await NpcBarterHandler.ReadyAsync(me, true);
+        bool made = me.State.Barter == null;
+        await NpcBarterHandler.CloseAsync(me);
+        return made;
     }
 
     [Fact]
@@ -275,6 +335,7 @@ public sealed class AscensionShardTests : IDisposable
         Give(me, Rare, 12);
         var shards = JsonSerializer.SerializeToElement(ControlApi.HudOf(me, "")).GetProperty("shards");
         Assert.Equal(Each, shards.GetProperty("each").GetInt32());
+        Assert.Equal(Trader.Name, shards.GetProperty("trader").GetString());
         Assert.Equal([("common", 0, "Uncommon"), ("uncommon", 0, "Rare"), ("rare", 12, "Epic"), ("epic", 0, "Legendary"), ("legendary", 0, "")],
             shards.GetProperty("list").EnumerateArray().Select(s => (s.GetProperty("id").GetString()!, s.GetProperty("held").GetInt32(), s.GetProperty("next").GetString()!)));
     }
@@ -288,7 +349,8 @@ public sealed class AscensionShardTests : IDisposable
         long uid = Give(me, Rare, 12);
         await TradeHandler.RequestAsync(me, Partner);
         using (SessionContext.Push(other)) await TradeHandler.AcceptAsync();
-        Assert.Contains("Finish your exchange", Say("rare"));
+        await OpenAsync(me);
+        Assert.Null(me.State.Barter);
         await TradeHandler.MoveAsync(me, 5, uid);
         await TradeHandler.ReadyAsync(me, true);
         await TradeHandler.ReadyAsync(other, true);

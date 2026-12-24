@@ -313,23 +313,34 @@ await Step("shards: every Legendary monster of that fight gave its shard, shown 
     await ana.ExpectAsync<ObjectAddedEvent>(o => o.Object.Item.Gid == 21833);
     return $"{monsters} monster(s), {stored} Legendary shard(s)";
 });
-await Step("shards: enough make one of the next, by the window's button and by the command", async () =>
+await Step("shards: Dorrin's trade by the Astrub zaap, a hundred for one", async () =>
 {
     var (_, purse) = await Host.PostAsync("ascendia/hud", new { token = anaToken });
-    int each = purse.GetProperty("shards").GetProperty("each").GetInt32();
+    var shards = purse.GetProperty("shards");
+    int each = shards.GetProperty("each").GetInt32();
     await ana.SayAsync($".item 21829 {3 * each + 5}");
     await Player.UntilAsync(() => Shards(21829) == 3 * each + 5, "the Common shards of the test");
-    var (_, body) = await Host.PostAsync("ascendia/shards", new { token = anaToken, rarity = "common", times = 2 });
-    Failure.Unless(body.GetProperty("said").GetString() == $"{2 * each} Common shards became 2 Uncommon." && Shards(21829) == each + 5 && Shards(21830) == 2, $"answered {body.GetProperty("said")}: {Shards(21829)} and {Shards(21830)}");
+    using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "content", "ascendia", "characters.json")));
+    var rows = file.RootElement.GetProperty("characters").EnumerateArray().ToList();
+    int place = rows.FindIndex(r => r.TryGetProperty("trades", out _));
+    int map = rows[place].GetProperty("map").GetInt32(), trader = -960001 - place;
+    Failure.Unless(shards.GetProperty("trader").GetString() == rows[place].GetProperty("name").GetString(), $"the window names {shards.GetProperty("trader")}");
+    if (ana.Map != map)
+    {
+        await ana.SayAsync($".teleport {map}");
+        await Player.UntilAsync(() => ana.Map == map && ana.Actors.ContainsKey(trader), "the trader's map");
+    }
+    long uid = (long)host.Query("world.db", "SELECT Uid FROM CharacterItems WHERE CharacterId = $c AND Gid = 21829", ("$c", anaId))[0][0]!;
     int mark = ana.Mark;
-    await ana.SayAsync(".shards common");
-    await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains($"{each} Common shards became 1 Uncommon")), mark);
-    var (_, short_) = await Host.PostAsync("ascendia/shards", new { token = anaToken, rarity = "common", times = 1 });
-    var (unknown, _) = await Host.PostAsync("ascendia/shards", new { token = anaToken, rarity = "golden", times = 1 });
-    var (refused, _) = await Host.PostAsync("ascendia/shards", new { token = "not-a-token", rarity = "common", times = 1 });
-    Failure.Unless(short_.GetProperty("said").GetString()!.Contains("You have 5") && unknown == HttpStatusCode.BadRequest && refused == HttpStatusCode.Unauthorized
-        && Shards(21829) == 5 && Shards(21830) == 3, $"answered {short_.GetProperty("said")}, {unknown}, {refused}");
-    return $"{3 * each + 5} Common became 5 and 3 Uncommon, {each} for each; too few, an unknown rarity and a false token are refused";
+    await ana.SendAsync(new NpcGenericActionRequest(2, map, trader));
+    await ana.ExpectAsync<ExchangeNpcTradeStartedEvent>(m => m.NpcId == trader, mark);
+    await ana.SendAsync(new ExchangeObjectMoveRequest(3 * each + 5, (int)uid));
+    var offer = await ana.ExpectAsync<ExchangeObjectsAddedEvent>(m => m.Remote, mark);
+    Failure.Unless(offer.Objects.Count == 1 && offer.Objects[0].Item.Gid == 21830 && offer.Objects[0].Item.Quantity == 3, "the trader does not offer 3 Uncommon shards");
+    await ana.SendAsync(new ExchangeReadyRequest(true));
+    var left = await ana.ExpectAsync<ExchangeLeaveEvent>(from: mark);
+    Failure.Unless(left.Success && Shards(21829) == 5 && Shards(21830) == 3, $"{Shards(21829)} Common and {Shards(21830)} Uncommon after it");
+    return $"{3 * each + 5} Common became 5 and 3 Uncommon, {each} for each";
 });
 await Step("spells: a slot and -1 AP are bought for one spell, worn, and paid by its casts", async () =>
 {
