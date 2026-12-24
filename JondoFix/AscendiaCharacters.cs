@@ -81,6 +81,8 @@ namespace JondoFix
             var written = File.Exists(path) ? File.GetLastWriteTimeUtc(path) : default;
             if (written == _readAt) return;
             var characters = new Dictionary<long, Character>();
+            var lines = new Dictionary<int, string>();
+            var answers = new Dictionary<int, string>();
             if (written != default)
             {
                 string text;
@@ -102,18 +104,20 @@ namespace JondoFix
                     };
                     JondoRenames.AddName(row.GetProperty("nameId").GetInt32(), row.GetProperty("name").GetString());
                     // Its part in the tutorial.
-                    foreach (string said in new[] { "lines", "answers" })
-                        if (row.TryGetProperty(said, out var words))
-                            foreach (var word in words.EnumerateObject()) AddText(word.Value);
+                    if (row.TryGetProperty("lines", out var said))
+                        foreach (var word in said.EnumerateObject()) lines[word.Value.GetProperty("id").GetInt32()] = word.Value.GetProperty("text").GetString();
+                    if (row.TryGetProperty("answers", out said))
+                        foreach (var word in said.EnumerateObject()) answers[word.Value.GetProperty("id").GetInt32()] = word.Value.GetProperty("text").GetString();
                     if (!row.TryGetProperty("talk", out var talk)) continue;
                     // Its own words, in place of its template's.
-                    AddText(talk);
-                    foreach (var reply in talk.GetProperty("replies").EnumerateArray()) AddText(reply);
+                    lines[talk.GetProperty("message").GetInt32()] = talk.GetProperty("text").GetString();
+                    foreach (var reply in talk.GetProperty("replies").EnumerateArray()) answers[reply.GetProperty("id").GetInt32()] = reply.GetProperty("text").GetString();
                 }
             }
             _readAt = written;
             foreach (long id in Shown.Keys.ToList()) Remove(id);
             _characters = characters;
+            AscendiaTalk.Use(lines, answers);
             MelonLogger.Msg($"[JondoFix] {characters.Count} character(s) of Ascendia's own.");
         }
 
@@ -124,11 +128,6 @@ namespace JondoFix
             Columns = row.GetProperty("columns").GetInt32(),
             Seconds = row.GetProperty("seconds").GetSingle(),
         };
-
-        private static void AddText(JsonElement said)
-        {
-            if (said.TryGetProperty("textId", out var key) && said.TryGetProperty("text", out var text)) JondoRenames.AddName(key.GetInt32(), text.GetString());
-        }
 
         /// <summary>The name of the picture of a character's face; null for anybody else, and for one without.</summary>
         internal static string FaceOf(long actor) => _characters.TryGetValue(-Math.Abs(actor), out var character) ? character.Face : null;

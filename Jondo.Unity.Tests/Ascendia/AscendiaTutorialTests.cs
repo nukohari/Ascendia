@@ -136,7 +136,10 @@ public sealed class AscendiaTutorialTests : IDisposable
         await using var other = await PlayAsync(second);
         Assert.False(AscendiaTutorial.MaySkip(other.Session));
         Sql($"UPDATE CharacterTutorial SET Step = 9 WHERE CharacterId = {first};");
-        await SayAsync(other.Session, "vaelor", "skip");
+        // It is asked first: one answer alone takes nobody away.
+        await SayAsync(other.Session, "vaelor", "skip", "bye");
+        Assert.Equal(Island.Map, other.Session.MapId);
+        await SayAsync(other.Session, "vaelor", "skip", "leave");
         Assert.Equal(AstrubZaap, other.Session.MapId);
         Assert.Null(AscendiaTutorial.HoldNotice(other.Session));
         Assert.Equal(0, Equipment.HowMany(other.Session, Spark));

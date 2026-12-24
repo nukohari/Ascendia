@@ -204,6 +204,7 @@ namespace Jondo.Unity.Server.Ascendia
 
             // Those that go on with the talk.
             if (who.Role == Vaelor && answer == "about") { await SayAsync(session, who, "about", MaySkip(session) ? ["begin", "skip"] : ["begin"]); return true; }
+            if (who.Role == Vaelor && step < Finished && answer == "skip" && MaySkip(session)) { await SayAsync(session, who, "skip", ["bye", "leave"]); return true; }
             if (who.Role == Vaelor && step >= Finished && Topics.Contains(answer) && answer != "bye") { await SayAsync(session, who, answer, Topics); return true; }
 
             session.State.OpenActorDialogue = 0;
@@ -211,7 +212,7 @@ namespace Jondo.Unity.Server.Ascendia
             await NpcHandler.CloseAsync(session);
             switch (who.Role, answer, step)
             {
-                case (Vaelor, "skip", < Finished) when MaySkip(session):
+                case (Vaelor, "leave", < Finished) when MaySkip(session):
                     Release(me);
                     await LeaveAsync(session);
                     break;
