@@ -63,6 +63,11 @@ public sealed class AscendiaCharactersTests
         {
             Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{row.GetProperty("picture").GetString()}.png")));
             Assert.InRange(row.GetProperty("height").GetSingle(), 40f, 340f);
+            if (row.TryGetProperty("loop", out var loop))
+            {
+                Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{loop.GetProperty("picture").GetString()}.png")));
+                Assert.True(loop.GetProperty("frames").GetInt32() >= loop.GetProperty("columns").GetInt32() && loop.GetProperty("columns").GetInt32() > 0 && loop.GetProperty("seconds").GetSingle() > 0);
+            }
             Assert.All(row.GetProperty("feet").EnumerateArray(), at => Assert.InRange(at.GetSingle(), 0f, 1f));
         });
     }

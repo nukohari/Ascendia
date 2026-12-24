@@ -28,6 +28,17 @@ namespace JondoFix
             public Vector2 Feet;
             public Texture2D Texture;
             public Sprite Sprite;
+            public Loop Loop;
+        }
+
+        /// <summary>The frames of one that moves, all in one picture, row by row.</summary>
+        private sealed class Loop
+        {
+            public string Picture;
+            public int Frames, Columns;
+            public float Seconds;
+            public Texture2D Texture;
+            public Sprite[] Sprites = Array.Empty<Sprite>();
         }
 
         private sealed class Drawn
@@ -81,6 +92,7 @@ namespace JondoFix
                         Face = row.TryGetProperty("face", out var face) ? face.GetString() : null,
                         Height = row.GetProperty("height").GetSingle(),
                         Feet = new Vector2(feet[0].GetSingle(), feet[1].GetSingle()),
+                        Loop = row.TryGetProperty("loop", out var loop) ? LoopOf(loop) : null,
                     };
                     JondoRenames.AddName(row.GetProperty("nameId").GetInt32(), row.GetProperty("name").GetString());
                     if (!row.TryGetProperty("talk", out var talk)) continue;
@@ -94,6 +106,14 @@ namespace JondoFix
             _characters = characters;
             MelonLogger.Msg($"[JondoFix] {characters.Count} character(s) of Ascendia's own.");
         }
+
+        private static Loop LoopOf(JsonElement row) => new Loop
+        {
+            Picture = row.GetProperty("picture").GetString(),
+            Frames = row.GetProperty("frames").GetInt32(),
+            Columns = row.GetProperty("columns").GetInt32(),
+            Seconds = row.GetProperty("seconds").GetSingle(),
+        };
 
         private static void AddText(JsonElement said)
         {
@@ -162,6 +182,8 @@ namespace JondoFix
                 }
             if (drawn.Figure.enabled != (model != null)) drawn.Figure.enabled = model != null;
             if (model == null) return;
+            var frame = FrameOf(drawn.Character);
+            if (frame != null) drawn.Figure.sprite = frame;
 
             drawn.Holder.transform.position = drawn.Actor.transform.position;
             if (drawn.Figure.sortingLayerID != model.sortingLayerID) drawn.Figure.sortingLayerID = model.sortingLayerID;
@@ -182,6 +204,41 @@ namespace JondoFix
             character.Sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), character.Feet, texture.height / character.Height);
             character.Sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
             return character.Sprite;
+        }
+
+        /// <summary>What one that moves looks like now; null for one that does not, or without its frames.</summary>
+        private static Sprite FrameOf(Character character)
+        {
+            var loop = character.Loop;
+            if (loop == null) return null;
+            // The file is only looked at now and then.
+            if (loop.Texture == null || Time.frameCount % 60 == 0)
+            {
+                var texture = AscendiaArt.Picture(loop.Picture);
+                if (texture != loop.Texture)
+                {
+                    foreach (var old in loop.Sprites) if (old != null) UnityEngine.Object.Destroy(old);
+                    loop.Texture = texture;
+                    loop.Sprites = texture == null ? Array.Empty<Sprite>() : Cut(texture, loop, character);
+                }
+            }
+            if (loop.Sprites.Length == 0) return null;
+            return loop.Sprites[(int)(Time.time / loop.Seconds * loop.Frames) % loop.Frames];
+        }
+
+        private static Sprite[] Cut(Texture2D texture, Loop loop, Character character)
+        {
+            int rows = (loop.Frames + loop.Columns - 1) / loop.Columns;
+            float width = texture.width / loop.Columns, height = texture.height / rows;
+            var sprites = new Sprite[loop.Frames];
+            for (int i = 0; i < sprites.Length; i++)
+            {
+                // The first row is the top one, and a texture is measured from its bottom.
+                var place = new Rect(i % loop.Columns * width, texture.height - (i / loop.Columns + 1) * height, width, height);
+                sprites[i] = Sprite.Create(texture, place, character.Feet, height / character.Height);
+                sprites[i].hideFlags = HideFlags.DontUnloadUnusedAsset;
+            }
+            return sprites;
         }
 
         /// <summary>The picture taken away, and the actor given its own look back if it is still there.</summary>
