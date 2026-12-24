@@ -21,7 +21,10 @@
       ],
       "flat": [
         { "picture": "paving", "width": 329.82, "x": 24.03, "top": 297.55 },
-        { "picture": "rubble", "width": 186, "x": 438.5, "top": 51.25 }
+        { "picture": "rubble", "width": 186, "x": 438.5, "top": 51.25 },
+        { "picture": "tree_orange", "width": 213.75, "x": -516.42, "top": 193.53 },
+        { "picture": "tree_maple", "width": 213.75, "x": -640.49, "top": 17.6 },
+        { "picture": "tree_bare", "width": 213.75, "x": 528.03, "top": 431.49 }
       ]
     }
   ]
