@@ -37,6 +37,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `zaap.png` | 553 x 584, transparent | The zaap of the tutorial island, by the owner. It stands there as a character does (`../characters.json`) and leads nowhere yet |
 | `anvil.png` | 512 x 426, transparent | Dorrin's anvil on the tutorial island, by the owner. It stands there as a character does too |
 | `fountain.png`, `paving.png` | 717 x 693, transparent | The Ascension Altar in the middle of the tutorial island, a fountain by the owner, and the loose stones round it. They are cut from one picture and have to stay the same size: the stones lie on the ground (`../grounds.json`), the fountain stands on it (`../characters.json`) |
+| `pillar.png`, `pillar_broken.png`, `rubble.png` | 156 x 386, 434 x 296 and 372 x 178, transparent | The two pillars of the tutorial island, by the owner, and the small stones beside the broken one, which lie on the ground |
 
 The five rarities have their own emblems, by the owner, shown in their own colours: `emblem_common.png`, `emblem_uncommon.png`,
 `emblem_rare.png`, `emblem_epic.png` and `emblem_legendary.png`, 256 x 211. Rings can have theirs too, `aura_common.png` to
