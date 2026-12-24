@@ -35,6 +35,11 @@ namespace Jondo.Unity.Server.Ascendia
         private static IReadOnlyList<AscendiaCharacter> _characters = [];
         private static DateTime _readAt;
 
+        private static IReadOnlyList<AscendiaCharacter>? _forTests;
+
+        /// <summary>These in place of the file's; null gives the file's back.</summary>
+        internal static void UseForTests(IReadOnlyList<AscendiaCharacter>? characters) { lock (Gate) _forTests = characters; }
+
         public static IEnumerable<AscendiaCharacter> OnMap(long map) => Current.Where(c => c.Map == map);
 
         /// <summary>The one a click is on; null when it is none of them.</summary>
@@ -52,6 +57,7 @@ namespace Jondo.Unity.Server.Ascendia
                 var written = System.IO.File.Exists(path) ? System.IO.File.GetLastWriteTimeUtc(path) : default;
                 lock (Gate)
                 {
+                    if (_forTests != null) return _forTests;
                     if (written == _readAt) return _characters;
                     _readAt = written;
                     try { _characters = written == default ? [] : Parse(System.IO.File.ReadAllText(path)); }

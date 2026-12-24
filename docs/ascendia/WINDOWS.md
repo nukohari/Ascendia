@@ -122,7 +122,7 @@ type `.ascended` in the chat, to see which they are and what their modifiers do.
 `.ascended` works during it too.
 
 Each one you beat gives everybody who won a shard of its rarity. The crystal button's window shows yours, and so does `.shards`
-in the chat. A hundred of one are worth one of the next: click Dorrin by the Astrub zaap, choose to trade, lay your shards on
+in the chat. A hundred of one are worth one of the next: click the character who trades them, choose to trade, lay your shards on
 the table and accept. What is over a whole hundred stays yours.
 
 ## Spell Ascension

@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Ascendia.Smoke;
 using Jondo.Unity.Protocol.Game;
 
@@ -313,14 +314,14 @@ await Step("shards: every Legendary monster of that fight gave its shard, shown 
     await ana.ExpectAsync<ObjectAddedEvent>(o => o.Object.Item.Gid == 21833);
     return $"{monsters} monster(s), {stored} Legendary shard(s)";
 });
-await Step("shards: Dorrin's trade by the Astrub zaap, a hundred for one", async () =>
+await Step("shards: traded with an NPC in the game's own window, a hundred for one", async () =>
 {
     var (_, purse) = await Host.PostAsync("ascendia/hud", new { token = anaToken });
     var shards = purse.GetProperty("shards");
     int each = shards.GetProperty("each").GetInt32();
     await ana.SayAsync($".item 21829 {3 * each + 5}");
     await Player.UntilAsync(() => Shards(21829) == 3 * each + 5, "the Common shards of the test");
-    using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(repository, "content", "ascendia", "characters.json")));
+    using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(host.Root, "content", "ascendia", "characters.json")));
     var rows = file.RootElement.GetProperty("characters").EnumerateArray().ToList();
     int place = rows.FindIndex(r => r.TryGetProperty("trades", out _));
     int map = rows[place].GetProperty("map").GetInt32(), trader = -960001 - place;

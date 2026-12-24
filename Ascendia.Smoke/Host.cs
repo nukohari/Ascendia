@@ -5,6 +5,7 @@ using System.Net.Http.Json;
 using System.Net.Sockets;
 using System.Runtime.InteropServices;
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Microsoft.Data.Sqlite;
 using Thrift;
 using Thrift.Protocol;
@@ -47,6 +48,13 @@ internal sealed class Host : IDisposable
                 Directory.CreateDirectory(Path.GetDirectoryName(copy)!);
                 File.Copy(file, copy);
             }
+        // Somebody to trade shards with, when the game has nobody for it yet.
+        string characters = Path.Combine(Root, "content", "ascendia", "characters.json");
+        var cast = JsonNode.Parse(File.ReadAllText(characters))!;
+        var list = cast["characters"]!.AsArray();
+        if (list.Any(c => c!["trades"] != null)) return;
+        list.Add(JsonNode.Parse("""{ "name": "Trader", "map": 191105026, "cell": 259, "orientation": 1, "picture": "dorrin", "height": 112, "feet": [0.5, 0.1], "npc": 1423, "nameId": 7663, "look": "{1|10,2019,1079||53}", "trades": "shards" }"""));
+        File.WriteAllText(characters, cast.ToJsonString());
     }
 
     public string Log { get { lock (_log) return string.Join('\n', _log); } }

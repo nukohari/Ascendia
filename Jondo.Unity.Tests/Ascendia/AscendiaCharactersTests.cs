@@ -91,6 +91,18 @@ public sealed class AscendiaCharactersTests
     public void One_that_would_keep_its_map_from_loading_is_refused(string row)
         => Assert.Throws<JsonException>(() => AscendiaCharacters.Parse($$"""{ "characters": [{{row}}] }"""));
 
+    /// <summary>The template kept for whoever trades shards: the client offers what the template says.</summary>
+    [Fact]
+    public void The_trader_s_template_offers_a_trade_and_has_no_place_in_the_game()
+    {
+        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        db.Open();
+        using var command = db.CreateCommand();
+        command.CommandText = "SELECT Data FROM NpcTemplates WHERE Id = 1423 AND NameId = 7663 AND NOT EXISTS (SELECT 1 FROM NpcSpawns WHERE NpcId = 1423)";
+        using var template = JsonDocument.Parse((string)command.ExecuteScalar()!);
+        Assert.Contains(Npcs.Exchange, template.RootElement.GetProperty("actions").GetProperty("Array").EnumerateArray().Select(a => a.GetInt32()));
+    }
+
     [Fact]
     public void An_empty_list_takes_them_all_away() => Assert.Empty(AscendiaCharacters.Parse("""{ "characters": [] }"""));
 }

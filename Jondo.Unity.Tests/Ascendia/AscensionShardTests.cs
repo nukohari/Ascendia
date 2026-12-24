@@ -34,12 +34,19 @@ public sealed class AscensionShardTests : IDisposable
     public AscensionShardTests()
     {
         ServerSettings.UseForTests(new ServerSettings { AscendedMonsters = true });
+        // A trader of the test's own, beside one who trades nothing: who does it in the game is the owner's choice.
+        AscendiaCharacters.UseForTests(AscendiaCharacters.Parse("""
+            { "characters": [
+              { "name": "Idler", "map": 191105026, "cell": 258, "orientation": 1, "npc": 4235, "nameId": 740943, "look": "{1}" },
+              { "name": "Trader", "map": 191105026, "cell": 259, "orientation": 1, "npc": 1423, "nameId": 7663, "look": "{1}", "trades": "shards" } ] }
+            """));
         Clean();
     }
 
     public void Dispose()
     {
         ServerSettings.UseForTests(_before);
+        AscendiaCharacters.UseForTests(null);
         foreach (var session in _sessions) SessionRegistry.Unregister(session);
         Clean();
     }
