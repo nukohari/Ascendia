@@ -54,7 +54,7 @@ namespace JondoFix
         private static State _state;
         private static readonly Dictionary<string, AscendiaWindow> Windows = new Dictionary<string, AscendiaWindow>
         {
-            ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 760f, 620f),
+            ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 968f, 730f),
             ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 620f, 650f),
             ["spells"] = new AscendiaWindow("JondoAscendiaSpells", "Spell Ascension", 1080f, 820f),
         };
@@ -263,7 +263,8 @@ namespace JondoFix
 
         private sealed class Lit
         {
-            public VisualElement Element;
+            /// <summary>What the mouse is looked for on, and what gets the background.</summary>
+            public VisualElement Element, Drawn;
             public string Plain, Under;
             public Color PlainColour, UnderColour;
         }
@@ -271,10 +272,10 @@ namespace JondoFix
         private static readonly Dictionary<IntPtr, Lit> Lights = new Dictionary<IntPtr, Lit>();
         private static IntPtr _under;
 
-        /// <summary>Gives an element its background, and another while the mouse is on it.</summary>
-        private static void Light(VisualElement element, string plain, Color colour, string under, Color underColour)
+        /// <summary>Gives an element, or one drawn over it, its background, and another while the mouse is on it.</summary>
+        private static void Light(VisualElement element, string plain, Color colour, string under, Color underColour, VisualElement drawn = null)
         {
-            var lit = new Lit { Element = element, Plain = plain, PlainColour = colour, Under = AscendiaArt.Picture(under) != null || AscendiaArt.Picture(plain) == null ? under : plain, UnderColour = underColour };
+            var lit = new Lit { Element = element, Drawn = drawn ?? element, Plain = plain, PlainColour = colour, Under = AscendiaArt.Picture(under) != null || AscendiaArt.Picture(plain) == null ? under : plain, UnderColour = underColour };
             Lights[element.Pointer] = lit;
             Show(lit);
         }
@@ -282,7 +283,7 @@ namespace JondoFix
         private static void Show(Lit lit)
         {
             bool under = lit.Element.Pointer == _under;
-            AscendiaArt.Back(lit.Element, under ? lit.Under : lit.Plain, under ? lit.UnderColour : lit.PlainColour);
+            AscendiaArt.Back(lit.Drawn, under ? lit.Under : lit.Plain, under ? lit.UnderColour : lit.PlainColour);
         }
 
         /// <summary>Every frame: the mouse is read here, as the windows' dragging does.</summary>
@@ -387,14 +388,7 @@ namespace JondoFix
 
         private static string SaidIn(string window) => _saidIn == window ? _state.Said : "";
 
-        /// <summary>The colour of each difficulty's name. Its card and its crest are pictures of its own.</summary>
-        private static readonly Dictionary<string, Color> TierColours = new Dictionary<string, Color>
-        {
-            ["normal"] = new Color(0.73f, 0.76f, 0.85f), ["awakened"] = new Color(0.44f, 0.86f, 0.51f), ["exalted"] = new Color(0.49f, 0.70f, 1f),
-            ["mythic"] = new Color(0.75f, 0.55f, 1f), ["ascendant"] = new Color(1f, 0.75f, 0.30f), ["transcendent"] = new Color(1f, 0.49f, 0.58f),
-        };
-
-        private const float CardWidth = 230f, CardGap = 10f;
+        private const float CardWidth = 300f, CardHeight = 274f, CardGap = 10f;
         private const int CardsAcross = 3;
 
         private static void DrawDifficulties(VisualElement into)
@@ -413,64 +407,62 @@ namespace JondoFix
             Centred(into, note, 16f, _state.Fighting || _state.Leaders.Length > 0 ? Gold : Good);
         }
 
+        /// <summary>
+        /// A difficulty: the owner's picture of it, which has its name, its figures and its button painted in, in a frame
+        /// that shows the chosen one and the one under the mouse. One without a picture is written out.
+        /// </summary>
         private static VisualElement DifficultyCard(string id, string name, double life, double damage, double experience, bool last)
         {
             bool current = id == _state.Difficulty, can = !current && !_state.Fighting;
             var card = new VisualElement();
             card.style.width = new StyleLength(CardWidth);
-            card.style.height = new StyleLength(228f);
+            card.style.height = new StyleLength(CardHeight);
             card.style.flexShrink = new StyleFloat(0f);
             card.style.marginRight = new StyleLength(last ? 0f : CardGap);
             card.style.marginBottom = new StyleLength(CardGap);
-            card.style.paddingLeft = card.style.paddingRight = card.style.paddingBottom = new StyleLength(12f);
-            card.style.paddingTop = new StyleLength(8f);
-            Round(card, 6f);
-            string back = AscendiaArt.Picture("card_" + id) != null ? "card_" + id : "slot";
-            if (can) Light(card, back, Tile, back == "slot" ? "slot_chosen" : back + "_hover", TileLit);
-            else AscendiaArt.Back(card, current && back != "slot" ? back + "_hover" : back, current ? Chosen : Tile);
+            card.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            Round(card, 7f);
+            AscendiaArt.Back(card, "card_" + id, Tile);
+            if (!current && !can) card.style.opacity = new StyleFloat(0.5f);
 
-            var crest = Picture(card, 92f);
-            crest.style.alignSelf = new StyleEnum<Align>(Align.Center);
-            AscendiaArt.Back(crest, "crest_" + id, Color.clear);
-            Centred(card, name, 20f, TierColours.TryGetValue(id, out var colour) ? colour : Color.white, true);
-
-            var figures = AdminItemsUi.Row();
-            figures.style.flexShrink = new StyleFloat(0f);
-            figures.style.marginTop = new StyleLength(6f);
-            figures.style.marginBottom = new StyleLength(9f);
-            figures.pickingMode = PickingMode.Ignore;
-            card.Add(figures);
-            foreach (var (sign, times, called) in new[] { ("health", life, "Health"), ("damage", damage, "Damage"), ("experience", experience, "XP") })
+            if (AscendiaArt.Picture("card_" + id) == null)
             {
-                var figure = new VisualElement();
-                figure.style.width = new StyleLength((CardWidth - 24f) / 3f);
-                figure.style.alignItems = new StyleEnum<Align>(Align.Center);
-                figure.pickingMode = PickingMode.Ignore;
-                figures.Add(figure);
-                var top = AdminItemsUi.Row();
-                top.style.height = new StyleLength(24f);
-                top.style.alignItems = new StyleEnum<Align>(Align.Center);
-                top.pickingMode = PickingMode.Ignore;
-                figure.Add(top);
-                var picture = Picture(top, 20f);
-                picture.style.marginRight = new StyleLength(4f);
-                AscendiaArt.Back(picture, "sign_" + sign, Color.clear);
-                Write(top, "x" + times.ToString(CultureInfo.InvariantCulture), 16f, Color.white, true).pickingMode = PickingMode.Ignore;
-                Centred(figure, called, 12f, Faint);
+                Centred(card, name, 24f, Color.white, true);
+                foreach (var (times, called) in new[] { (life, "Health"), (damage, "Damage"), (experience, "XP") })
+                    Centred(card, $"{called} x{times.ToString(CultureInfo.InvariantCulture)}", 16f, Faint);
+                Centred(card, current ? "" : "Choose", 18f, Gold, true);
             }
 
-            VisualElement button;
-            if (current)
+            var frame = new VisualElement();
+            frame.pickingMode = PickingMode.Ignore;
+            frame.style.position = new StyleEnum<Position>(Position.Absolute);
+            frame.style.left = frame.style.right = frame.style.top = frame.style.bottom = new StyleLength(0f);
+            card.Add(frame);
+            if (can)
             {
-                button = Press("Current", false, null);
-                AscendiaArt.Back(button, "row_current", Chosen);
+                Light(card, "cardframe", Color.clear, "cardframe_hover", new Color(1f, 1f, 1f, 0.12f), frame);
+                OnPress(card, () =>
+                {
+                    if (!_choosing) Ask("ascendia/difficulty", "difficulty", ("difficulty", id));
+                });
+                return card;
             }
-            else button = Press("Choose", can, () =>
-            {
-                if (!_choosing) Ask("ascendia/difficulty", "difficulty", ("difficulty", id));
-            });
-            button.style.marginRight = new StyleLength(0f);
-            card.Add(button);
+            AscendiaArt.Back(frame, current ? "cardframe_current" : "cardframe", Color.clear);
+            if (!current) return card;
+
+            // Over the painted button, which says "choose".
+            var chosen = new VisualElement();
+            chosen.pickingMode = PickingMode.Ignore;
+            chosen.style.position = new StyleEnum<Position>(Position.Absolute);
+            chosen.style.left = new StyleLength(86f);
+            chosen.style.top = new StyleLength(225f);
+            chosen.style.width = new StyleLength(128f);
+            chosen.style.height = new StyleLength(35f);
+            chosen.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            Round(chosen, 4f);
+            AscendiaArt.Back(chosen, "card_chosen", Chosen);
+            Centred(chosen, "CURRENT", 16f, new Color(1f, 0.89f, 0.59f), true);
+            card.Add(chosen);
             return card;
         }
 

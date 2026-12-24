@@ -15,13 +15,13 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `menu_tile.png` | 64 x 64 | The square behind each button |
 | `menu_tile_open.png`, `menu_tile_hover.png` | 64 x 64 | The same while its window is open, and under the mouse |
 | `window.png` | 1080 x 775 | Background of the windows, under their title bar |
-| `window_difficulty.png`, `window_ascension.png`, `window_spells.png` | 1520 x 1100, 1240 x 1290, 2160 x 1550 | One for a single window, in place of `window.png` |
+| `window_difficulty.png`, `window_ascension.png`, `window_spells.png` | 1936 x 1370, 1240 x 1290, 2160 x 1550 | One for a single window, in place of `window.png` |
 | `row.png`, `row_hover.png`, `row_current.png`, `row_off.png` | 72 x 72, edges of 28 | A line of the windows: as it is, under the mouse, the chosen one, and one that cannot be used |
 | `shard_row_common.png` to `shard_row_legendary.png` | 72 x 72, edges of 28 | The five lines of the shards in the Ascension window. `shard_row.png` is for one without its own |
 | `medallion.png` | 256 x 256, transparent | The ring round the crystal in the Ascension window |
-| `card_normal.png` to `card_transcendent.png`, and each with `_hover` | 88 x 88, edges of 36 | The card of each difficulty, and the same under the mouse or chosen |
-| `crest_normal.png` to `crest_transcendent.png` | 192 x 192, transparent | The shield of each difficulty |
-| `sign_health.png`, `sign_damage.png`, `sign_experience.png` | 64 x 64, transparent | The signs of a difficulty's three figures |
+| `card_normal.png` to `card_transcendent.png` | 600 x 549 | The card of each difficulty, by the owner. **The name, the three figures and the button are painted in**: when they change in `balance.json`, the picture has to change too. Take a picture away and its card is written out from the settings |
+| `cardframe.png`, `cardframe_hover.png`, `cardframe_current.png` | 600 x 549, transparent middle | The frame over a card: as it is, under the mouse, and of the chosen one |
+| `card_chosen.png` | 72 x 72, edges of 30 | "Current", over the painted button of the chosen card |
 | `button.png`, `button_hover.png`, `button_off.png` | 72 x 72, edges of 30 | The buttons in the windows: as they are, under the mouse, and when they cannot be pressed |
 | `panel.png` | 88 x 88, edges of 36 | A sunken panel |
 | `slot.png`, `slot_chosen.png`, `slot_closed.png` | 88 x 88, edges of 36 | The card of an open slot, of the one the mouse is on or that is chosen, and of a closed one |
