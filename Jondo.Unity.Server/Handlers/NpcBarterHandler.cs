@@ -121,9 +121,18 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
-                if (index >= 0) barter.Laid[index] = (uid, now);
-                else barter.Laid.Add((uid, now));
-                await session.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(item!, now)));
+                var stack = WorkshopMessages.Stack(item!, now);
+                if (index >= 0)
+                {
+                    // Told as added, the client drew it as a second stack beside the first.
+                    barter.Laid[index] = (uid, now);
+                    await session.SendAsync(new Game.ExchangeObjectsModifiedEvent([stack], false));
+                }
+                else
+                {
+                    barter.Laid.Add((uid, now));
+                    await session.SendAsync(WorkshopMessages.Added(stack));
+                }
             }
             await OfferAsync(session, barter);
             return true;
