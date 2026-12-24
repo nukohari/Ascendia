@@ -381,6 +381,29 @@ await Step("spells: the window shows the slot and the figures, and does what the
     Task<(HttpStatusCode Code, System.Text.Json.JsonElement Body)> WindowAsync(string what = "", string enhancement = "", int slot = 0)
         => Host.PostAsync("ascendia/spells", new Dictionary<string, object> { ["token"] = anaToken, ["spell"] = IopSpell, ["do"] = what, ["enhancement"] = enhancement, ["slot"] = slot });
 });
+await Step("forge: a Spark Dofus is raised with shards and worn", async () =>
+{
+    const int Spark = 21834, DofusSlot = 9;
+    // One of a command has no figures yet; its first rank is free and the next is paid.
+    await ana.SayAsync($".item {Spark}");
+    await Player.UntilAsync(() => Uid("Gid = " + Spark) is not null, "the Spark Dofus");
+    int uid = checked((int)(long)Uid("Gid = " + Spark)!);
+    long common = Shards(21829);
+    await ana.SayAsync(".item 21829 200");
+    await Player.UntilAsync(() => Shards(21829) == common + 200, "the shards of the test");
+    foreach (int rank in new[] { 1, 2 })
+    {
+        int mark = ana.Mark;
+        await ana.SayAsync(".dofus upgrade");
+        await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains($"now rank {rank}")), mark);
+        await ana.ExpectAsync<ObjectModifiedEvent>(m => m.Object?.Item?.Gid == Spark, mark);
+    }
+    Failure.Unless(Shards(21829) == common, $"{common + 200 - Shards(21829)} Common shards were taken");
+    ana.Bag.TryAdd(uid, (Spark, Bag));
+    await ana.SendAsync(new ObjectSetPositionRequest(1, uid, DofusSlot));
+    await Player.UntilAsync(() => ana.Bag[uid].Position == DofusSlot && Stored(uid) == DofusSlot, "the Dofus slot");
+    return "rank 2 for 200 Common, told to the client, and worn in a Dofus slot";
+});
 await Step("spells: Flame Strike falls once on whoever the spell hits", async () =>
 {
     // Test setup: only the added line in the slot, so that every blow of fire is its own.

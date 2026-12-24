@@ -96,6 +96,18 @@ Under `spellAscension`. Costs are shards of each rarity, as in `{ "uncommon": 10
 
 An `id` is what is stored for the players who unlocked it. One that is taken out of the list does nothing until it is back.
 
+### The Ascended Forge
+
+Under `forge`. Items are those of [items.json](content/ascendia/items.json).
+
+| Name | What it does |
+|---|---|
+| `recipes` | What the forge makes: `makes` a Dofus of the list below at its first rank, from `needs`. `bound` ties it to its maker, `once` lets each character make one |
+| `dofus` | Each rank `gives` its whole figures (vitality, strength, intelligence, chance, agility, wisdom, prospecting) and `cost`s shards. The Spark Dofus' figures are the design's; 200 Common and 200 Uncommon **await the owner's word** |
+| `gifts` | What the tutorial gives a character once: bound `items`, free first `slots` and free `unlocks`. Items lost before the recipe `until` is made are given again |
+
+An item's rank is the highest whose figures it reaches. After raising a rank's figures, the items made before count as a lower one.
+
 ## `config/server_settings.json`
 
 The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress`, `AscensionLevels` and `AscendedMonsters`, which are only in the file.

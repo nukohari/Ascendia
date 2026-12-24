@@ -7,7 +7,7 @@ prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANC
 
 **Stopping point:** phases 2 to 8 are built and tested on the server side. Phases 2 to 4 are on `claude/project-thread-6jo1n1`,
 which stacks on `claude/project-thread-0irk7p`; phases 5 to 8 are on `claude/ascendia-phase-5`, on top of them. Phases 2 to 7 are
-installed on the owner's PC and played there. Phase 8 is neither installed nor seen in the client yet. Next is phase 9.
+installed on the owner's PC and played there, and so is phase 8. Phases 9 to 11 are being built together for the tutorial.
 
 | | |
 |---|---|
@@ -248,6 +248,16 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 | `Jondo.Unity.Tests` | 9,844 passed |
 | `Jondo.Unity.Server.Tests` | 1,329 passed |
 | Baseline run, `Ascendia.Smoke` | 42 passed, 2 of them new: what the window asks for, and a Flame Strike in a played fight |
+
+## Phases 9 and 10, begun for the tutorial: the Ascended Forge
+
+- `Ascendia/AscendedForge.cs`, from the figures of `forge` in balance.json: gifts given once, recipes, and ranks paid in shards.
+  Everything is taken and given in one transaction, and a repeated call changes nothing.
+- The Spark Dofus and its three materials take the place of four more unused templates (21834 to 21837).
+- Bound items carry the game's own mark (effect 981), which trades, the marketplace and the bank already refuse.
+- The tutorial pays one first slot and one Common enhancement, spent in the Spell Ascension window, instead of 1,500 bound shards.
+- `CharacterAscendiaMarks` keeps what was given, made and is still free. Rolling back: drop the table and its migration's row.
+- No Ascended equipment and no Infernal Dofus yet: their figures, recipes and costs are the owner's to give.
 
 ## Earlier answers: rates, professions and gear
 
