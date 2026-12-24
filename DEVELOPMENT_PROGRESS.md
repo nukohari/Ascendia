@@ -285,6 +285,18 @@ for the button to click. **None of these four has been seen in the real client y
 **First visit by the owner, 2026-12-24** (ec21672): both fights, the shard and the gift worked, but the client showed its own words in
 every talk, so nothing could be followed. **Not verified in the real client:** the forge and the completion window.
 
+## Snaggleflame, the pet every character starts with
+
+| Part | How it works |
+| --- | --- |
+| The item | `content/ascendia/items.json`, over the unused template 21838: a pet of level 1 that gives 1 AP (`gives`), bound to its character. It does not eat or grow |
+| Given | `Ascendia/StarterPet.cs`, once in a character's life (`gift:starter-pet` in `CharacterAscendiaMarks`): at creation, apart from JondoEmu's starting set, and at the server's next start to those from before. Worn at once, or in the bag when another pet or mount is worn |
+| On the map | `JondoFix/AscendiaPets.cs` draws it beside whoever the server names (`ascendia/pets`): worn, on foot, out of fights, with no other pet in the appearance window. `PetSteps.cs` walks it, and the tests walk the same code |
+| Its frames | Bent from the owner's one drawing: 24 standing, 16 walking, turned round to go left. It has no back, so it walks up the map as it walks across it |
+
+The owner asked for the Dragoone's animations. The client plays those with the Dragoone's own cut-up drawing, which one flat picture
+cannot take the place of. **Not verified in the real client:** its size, its distance and its pace there, and the pet's tooltip.
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are

@@ -131,6 +131,28 @@ await Step("multiplayer: chat crosses", async () =>
     Failure.Unless(line.SenderCharacterId == beaId, "wrong sender");
     return "\"hello from bea\" heard by the other player";
 });
+const int Snaggleflame = 21838, PetSlot = 8;
+await Step("pet: each new character wears Snaggleflame, which the client mod draws beside both", async () =>
+{
+    foreach (long id in new[] { anaId, beaId })
+    {
+        var rows = host.Query("world.db", "SELECT Position, Effects FROM CharacterItems WHERE CharacterId = $i AND Gid = $g", ("$i", id), ("$g", Snaggleflame));
+        Failure.Unless(rows.Count == 1 && (long)rows[0][0]! == PetSlot && ((string)rows[0][1]!).Contains("111"), $"{id} has {rows.Count}");
+    }
+    await Player.UntilAsync(() => ana.Bag.Any(o => o.Value.Gid == Snaggleflame && o.Value.Position == PetSlot), "the pet in the client's inventory");
+    var (status, body) = await Host.PostAsync("ascendia/pets", new { token = anaToken });
+    var owners = body.GetProperty("pets").EnumerateArray().Where(p => p.GetProperty("item").GetInt32() == Snaggleflame).Select(p => p.GetProperty("actor").GetInt64()).ToList();
+    Failure.Unless(status == HttpStatusCode.OK && owners.Order().SequenceEqual(new[] { anaId, beaId }.Order()), $"answered {status} {body}");
+    int uid = ana.Bag.First(o => o.Value.Gid == Snaggleflame).Key;
+    foreach (int position in new[] { Bag, PetSlot })
+    {
+        await ana.SendAsync(new ObjectSetPositionRequest(1, uid, position));
+        await Player.UntilAsync(() => ana.Bag[uid].Position == position && Stored(uid) == position, $"position {position}");
+        (_, body) = await Host.PostAsync("ascendia/pets", new { token = anaToken });
+        Failure.Unless(body.GetProperty("pets").EnumerateArray().Any(p => p.GetProperty("actor").GetInt64() == anaId) == (position == PetSlot), $"at {position}: {body}");
+    }
+    return "worn, bound, told to the client; gone from the map when taken off, and back when put on";
+});
 await Step("movement: walk, seen by the other player", async () =>
 {
     var floor = Board.Floor(repository, "map_walkable_cells.json", ana.Map);
@@ -462,7 +484,19 @@ await Step("persistence: both leave, note the state", async () =>
     return $"map {before[0][1]}, cell {before[0][2]}, level {before[0][0]}, {bagBefore.Count} objects, {barBefore.Count} spells on the bar";
 }, vital: true);
 await Step("server stops when asked", async () => $"exit code 0 and every port closed in {(await host.StopAsync(anaToken)).TotalSeconds:0.0} s", vital: true);
+// Test setup: the second character becomes one from before the starter pet.
+host.Query("world.db", "DELETE FROM CharacterItems WHERE CharacterId = $i AND Gid = $g", ("$i", beaId), ("$g", Snaggleflame));
+host.Query("world.db", "DELETE FROM CharacterAscendiaMarks WHERE CharacterId = $i AND Mark = 'gift:starter-pet'", ("$i", beaId));
 await Step("server starts again on the same data", async () => $"ready in {(await host.StartAsync()).TotalSeconds:0} s", vital: true);
+await Step("pet: a character from before it is given one at the start, and nobody a second", () =>
+{
+    foreach (long id in new[] { anaId, beaId })
+    {
+        long held = (long)host.Query("world.db", "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId = $i AND Gid = $g AND Position = $p", ("$i", id), ("$g", Snaggleflame), ("$p", PetSlot))[0][0]!;
+        Failure.Unless(held == 1, $"{id} wears {held}");
+    }
+    return Task.FromResult("one each, worn");
+});
 await Step("persistence: same character after the restart", async () =>
 {
     Same("character", before, Sheet());
