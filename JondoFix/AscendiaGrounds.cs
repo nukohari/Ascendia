@@ -7,6 +7,7 @@ using HarmonyLib;
 using Il2CppCore.UILogic.GameUICore;
 using MelonLoader;
 using UnityEngine;
+using UnityEngine.UIElements;
 
 namespace JondoFix
 {
@@ -26,7 +27,7 @@ namespace JondoFix
 
         private sealed class Ground
         {
-            public string Picture;
+            public string Name, Picture;
             public float Width, X, Top;
         }
 
@@ -40,13 +41,21 @@ namespace JondoFix
         private static SpriteRenderer _figure;
         private static Texture2D _texture;
 
-        private static void Postfix(MapComplementaryInfo message)
+        /// <summary>The corner of the screen that names the map, and its line of coordinates, level and bonus.</summary>
+        private static readonly string[] MapsOwnLines = { "ctr_mapCoordsLevel", "ctr_mapReward" };
+        private static MapInfoUI _corner;
+        private static TextElement _nameLabel;
+        private static readonly List<VisualElement> Unseen = new List<VisualElement>();
+
+        private static void Postfix(MapInfoUI __instance, MapComplementaryInfo message)
         {
             try
             {
                 if (message == null) return;
                 _map = message.MapId();
                 _arrivedAt = Time.frameCount;
+                _corner = __instance;
+                _nameLabel = null;
             }
             catch (Exception ex) { Warn(ex); }
         }
@@ -61,6 +70,7 @@ namespace JondoFix
                 if (!_grounds.TryGetValue(_map, out var ground)) return;
                 // Often while the map is still coming, then now and then for what the client adds later.
                 int since = Time.frameCount - _arrivedAt;
+                if (_shownMap == _map) NameIt(ground.Name, since);
                 if (since % (since < 300 ? 5 : 60) != 0) return;
                 var entities = GameObject.Find("entities");
                 // Without them the client is not on a map any more: the login, or the choice of a character.
@@ -102,6 +112,28 @@ namespace JondoFix
             return true;
         }
 
+        /// <summary>
+        /// The map's name in the corner, written again whenever the client writes its own. While the world map is open
+        /// the corner names what the mouse is on there, so it is left alone.
+        /// </summary>
+        private static void NameIt(string name, int since)
+        {
+            if (_corner == null) return;
+            if (_nameLabel == null || since % 60 == 0)
+            {
+                var root = _corner.Root();
+                _nameLabel = NativeShop.FindNode(root, "lbl_mapName", 0)?.TryCast<TextElement>();
+                foreach (string line in MapsOwnLines)
+                {
+                    var element = NativeShop.FindNode(root, line, 0);
+                    if (element == null || Unseen.Any(e => e.Pointer == element.Pointer)) continue;
+                    element.style.visibility = new StyleEnum<Visibility>(Visibility.Hidden);
+                    Unseen.Add(element);
+                }
+            }
+            if (_nameLabel != null && !_corner.m_isMapOpened && _nameLabel.text != name) _nameLabel.text = name;
+        }
+
         private static void Hide()
         {
             foreach (var renderer in UnityEngine.Object.FindObjectsOfType<Renderer>())
@@ -133,6 +165,10 @@ namespace JondoFix
             foreach (var renderer in Hidden)
                 if (renderer != null) renderer.enabled = true;
             Hidden.Clear();
+            // The name is the client's to write: it did when the next map came.
+            _nameLabel = null;
+            foreach (var element in Unseen) element.style.visibility = new StyleEnum<Visibility>(StyleKeyword.Null);
+            Unseen.Clear();
         }
 
         /// <summary>Once, for the log: where the picture is, what sees it, and what else is drawn there.</summary>
@@ -168,6 +204,7 @@ namespace JondoFix
                 foreach (var row in doc.RootElement.GetProperty("grounds").EnumerateArray())
                     grounds[row.GetProperty("map").GetInt64()] = new Ground
                     {
+                        Name = row.GetProperty("name").GetString(),
                         Picture = row.GetProperty("picture").GetString(),
                         Width = row.GetProperty("width").GetSingle(),
                         X = row.GetProperty("x").GetSingle(),

@@ -299,7 +299,7 @@ namespace JondoFix
             return null;
         }
 
-        private static VisualElement FindNode(VisualElement node, string name, int depth)
+        internal static VisualElement FindNode(VisualElement node, string name, int depth)
         {
             if (node == null || depth > 16) return null;
             if (node.name == name) return node;
