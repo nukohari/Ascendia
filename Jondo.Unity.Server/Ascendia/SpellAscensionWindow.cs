@@ -21,17 +21,24 @@ namespace Jondo.Unity.Server.Ascendia
         {
             var spells = SpellAscension.SpellsOf(session);
             var made = SpellAscension.Load(session.CharacterId);
-            if (!spells.Contains(chosen)) chosen = spells.FirstOrDefault();
+            var gift = SpellAscension.GiftFor(session);
+            // It opens on one that the gift is for.
+            if (!spells.Contains(chosen)) chosen = spells.FirstOrDefault(gift ?? (_ => true), spells.FirstOrDefault());
+            bool first = Figures.Unlocks.Keys.Any(r => AscendedForge.FreeUnlocks(session.CharacterId, r) > 0);
             return new
             {
                 said,
                 fighting = session.State.IsInFight,
-                shards = AscendiaBalance.Current.AscendedMonsters.Rarities.Select(r => new { id = r.Id, name = r.Name, colour = r.Colour, held = AscensionShards.Held(session, r.Shard) }),
+                shards = AscendiaBalance.Current.AscendedMonsters.Rarities.Select(r => new { id = r.Id, name = r.Name, colour = r.Colour, held = first ? AscendedForge.HeldForGift(session, r.Shard) : AscensionShards.Held(session, r.Shard) }),
+                // Said of the spell shown while a gift waits for another.
+                note = gift != null && !gift(chosen) && (made.GetValueOrDefault(chosen)?.Slots ?? 0) == 0 ? "Lysera's gift is not for this spell. Pick one of the bright ones on the left." : "",
                 spells = spells.Select(s => new
                 {
                     id = s,
                     name = SpellAscension.NameOf(s),
                     icon = DreamSpells.IconOf(s),
+                    // Those a waiting gift cannot be used on are drawn dark.
+                    fits = gift == null || gift(s),
                     // What each slot holds, by its rarity: "" for a closed one, "-" for an empty one.
                     slots = Enumerable.Range(1, Figures.Slots.Count).Select(n => made.GetValueOrDefault(s) is not { } of || n > of.Slots ? ""
                         : Figures.Enhancement(of.In(n)) is { } worn ? worn.Rarity : "-"),
@@ -43,8 +50,9 @@ namespace Jondo.Unity.Server.Ascendia
         private static object About(GameSession session, int spell, AscendedSpell made)
         {
             int level = session.State.CharacterLevel;
-            // An empty price is a gift's, which the window calls free.
-            var free = Figures.Unlocks.Keys.ToDictionary(r => r, r => SpellAscension.UnlockIsFree(session, spell, r));
+            // The first one's price is told before its slot is open, and can be paid once it is.
+            bool opens = made.Slots > 0 || SpellAscension.SlotIsFree(session, spell, 1);
+            var first = Figures.Unlocks.Keys.ToDictionary(r => r, r => opens && AscendedForge.FreeUnlocks(session.CharacterId, r) > 0);
             return new
             {
                 id = spell,
@@ -70,8 +78,11 @@ namespace Jondo.Unity.Server.Ascendia
                     refusal = SpellAscension.Refusal(e, spell, level) ?? "",
                     unlocked = made.Unlocked.ContainsKey(e.Id),
                     slot = made.Unlocked.GetValueOrDefault(e.Id),
-                    price = Price(free[e.Rarity] ? Nothing : Figures.Unlocks[e.Rarity]),
-                    can = free[e.Rarity] || Affords(session, Figures.Unlocks[e.Rarity]),
+                    // An empty price is a gift's, which the window calls free.
+                    price = Price(first[e.Rarity] ? Figures.FirstUnlock : Figures.Unlocks[e.Rarity]),
+                    can = first[e.Rarity] ? made.Slots > 0 && Affords(session, Figures.FirstUnlock, AscendedForge.HeldForGift) : Affords(session, Figures.Unlocks[e.Rarity]),
+                    // What the tutorial's player is looking for.
+                    gift = first[e.Rarity],
                 }),
             };
         }
@@ -84,8 +95,8 @@ namespace Jondo.Unity.Server.Ascendia
 
         private static string Some(int count, string what) => count == 1 ? $"1 {what}" : $"{count} {what}s";
 
-        private static bool Affords(GameSession session, IReadOnlyDictionary<string, int> cost)
-            => cost.All(c => AscensionShards.Held(session, AscendiaBalance.Current.AscendedMonsters.Rarity(c.Key)!.Shard) >= c.Value);
+        private static bool Affords(GameSession session, IReadOnlyDictionary<string, int> cost, Func<GameSession, int, int>? held = null)
+            => cost.All(c => (held ?? AscensionShards.Held)(session, AscendiaBalance.Current.AscendedMonsters.Rarity(c.Key)!.Shard) >= c.Value);
 
         internal static string Explain(SpellEnhancement e) => e.Effect switch
         {

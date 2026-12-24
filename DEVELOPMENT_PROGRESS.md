@@ -255,7 +255,7 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
   Everything is taken and given in one transaction, and a repeated call changes nothing.
 - The Spark Dofus and its three materials take the place of four more unused templates (21834 to 21837).
 - Bound items carry the game's own mark (effect 981), which trades, the marketplace and the bank already refuse.
-- The tutorial pays one first slot and one Common enhancement, spent in the Spell Ascension window, instead of 1,500 bound shards.
+- The tutorial pays one first slot, and one Common enhancement for 2 shards, spent in the Spell Ascension window, instead of 1,500 bound shards.
 - `CharacterAscendiaMarks` keeps what was given, made and is still free. Rolling back: drop the table and its migration's row.
 - Ascended gear (`Ascendia/GearForge.cs`): one piece and one rarity's shards on Dorrin's table become the piece with 5 to 30% more, once. It
   stays the same item, with a line (effect 990) that names its rarity. Aguria, by the Astrub zaap, gives half the shards for it. AP, MP, range
@@ -277,9 +277,13 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 enhancement, the craft, staying and leaving, a return, and the enhancement lesson for every class. `Ascendia.Smoke` talks to
 Vaelor over the network, from his first line to the end.
 
+**Second visit by the owner, 2026-12-24** (84af3ce): the words show as written, and the client's log agrees. Changed after it: the quest box's lines
+overlapped; the shards were given after the fight and not shown on its end screen; the first unlock costs 2 Common shards and
+Spell Ascension opens on a spell the gift is for (it opened on one that asked for 1,500 shards); and the screen goes grey but
+for the button to click. **None of these four has been seen in the real client yet.**
+
 **First visit by the owner, 2026-12-24** (ec21672): both fights, the shard and the gift worked, but the client showed its own words in
-every talk, so nothing could be followed. **Not verified in the real client:** everything since then, which is the words in the talk
-window, the box, the lit buttons, the forge and the completion window.
+every talk, so nothing could be followed. **Not verified in the real client:** the forge and the completion window.
 
 ## Earlier answers: rates, professions and gear
 

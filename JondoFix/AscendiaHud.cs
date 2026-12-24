@@ -79,6 +79,7 @@ namespace JondoFix
             {
                 foreach (var window in Windows.Values) if (window.IsOpen) window.Close();
                 TickGuide(false);
+                Spotlight(false);
                 return;
             }
             TickSpells();
@@ -87,10 +88,12 @@ namespace JondoFix
             if (!shown)
             {
                 if (_bar != null) _bar.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+                Spotlight(false);
                 return;
             }
             if (_state == null) return;
             Place();
+            Spotlight(true);
             if (Time.frameCount % 120 == 0) foreach (string name in Buttons) Dress(name);
         }
 
@@ -426,7 +429,7 @@ namespace JondoFix
             card.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             Round(card, 7f);
             AscendiaArt.Back(card, "card_" + id, Tile);
-            if (!current && !can) card.style.opacity = new StyleFloat(0.5f);
+            if (!current && !can || id != "awakened" && AskedFor("difficulty")) card.style.opacity = new StyleFloat(0.35f);
 
             if (AscendiaArt.Picture("card_" + id) == null)
             {

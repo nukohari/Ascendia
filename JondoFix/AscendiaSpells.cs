@@ -121,7 +121,7 @@ namespace JondoFix
                 }
                 return;
             }
-            string now = string.Join("|", AscendiaArt.Version, _spell, _slot, _confirm, _spellsSaid, _spellsText);
+            string now = string.Join("|", AscendiaArt.Version, AskedFor("spells"), _spell, _slot, _confirm, _spellsSaid, _spellsText);
             if (now == _spellsDrawn) return;
             _spellsDrawn = now;
 
@@ -216,6 +216,8 @@ namespace JondoFix
                 int id = spell.GetProperty("id").GetInt32();
                 if (id == _spell) Light(SpellRows[id].Line, "row_current", Chosen, "row_current", Chosen);
                 else Light(SpellRows[id].Line, "row", Tile, "row_hover", TileLit);
+                // Dark while the tutorial's gift waits for another one.
+                SpellRows[id].Line.style.opacity = new StyleFloat(!spell.TryGetProperty("fits", out var fits) || fits.GetBoolean() ? 1f : 0.35f);
                 int i = 0;
                 foreach (var slot in spell.GetProperty("slots").EnumerateArray()) Socket(SpellRows[id].Marks[i++], slot.GetString());
             }
@@ -275,19 +277,24 @@ namespace JondoFix
 
         private static float LineOf(float size) => Mathf.Ceil(size * 1.32f);
 
-        private static int Lines(string text, float size, float width, bool bold)
+        private static int Lines(string text, float size, float width, bool bold) => Broken(text, size, width, bold).Count;
+
+        /// <summary>A text cut where it has to go on to the next line.</summary>
+        private static List<string> Broken(string text, float size, float width, bool bold)
         {
             float letter = size * (bold ? 0.62f : 0.57f), at = 0f;
-            int lines = 1;
+            var lines = new List<string> { "" };
             foreach (string word in text.Split(' '))
             {
                 float length = word.Length * letter;
                 if (at > 0f && at + letter + length > width)
                 {
-                    lines++;
+                    lines.Add(word);
                     at = length;
+                    continue;
                 }
-                else at += (at > 0f ? letter : 0f) + length;
+                lines[lines.Count - 1] += (at > 0f ? " " : "") + word;
+                at += (at > 0f ? letter : 0f) + length;
             }
             return lines;
         }
@@ -348,8 +355,9 @@ namespace JondoFix
             title.style.marginLeft = new StyleLength(14f);
             head.Add(title);
             Words(title, spell.GetProperty("name").GetString(), 26f, Color.white, AboutWidth - 80f, true);
-            string note = fighting ? "Nothing can be changed during a fight." : _spellsSaid;
-            Words(title, note.Length > 0 ? note : "What you unlock stays yours.", 15f, fighting ? Gold : note.Length > 0 ? Good : Faint, AboutWidth - 80f);
+            string unfit = all.TryGetProperty("note", out var told) ? told.GetString() ?? "" : "";
+            string note = fighting ? "Nothing can be changed during a fight." : unfit.Length > 0 ? unfit : _spellsSaid;
+            Words(title, note.Length > 0 ? note : "What you unlock stays yours.", 15f, fighting || unfit.Length > 0 ? Gold : note.Length > 0 ? Good : Faint, AboutWidth - 80f);
             Divider(into);
 
             // ─── The slots ───
@@ -407,6 +415,8 @@ namespace JondoFix
                     button.style.marginRight = new StyleLength(0f);
                     button.style.marginTop = new StyleLength(4f);
                     card.Add(button);
+                    // The tutorial's first thing to press here.
+                    if (!taken && can && number == 1 && AskedFor("spells")) Ring(button, 0f);
                 }
                 if (open) OnPress(card, () =>
                 {
@@ -431,12 +441,16 @@ namespace JondoFix
             }
 
             // ─── The figures ───
-            var table = Well(into);
+            // While the tutorial asks for an enhancement they come first, so that nobody has to look for them.
+            var figures = new VisualElement();
+            figures.style.flexShrink = new StyleFloat(0f);
+            if (!AskedFor("spells")) into.Add(figures);
+            var table = Well(figures);
             Figures(table, "", "Base", "Now", false, true);
             int line = 0;
             foreach (var figure in spell.GetProperty("figures").EnumerateArray())
                 Figures(table, figure.GetProperty("name").GetString(), figure.GetProperty("plain").GetString(), figure.GetProperty("now").GetString(), line++ % 2 == 0, false);
-            Divider(into);
+            Divider(figures);
 
             // ─── The enhancements ───
             Words(into, "Enhancements", 20f, Color.white, AboutWidth, true);
@@ -460,14 +474,21 @@ namespace JondoFix
                 Words(words, one.GetProperty("name").GetString(), 17f, fits ? Parsed(one.GetProperty("colour").GetString()) : Off, width, true);
                 Words(words, about, 14f, fits ? Faint : Off, width);
                 if (slot > 0) Write(row, $"In slot {slot}", 16f, Good, true).style.marginRight = new StyleLength(14f);
-                else if (unlocked && fits) row.Add(Press("Put in", !fighting, () => AskSpells("equip", id, _slot)));
+                else if (unlocked && fits) {
+                    var put = Press("Put in", !fighting, () => AskSpells("equip", id, _slot));
+                    if (AskedFor("spells")) Ring(put, 0f);
+                    row.Add(put);
+                }
                 else if (unlocked) Write(row, "Unlocked", 16f, Off).style.marginRight = new StyleLength(14f);
                 else if (fits)
                 {
                     Price(row, one.GetProperty("price"), shards, can);
-                    row.Add(Spend("unlock " + id, "Unlock", can && !fighting, () => AskSpells("unlock", id)));
+                    var unlock = Spend("unlock " + id, "Unlock", can && !fighting, () => AskSpells("unlock", id));
+                    if (can && AskedFor("spells") && one.TryGetProperty("gift", out var gift) && gift.GetBoolean()) Ring(unlock, 0f);
+                    row.Add(unlock);
                 }
             }
+            if (AskedFor("spells")) into.Add(figures);
         }
 
         /// <summary>A button that spends shards: it asks before it does.</summary>

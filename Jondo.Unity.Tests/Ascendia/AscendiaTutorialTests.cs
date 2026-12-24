@@ -78,8 +78,8 @@ public sealed class AscendiaTutorialTests : IDisposable
         Assert.True(await FightAsync(session, won: true, "What makes them different?", "Let's do it."));
         await AscendiaTutorial.OnMapLoadedAsync(session);
         await AscendiaTutorial.OnMapLoadedAsync(session);
-        // One shard, and it is the lesson's: it can be neither traded nor spent.
-        Assert.Equal((AscendiaTutorial.AfterAscended, 1, 0), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Common), AscensionShards.Held(session, Common)));
+        // Three shards, for the first unlock and the Spark Dofus, and they are the lesson's: they can be neither traded nor spent on anything else.
+        Assert.Equal((AscendiaTutorial.AfterAscended, 3, 0), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Common), AscensionShards.Held(session, Common)));
         await HearAsync(session, "brannik", "ha");
 
         await HearAsync(session, "lysera", "shards", "What do you mean?", "How do I get one?");
@@ -88,8 +88,20 @@ public sealed class AscendiaTutorialTests : IDisposable
         await HearAsync(session, "lysera", "unlock", "Goodbye.");
         var damage = AscendiaBalance.Current.SpellAscension.Enhancement("damage5")!;
         int spell = SpellAscension.SpellsOf(session).First(s => SpellAscension.Refusal(damage, s, session.State.CharacterLevel) == null);
+        // The window opens on a spell the gift is for, whose slot is free, and tells the first one's price before it is open.
+        using (var window = System.Text.Json.JsonDocument.Parse(System.Text.Json.JsonSerializer.Serialize(SpellAscensionWindow.Of(session, 0, ""))))
+        {
+            var shown = window.RootElement.GetProperty("spell");
+            Assert.Null(SpellAscension.Refusal(damage, shown.GetProperty("id").GetInt32(), session.State.CharacterLevel));
+            Assert.True(shown.GetProperty("slots")[0].GetProperty("can").GetBoolean());
+            Assert.Equal(0, shown.GetProperty("slots")[0].GetProperty("price").GetArrayLength());
+            Assert.Equal(2, shown.GetProperty("enhancements").EnumerateArray().First(e => e.GetProperty("id").GetString() == "damage5").GetProperty("price")[0].GetProperty("count").GetInt32());
+            Assert.Equal("", window.RootElement.GetProperty("note").GetString());
+        }
         await SpellAscension.OpenSlotAsync(session, spell);
         await SpellAscension.UnlockAsync(session, spell, damage);
+        await AscendiaTutorial.OnMapLoadedAsync(session);
+        Assert.Equal(1, Equipment.HowMany(session, Common));
         await HearAsync(session, "lysera", "unlocked");
         Assert.Equal(AscendiaTutorial.Equip, AscendiaTutorial.Of(id).Step);
         await HearAsync(session, "lysera", "equip", "Goodbye.");
@@ -290,6 +302,10 @@ public sealed class AscendiaTutorialTests : IDisposable
         Assert.Equal(AscendiaTutorial.Of(session.CharacterId).Step, fight.TutorialStep);
         Assert.Equal(fight.TutorialStep == AscendiaTutorial.FirstFight, Shown(session).Contains("Casting costs AP"));
         bool ascended = fight.Todos.Any(f => f.Ascended != null);
+        // The end screen shows what it leaves.
+        var falls = AscendiaTutorial.Shown(fight, session).ToDictionary(f => f.Item, f => f.Count);
+        Assert.Equal(fight.TutorialStep == AscendiaTutorial.AscendedFight ? 3 : 0, falls.GetValueOrDefault(Common));
+        Assert.Equal(fight.TutorialStep == AscendiaTutorial.AwakenedFight ? 3 : 0, falls.GetValueOrDefault(Fragment));
         int mine = fight.EquipoDe(session.CharacterId);
         await FightHandler.TestFinishAsync(session.Stream, fight, won ? mine : 1 - mine);
         for (int i = 0; i < 100 && (session.State.IsInFight || FightHandler.FightOf(session.CharacterId) != null); i++) await Task.Delay(100);
