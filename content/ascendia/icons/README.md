@@ -41,7 +41,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `anvil.png` | 512 x 426, transparent | Dorrin's anvil on the tutorial island, by the owner. It stands there as a character does too |
 | `fountain.png`, `paving.png` | 717 x 693, transparent | The Ascension Altar in the middle of the tutorial island, a fountain by the owner, and the loose stones round it. They are cut from one picture and have to stay the same size: the stones lie on the ground (`../grounds.json`), the fountain stands on it (`../characters.json`) |
 | `altar_loop.png` | 3840 x 1856, transparent | The altar with its water moving: 32 frames of 480 x 464, made from `fountain.png`. Take it away and the altar stands still |
-| `dummy.png`, `dummy_flipped.png` | 394 x 520, transparent | The training dummy, by the owner, and the same turned round |
+| `dummy.png`, `dummy_flipped.png` | 394 x 571, transparent | The training dummy, by the owner, and the same turned round |
 | `pillar.png`, `pillar_broken.png`, `rubble.png` | 156 x 386, 434 x 296 and 372 x 178, transparent | The two pillars of the tutorial island, by the owner, and the small stones beside the broken one, which lie on the ground |
 | `tree_orange.png`, `tree_maple.png`, `tree_bare.png` | 480 x 516, transparent | Trees at the edge of the tutorial island, by the owner, two of them more than once. They are drawn with the ground, where nobody can walk behind them |
 
