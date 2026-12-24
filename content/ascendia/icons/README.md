@@ -43,7 +43,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `altar_loop.png` | 3840 x 1856, transparent | The altar with its water moving: 32 frames of 480 x 464, made from `fountain.png`. Take it away and the altar stands still |
 | `dummy.png`, `dummy_flipped.png` | 394 x 520, transparent | The training dummy, by the owner, and the same turned round |
 | `pillar.png`, `pillar_broken.png`, `rubble.png` | 156 x 386, 434 x 296 and 372 x 178, transparent | The two pillars of the tutorial island, by the owner, and the small stones beside the broken one, which lie on the ground |
-| `tree_orange.png`, `tree_maple.png`, `tree_bare.png` | 480 x 516, transparent | Trees at the edge of the tutorial island, by the owner. They are drawn with the ground, where nobody can walk behind them |
+| `tree_orange.png`, `tree_maple.png`, `tree_bare.png` | 480 x 516, transparent | Trees at the edge of the tutorial island, by the owner, two of them more than once. They are drawn with the ground, where nobody can walk behind them |
 
 The five rarities have their own emblems, by the owner, shown in their own colours: `emblem_common.png`, `emblem_uncommon.png`,
 `emblem_rare.png`, `emblem_epic.png` and `emblem_legendary.png`, 256 x 211. Rings can have theirs too, `aura_common.png` to
