@@ -1,5 +1,5 @@
 {
-  "comment": "Ascendia's own items. The client can only show items it has a template for, so each takes the place of one the game left unused: 'id' is that template (here, markers of the 15th anniversary event of 2019, which nothing gives or asks for). The server rewrites the template at each start and JondoFix does the same in the client, from this file. 'type' is the client's item type (15, miscellaneous resource: bank, trade and the resources marketplace). 'picture' is a PNG in content/ascendia/icons. 'gives' is what one given to a character carries. A 'starter' is given once to every character, worn from the start, and bound to it. 'pet' is how one looks beside its owner: its 'height' on the map, the point of the picture its 'feet' are at, and its frames standing ('idle') and walking ('walk'), drawn facing right.",
+  "comment": "Ascendia's own items. The client can only show items it has a template for, so each takes the place of one the game left unused: 'id' is that template (here, markers of the 15th anniversary event of 2019, which nothing gives or asks for). The server rewrites the template at each start and JondoFix does the same in the client, from this file. 'type' is the client's item type (15, miscellaneous resource: bank, trade and the resources marketplace). 'picture' is a PNG in content/ascendia/icons. 'gives' is what one given to a character carries. A 'starter' is given once to every character, worn from the start, and bound to it. 'pet' is how one looks beside its owner: its 'height' on the map, the point of the picture that is on the ground ('feet': the middle of its shadow), and its frames, drawn facing right: 'hover' is three beats of its wings, and 'fly' is one beat for each of three poses, from slow to full speed ('seconds' is one beat at full speed).",
   "items": [
     { "id": 21829, "name": "Common Ascension Shard",    "type": 15, "level": 1, "picture": "shard_common",
       "description": "A grey splinter of Ascension, left behind by a Common Ascended Monster. Enough of them can be traded for an Uncommon one." },
@@ -22,8 +22,8 @@
     { "id": 21838, "name": "Snaggleflame",              "type": 18, "level": 1, "picture": "snaggleflame",
       "description": "All teeth and no aim. It hatched beside you, decided you were its favourite person, and has followed you ever since.",
       "gives": { "ap": 1 }, "starter": true,
-      "pet": { "height": 62, "feet": [0.6, 0.095],
-        "idle": { "picture": "snaggleflame_idle", "frames": 24, "columns": 8, "seconds": 2 },
-        "walk": { "picture": "snaggleflame_walk", "frames": 16, "columns": 8, "seconds": 0.62 } } }
+      "pet": { "height": 82, "feet": [0.4955, 0.057],
+        "hover": { "picture": "snaggleflame_hover", "frames": 48, "columns": 8, "seconds": 2.1 },
+        "fly": { "picture": "snaggleflame_fly", "frames": 48, "columns": 8, "seconds": 0.46 } } }
   ]
 }

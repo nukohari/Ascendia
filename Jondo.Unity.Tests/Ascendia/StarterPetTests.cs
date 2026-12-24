@@ -106,13 +106,14 @@ public sealed class StarterPetTests : IDisposable
         using var file = System.Text.Json.JsonDocument.Parse(File.ReadAllText(Paths.ContentFile(AscendiaItems.File)));
         var item = file.RootElement.GetProperty("items").EnumerateArray().Single(i => i.GetProperty("id").GetInt32() == Snaggleflame);
         Assert.True(File.Exists(Picture(item.GetProperty("picture").GetString()!)));
-        foreach (string loop in new[] { "idle", "walk" })
+        foreach (string loop in new[] { "hover", "fly" })
         {
             var row = item.GetProperty("pet").GetProperty(loop);
             byte[] png = File.ReadAllBytes(Picture(row.GetProperty("picture").GetString()!));
             int Side(int at) => png[at] << 24 | png[at + 1] << 16 | png[at + 2] << 8 | png[at + 3];
             int frames = row.GetProperty("frames").GetInt32(), columns = row.GetProperty("columns").GetInt32();
-            Assert.Equal((192 * columns, 256 * (frames / columns)), (Side(16), Side(20)));
+            Assert.Equal((288 * columns, 296 * (frames / columns)), (Side(16), Side(20)));
+            Assert.Equal(0, frames % (loop == "fly" ? PetSteps.Leans : PetSteps.Beats));
         }
         static string Picture(string name) => Paths.ContentFile($"ascendia/icons/{name}.png");
     }
@@ -120,49 +121,77 @@ public sealed class StarterPetTests : IDisposable
     // ─── Its steps, as the client mod takes them ────────────────────────────────────
 
     [Fact]
-    public void It_trots_after_its_owner_and_stands_when_it_has_caught_up()
+    public void It_flies_beside_its_owner_at_any_pace_and_hovers_when_it_stands()
     {
         var pet = new PetSteps();
-        float owner = Walk(pet, 0, 0, 0, 0.5f);
-        Assert.False(pet.Walking);
-        float left = pet.X;
+        var at = Walk(pet, (0, 0), 0, 0, 0.5f);
+        Assert.False(pet.Shows(48, 48).Flies);
 
-        owner = Walk(pet, owner, 0, 300, 2f);
-        Assert.True(pet.Walking && !pet.FacesLeft);
-        Assert.InRange(owner - pet.X, PetSteps.Lead, 3 * PetSteps.Lead);
-        Assert.True(pet.X > left + 300);
+        foreach (float pace in new[] { 120f, 300f, 600f })
+        {
+            at = Walk(pet, at, pace, 0, 2f);
+            Assert.True(pet.Shows(48, 48).Flies && !pet.FacesLeft);
+            Assert.InRange(at.X - pet.X, PetSteps.Aside - PetSteps.Closer - 6, PetSteps.Aside);
+        }
+        Assert.Equal(1f, pet.Lean, 2);
 
-        owner = Walk(pet, owner, 0, 0, 1.5f);
-        Assert.False(pet.Walking);
-        Assert.InRange(owner - pet.X, PetSteps.Lead - 1, PetSteps.Lead + 15);
-
-        owner = Walk(pet, owner, 0, -300, 2f);
-        Assert.True(pet.Walking && pet.FacesLeft);
+        at = Walk(pet, at, 0, 0, 2f);
+        Assert.False(pet.Shows(48, 48).Flies);
+        Assert.InRange(at.X - pet.X, PetSteps.Aside - 2, PetSteps.Aside + 2);
     }
 
     [Fact]
-    public void It_steps_out_from_under_its_owner_and_is_put_beside_it_after_a_jump()
+    public void It_goes_round_to_its_owners_other_side_when_it_turns_back()
+    {
+        var pet = new PetSteps();
+        var at = Walk(pet, (0, 0), 240, 120, 1.5f);
+        // Going up to the right, across the way is up to the left.
+        Assert.True(pet.X < at.X - 40 && pet.Y > at.Y && !pet.FacesLeft);
+        at = Walk(pet, at, -240, 120, 1.5f);
+        Assert.True(pet.X > at.X + 40 && pet.FacesLeft);
+        // Straight up it stays on that side, looking the same way.
+        at = Walk(pet, at, 0, 150, 1.5f);
+        Assert.True(pet.X > at.X + 40 && pet.FacesLeft);
+    }
+
+    [Fact]
+    public void It_is_put_beside_its_owner_after_a_jump()
     {
         var pet = new PetSteps();
         pet.Place(0, 0);
-        for (int i = 0; i < 120; i++) pet.Step(-PetSteps.Lead, 5, 1 / 60f, 2, 0.6f);
-        Assert.True(Math.Abs(pet.X + PetSteps.Lead) > PetSteps.Lead / 2, $"it stays at {pet.X}, on its owner");
-        pet.Step(800, -300, 1 / 60f, 2, 0.6f);
-        Assert.Equal((800 - PetSteps.Lead, false), (pet.X, pet.Walking));
+        pet.Step(800, -300, 1 / 60f, 2.1f, 0.46f);
+        Assert.Equal((800 - PetSteps.Aside, 0f, false), (pet.X, pet.Lean, pet.FacesLeft));
+    }
+
+    [Theory, InlineData(1 / 240f), InlineData(1 / 60f), InlineData(1 / 10f), InlineData(1 / 2f)]
+    public void It_keeps_up_whatever_the_frame_rate_and_shows_only_frames_it_has(float frame)
+    {
+        var pet = new PetSteps();
+        float x = 0;
+        pet.Place(0, 0);
+        for (float t = 0; t < 4; t += frame)
+        {
+            if (t < 2) x += 280 * frame;
+            pet.Step(x, 0, frame, 2.1f, 0.46f);
+            Assert.InRange(pet.Shows(48, 48).Frame, 0, 47);
+            Assert.InRange(Math.Abs(pet.X - x), 0, 2.5f * PetSteps.Aside);
+        }
+        Assert.InRange(x - pet.X, PetSteps.Aside - 6, PetSteps.Aside + 6);
     }
 
     /// <summary>The owner walks for a while at a speed; where it ends. The pet never jumps meanwhile.</summary>
-    private static float Walk(PetSteps pet, float x, float y, float speed, float seconds)
+    private static (float X, float Y) Walk(PetSteps pet, (float X, float Y) at, float paceX, float paceY, float seconds)
     {
+        pet.Step(at.X, at.Y, 1 / 60f, 2.1f, 0.46f);
         for (float t = 0; t < seconds; t += 1 / 60f)
         {
             float before = pet.X;
-            x += speed / 60f;
-            pet.Step(x, y, 1 / 60f, 2, 0.6f);
+            at = (at.X + paceX / 60f, at.Y + paceY / 60f);
+            pet.Step(at.X, at.Y, 1 / 60f, 2.1f, 0.46f);
             Assert.InRange(pet.Phase, 0f, 1f);
-            if (before != 0) Assert.True(Math.Abs(pet.X - before) < 16, $"a step of {pet.X - before}");
+            Assert.True(Math.Abs(pet.X - before) < 20, $"a step of {pet.X - before}");
         }
-        return x;
+        return at;
     }
 
     private static long Old(string name)

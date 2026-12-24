@@ -14,7 +14,7 @@ namespace JondoFix
     /// </summary>
     /// <remarks>
     /// The client's own pets are moved by skeletons, which one drawing does not have, so these are frames of the drawing,
-    /// drawn here and walked by <see cref="PetSteps"/>. Who has one is the server's answer (<c>ascendia/pets</c>), asked
+    /// drawn here and flown by <see cref="PetSteps"/>. Who has one is the server's answer (<c>ascendia/pets</c>), asked
     /// with the session's own token: again as soon as the actors on the map change, and every couple of seconds besides.
     /// </remarks>
     internal static class AscendiaPets
@@ -34,7 +34,7 @@ namespace JondoFix
         {
             public float Height;
             public Vector2 Feet;
-            public Loop Idle, Walk;
+            public Loop Hover, Fly;
         }
 
         private sealed class Drawn
@@ -78,8 +78,8 @@ namespace JondoFix
                 {
                     Height = pet.GetProperty("height").GetSingle(),
                     Feet = new Vector2(feet[0].GetSingle(), feet[1].GetSingle()),
-                    Idle = LoopOf(pet.GetProperty("idle")),
-                    Walk = LoopOf(pet.GetProperty("walk")),
+                    Hover = LoopOf(pet.GetProperty("hover")),
+                    Fly = LoopOf(pet.GetProperty("fly")),
                 };
             }
             return kinds;
@@ -130,12 +130,12 @@ namespace JondoFix
             foreach (var pair in wanted)
             {
                 if (!actors.TryGetValue(pair.Key, out var owner) || !_kinds.TryGetValue(pair.Value, out var kind)) continue;
-                Refresh(kind.Idle, kind);
-                Refresh(kind.Walk, kind);
-                if (kind.Idle.Sprites.Length == 0 || kind.Walk.Sprites.Length == 0) continue;
+                Refresh(kind.Hover, kind);
+                Refresh(kind.Fly, kind);
+                if (kind.Hover.Sprites.Length == 0 || kind.Fly.Sprites.Length == 0) continue;
                 if (!Shown.TryGetValue(pair.Key, out var drawn))
                 {
-                    var holder = new GameObject("jondo_pet_" + kind.Idle.Picture);
+                    var holder = new GameObject("jondo_pet_" + kind.Hover.Picture);
                     Shown[pair.Key] = drawn = new Drawn { Item = pair.Value, Holder = holder, Figure = holder.AddComponent<SpriteRenderer>() };
                     // Nothing to see until its owner is.
                     drawn.Figure.enabled = false;
@@ -160,10 +160,10 @@ namespace JondoFix
             var kind = _kinds[drawn.Item];
             var at = drawn.Owner.transform.position;
             var steps = drawn.Steps;
-            steps.Step(at.x, at.y, Time.deltaTime, kind.Idle.Seconds, kind.Walk.Seconds);
-            var sprites = (steps.Walking ? kind.Walk : kind.Idle).Sprites;
-            if (sprites.Length == 0) return;
-            drawn.Figure.sprite = sprites[Math.Min((int)(steps.Phase * sprites.Length), sprites.Length - 1)];
+            steps.Step(at.x, at.y, Time.deltaTime, kind.Hover.Seconds, kind.Fly.Seconds);
+            if (kind.Hover.Sprites.Length == 0 || kind.Fly.Sprites.Length == 0) return;
+            var (flies, frame) = steps.Shows(kind.Hover.Sprites.Length, kind.Fly.Sprites.Length);
+            drawn.Figure.sprite = (flies ? kind.Fly : kind.Hover).Sprites[frame];
             drawn.Figure.flipX = steps.FacesLeft;
             drawn.Holder.transform.position = new Vector3(steps.X, steps.Y, at.z);
 
