@@ -13,7 +13,17 @@ namespace Jondo.Unity.Server.Ascendia
     /// <param name="Id">The unused template's.</param>
     /// <param name="Type">The client's item type: what shelf of the bag and which marketplace it goes to.</param>
     /// <param name="Picture">Its PNG in content/ascendia/icons, without the extension, for the client mod.</param>
-    public sealed record AscendiaItem(int Id, string Name, string Description, int Type, int Level, string Picture);
+    /// <param name="Gives">What one given to a character carries: "ap", or what a rank of an Ascended Dofus can give.</param>
+    /// <param name="Starter">Whether every character is given one (StarterPet).</param>
+    public sealed record AscendiaItem(int Id, string Name, string Description, int Type, int Level, string Picture,
+        IReadOnlyDictionary<string, int>? Gives = null, bool Starter = false)
+    {
+        /// <summary>The game's effect for each thing it gives.</summary>
+        internal IEnumerable<(int Effect, int Value)> Effects()
+            => (Gives ?? new Dictionary<string, int>()).Select(g => (g.Key == "ap" ? ActionPoints : ForgeFigures.Effects[g.Key], g.Value));
+
+        internal const int ActionPoints = 111;
+    }
 
     /// <summary>
     /// Ascendia's items: content/ascendia/items.json put into world.db's templates at each start.
@@ -35,6 +45,9 @@ namespace Jondo.Unity.Server.Ascendia
 
         private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
+        /// <summary>The file's items, whatever the server's settings.</summary>
+        internal static IReadOnlyList<AscendiaItem> Read() => Parse(System.IO.File.ReadAllText(Paths.ContentFile(File)));
+
         internal static IReadOnlyList<AscendiaItem> Parse(string text)
         {
             var items = JsonSerializer.Deserialize<Catalogue>(text, Json)!.Items;
@@ -42,13 +55,17 @@ namespace Jondo.Unity.Server.Ascendia
             foreach (var item in items)
                 if (item.Id <= 0 || item.Type <= 0 || item.Level < 1 || string.IsNullOrWhiteSpace(item.Name) || string.IsNullOrWhiteSpace(item.Description))
                     throw new InvalidDataException($"Ascendia's items: {item.Id} has something missing or out of range.");
+            foreach (var item in items)
+                if (item.Gives?.Any(g => g.Value < 1 || g.Key != "ap" && !ForgeFigures.Effects.ContainsKey(g.Key)) == true)
+                    throw new InvalidDataException($"Ascendia's items: {item.Id} gives something unknown, or none of it.");
+            if (items.Count(i => i.Starter) > 1) throw new InvalidDataException("Ascendia's items: a character starts with one pet, and two are marked.");
             return items;
         }
 
         /// <summary>At startup, after the database and before anything reads a template.</summary>
         public static void Initialize()
         {
-            var items = AscendedMonsters.Enabled ? Parse(System.IO.File.ReadAllText(Paths.ContentFile(File))) : [];
+            var items = AscendedMonsters.Enabled ? Read() : [];
             _names = items.ToDictionary(i => i.Id, i => i.Name);
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();

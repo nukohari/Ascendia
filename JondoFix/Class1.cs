@@ -761,10 +761,13 @@ namespace JondoFix
             AscendiaGrounds.Tick();
             try { AscendedAuras.Tick(); }
             catch (Exception ex) { if (_auraErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Auras: {ex.Message}"); }
+            try { AscendiaPets.Tick(); }
+            catch (Exception ex) { if (_petErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Pets: {ex.Message}"); }
         }
 
         private static int _statueErrors;
         private static int _auraErrors;
+        private static int _petErrors;
         private static int _hudErrors;
 
         public override void OnUpdate()
@@ -779,6 +782,7 @@ namespace JondoFix
             catch (Exception ex) { if (UnityEngine.Time.frameCount % 3600 == 0) MelonLogger.Warning($"[JondoFix] Ascendia items: {ex.Message}"); }
             try { AscendiaHud.Tick(); }
             catch (Exception ex) { if (_hudErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Ascendia buttons: {ex.Message}"); }
+            MapMouse.Tick();
             MapInfoRefresh.Tick();
             InitialHudViewportGuard.Tick();
 

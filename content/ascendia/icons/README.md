@@ -30,6 +30,8 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `divider.png` | 1200 x 24, transparent | The line between two parts of a window |
 | `shard_common.png`, `shard_uncommon.png`, `shard_rare.png`, `shard_epic.png`, `shard_legendary.png` | 256 x 256, transparent | The Ascension Shards, by the owner, in the bag and in every window that shows an item |
 | `spark_fragment.png`, `awakened_core.png`, `dormant_egg.png`, `spark_dofus.png` | 256 x 256, transparent | The three materials of the Spark Dofus and the Dofus itself, by the owner |
+| `snaggleflame.png` | 256 x 256, transparent | Snaggleflame, the pet every character starts with, by the owner |
+| `snaggleflame_idle.png`, `snaggleflame_walk.png` | 1536 x 768 and 1536 x 512, transparent | Snaggleflame standing (24 frames) and walking (16), each of 192 x 256, facing right, bent from the one drawing. `pet` in `../items.json` says how they are played |
 | `emblem.png` | 256 x 211, transparent, no empty margin | Over groups with an Ascended Monster whose rarity has no emblem of its own. Draw it in greys: it is tinted |
 | `aura.png` | 512 x 256, transparent | The ring under an Ascended Monster. In greys too |
 | `seva_face.png`, `aguria_face.png`, `dorrin_face.png` | 256 x 256, transparent | Their faces in the trade window, cut from their pictures. `face` in `../characters.json` names them |
@@ -41,7 +43,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `anvil.png` | 512 x 426, transparent | Dorrin's anvil on the tutorial island, by the owner. It stands there as a character does too |
 | `fountain.png`, `paving.png` | 717 x 693, transparent | The Ascension Altar in the middle of the tutorial island, a fountain by the owner, and the loose stones round it. They are cut from one picture and have to stay the same size: the stones lie on the ground (`../grounds.json`), the fountain stands on it (`../characters.json`) |
 | `altar_loop.png` | 3840 x 1856, transparent | The altar with its water moving: 32 frames of 480 x 464, made from `fountain.png`. Take it away and the altar stands still |
-| `dummy.png`, `dummy_flipped.png` | 394 x 520, transparent | The training dummy, by the owner, and the same turned round |
+| `dummy.png`, `dummy_flipped.png` | 394 x 571, transparent | The training dummy, by the owner, and the same turned round |
 | `pillar.png`, `pillar_broken.png`, `rubble.png` | 156 x 386, 434 x 296 and 372 x 178, transparent | The two pillars of the tutorial island, by the owner, and the small stones beside the broken one, which lie on the ground |
 | `tree_orange.png`, `tree_maple.png`, `tree_bare.png` | 480 x 516, transparent | Trees at the edge of the tutorial island, by the owner, two of them more than once. They are drawn with the ground, where nobody can walk behind them |
 

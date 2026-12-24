@@ -42,6 +42,12 @@ namespace JondoFix
         /// <summary>The map's manager, for the guards of CartographyManager; empty when this client does not need them.</summary>
         internal const string Cartography = "eud";
 
+        /// <summary>What InteractiveCellManager does with the cell under the pointer, each frame; empty: MapMouse leaves clicks alone.</summary>
+        internal const string CellUnderPointer = nameof(Il2CppCore.World.InteractiveCellManager.psu);
+
+        /// <summary>What draws the mark on the cell clicked to walk to, once the client has made it; null before.</summary>
+        internal static UnityEngine.MeshRenderer ClickMark() => Il2CppCore.Engine.Sequencing.Steps.ClickMarkerStep.dwwy?.dgdc?.dgqu;
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bgrt);
         internal const string MenuShopPressed = nameof(BannerMenu.bgtp);

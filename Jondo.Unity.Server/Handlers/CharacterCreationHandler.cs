@@ -238,7 +238,9 @@ namespace Jondo.Unity.Server.Handlers
                                                       colors, TutorialMap, StartingLevel,
                                                       ServerSettings.Current.StartingKamas, ServerSettings.Current.StartingScrollStats, StarterItems,
                                                       TutorialCell);
-            return id == 0 ? (0, "failed") : (id, "");
+            if (id == 0) return (0, "failed");
+            Ascendia.StarterPet.Give(id);
+            return (id, "");
         }
 
         /// <summary>A name for a new character, as the creation screen's die draws one.</summary>

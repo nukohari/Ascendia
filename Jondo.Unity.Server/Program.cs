@@ -152,6 +152,7 @@ namespace Jondo.Unity.Server
             Console.WriteLine("[+] Initializing Database...");
             DatabaseManager.Initialize();
             Ascendia.AscendiaItems.Initialize();
+            Ascendia.StarterPet.GiveToAll();
 
             Console.WriteLine("[+] Initializing MobSpawnManager...");
             // In front of the monsters on purpose, and this was a real bug: the
