@@ -44,7 +44,12 @@ namespace JondoFix
                 // Beside the figure, so that the portrait's frame stays over it.
                 var place = figure?.parent;
                 if (place != null) place.Insert(place.IndexOf(figure) + 1, face);
-                else portrait.Add(face);
+                else
+                {
+                    // Over whatever is there, which was not found to be hidden.
+                    face.style.backgroundColor = new StyleColor(new Color(0.09f, 0.10f, 0.16f, 1f));
+                    portrait.Add(face);
+                }
                 MelonLogger.Msg($"[JondoFix] {name} in the trade window, {(place != null ? "beside " + figure.name + " in " + place.name : "over the portrait")}.");
             }
             catch (Exception ex) { if (_errors++ < 5) MelonLogger.Warning($"[JondoFix] Ascendia faces: {ex.Message}"); }
