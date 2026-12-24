@@ -116,11 +116,11 @@ namespace JondoFix
             Round(_guide, 6f);
             AscendiaArt.Back(_guide, "panel", new Color(Dark.r, Dark.g, Dark.b, 0.9f));
             const float inside = GuideWidth - 32f;
-            Words(_guide, guide.Quest, 20f, Gold, inside, true);
-            Words(_guide, $"Chapter {guide.Chapter}: {guide.Title}", 14f, Faint, inside);
-            Words(_guide, guide.Goal, 17f, Color.white, inside, true).style.marginTop = new StyleLength(6f);
-            foreach (var (text, done) in guide.Steps) Words(_guide, done ? $"Done: {text}" : $"- {text}", 15f, done ? Good : Faint, inside).style.marginTop = new StyleLength(4f);
-            foreach (string tip in guide.Tips) Words(_guide, $"- {tip}", 15f, Faint, inside).style.marginTop = new StyleLength(4f);
+            Lines(_guide, guide.Quest, 20f, Gold, inside, true);
+            Lines(_guide, $"Chapter {guide.Chapter}: {guide.Title}", 14f, Faint, inside);
+            Lines(_guide, guide.Goal, 17f, Color.white, inside, true, 6f);
+            foreach (var (text, done) in guide.Steps) Lines(_guide, done ? $"Done: {text}" : $"- {text}", 15f, done ? Good : Faint, inside, false, 4f);
+            foreach (string tip in guide.Tips) Lines(_guide, $"- {tip}", 15f, Faint, inside, false, 4f);
 
             bool pressed = false;
             void Button(string text, Action press)
@@ -136,7 +136,7 @@ namespace JondoFix
             if (guide.Skip && !asking) Button("Skip tutorial", () => _skipAskedAt = Time.realtimeSinceStartup);
             if (asking)
             {
-                Words(_guide, "Skip it? You go straight to Astrub, without the rest of the lessons and their rewards.", 15f, Gold, inside).style.marginTop = new StyleLength(8f);
+                Lines(_guide, "Skip it? You go straight to Astrub, without the rest of the lessons and their rewards.", 15f, Gold, inside, false, 8f);
                 Button("Yes, skip the tutorial", () =>
                 {
                     _skipAskedAt = -SkipFor;
@@ -152,6 +152,27 @@ namespace JondoFix
                 for (int i = 0; i < _guide.hierarchy.childCount; i++) _guide.hierarchy[i].pickingMode = PickingMode.Ignore;
             }
             layer.hierarchy.Add(_guide);
+        }
+
+        /// <summary>
+        /// A text of the box, each of its lines written apart. In the box a text that wraps was given one line's height,
+        /// whatever its style said, and the next was drawn over it.
+        /// </summary>
+        private static void Lines(VisualElement into, string text, float size, Color colour, float width, bool bold = false, float above = 0f)
+        {
+            foreach (string words in Broken(text, size, width, bold))
+            {
+                var line = new VisualElement();
+                line.pickingMode = PickingMode.Ignore;
+                line.style.flexShrink = new StyleFloat(0f);
+                line.style.height = new StyleLength(LineOf(size));
+                line.style.marginTop = new StyleLength(above);
+                above = 0f;
+                into.Add(line);
+                var label = Write(line, words, size, colour, bold);
+                label.pickingMode = PickingMode.Ignore;
+                label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+            }
         }
 
         // ─── What to press ──────────────────────────────────────────────────────────────
@@ -173,6 +194,72 @@ namespace JondoFix
             float strong = 0.65f + 0.35f * Mathf.Sin(Time.realtimeSinceStartup * 5f);
             ring.style.opacity = new StyleFloat(strong);
         }
+
+        private static VisualElement _dim, _call;
+
+        /// <summary>
+        /// While the tutorial asks for one of the menu's buttons and its window is closed: everything else on the screen goes
+        /// grey, but for the quest's box, and words beside the button say to click it. The mouse goes through all of it.
+        /// </summary>
+        private static void Spotlight(bool shown)
+        {
+            string button = shown ? _state?.Guide?.Highlight : null;
+            // Not over a talk that is still on the screen, nor over a window of ours.
+            bool on = !string.IsNullOrEmpty(button) && Windows.TryGetValue(button, out var opens) && !opens.IsOpen && !Ending.IsOpen && !Forge.IsOpen
+                      && _bar?.panel != null && Tiles.ContainsKey(button);
+            foreach (var pair in Tiles) pair.Value.style.opacity = new StyleFloat(on && pair.Key != button ? 0.3f : 1f);
+            if (!on)
+            {
+                _dim?.RemoveFromHierarchy();
+                _call?.RemoveFromHierarchy();
+                _dim = _call = null;
+                return;
+            }
+            var layer = _bar.hierarchy.parent;
+            if (_dim == null || _dim.panel == null || _dim.hierarchy.parent != layer || _call.name != "JondoAscendiaCall_" + button)
+            {
+                _dim?.RemoveFromHierarchy();
+                _call?.RemoveFromHierarchy();
+                _dim = new VisualElement();
+                _dim.name = "JondoAscendiaDim";
+                _dim.pickingMode = PickingMode.Ignore;
+                _dim.style.position = new StyleEnum<Position>(Position.Absolute);
+                _dim.style.left = _dim.style.right = _dim.style.top = _dim.style.bottom = new StyleLength(0f);
+                _dim.style.backgroundColor = new StyleColor(new Color(0.09f, 0.09f, 0.11f, 0.8f));
+                layer.hierarchy.Add(_dim);
+
+                _call = new VisualElement();
+                _call.name = "JondoAscendiaCall_" + button;
+                _call.pickingMode = PickingMode.Ignore;
+                _call.style.position = new StyleEnum<Position>(Position.Absolute);
+                _call.style.height = new StyleLength(CallHeight);
+                _call.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                _call.style.paddingLeft = _call.style.paddingRight = new StyleLength(18f);
+                Round(_call, 6f);
+                _call.style.backgroundColor = new StyleColor(Gold);
+                Centred(_call, $"Click here: {Windows[button].Title}", 20f, Dark, true);
+                layer.hierarchy.Add(_call);
+            }
+            // Under the menu's box and the quest's, and over all the rest. It is the grey that moves: taking the button away and
+            // back would lose a click on it.
+            int First() => _guide?.hierarchy.parent == layer ? Math.Min(layer.hierarchy.IndexOf(_bar), layer.hierarchy.IndexOf(_guide)) : layer.hierarchy.IndexOf(_bar);
+            if (layer.hierarchy.IndexOf(_dim) > First())
+            {
+                _dim.RemoveFromHierarchy();
+                layer.hierarchy.Insert(First(), _dim);
+            }
+
+            // Beside the button, on the side of the screen that has room, and coming and going towards it.
+            var tile = Tiles[button].worldBound;
+            Vector2 from = layer.WorldToLocal(new Vector2(tile.xMin, tile.center.y)), to = layer.WorldToLocal(new Vector2(tile.xMax, tile.center.y));
+            float away = 18f + 8f * Mathf.Sin(Time.realtimeSinceStartup * 5f);
+            bool leftwards = from.x > layer.layout.width / 2f;
+            _call.style.left = leftwards ? new StyleLength(StyleKeyword.Auto) : new StyleLength(to.x + away);
+            _call.style.right = leftwards ? new StyleLength(layer.layout.width - from.x + away) : new StyleLength(StyleKeyword.Auto);
+            _call.style.top = new StyleLength(from.y - CallHeight / 2f);
+        }
+
+        private const float CallHeight = 44f;
 
         private static VisualElement Ring(VisualElement on, float inset)
         {

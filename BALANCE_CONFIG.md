@@ -83,6 +83,7 @@ Under `spellAscension`. Costs are shards of each rarity, as in `{ "uncommon": 10
 |---|---|
 | `slots` | What each slot of a spell costs, in order, three at most. An empty list turns Spell Ascension off. The first is the owner's figure, the others **await the owner's word** |
 | `unlocks` | What an enhancement of each rarity costs, for one spell. **Awaiting the owner's word** |
+| `firstUnlock` | What the tutorial's first enhancement costs in place of that: 2 Common, as the owner asked on 2026-12-24. Every later one has its normal price |
 | `enhancements` | The list, replaced whole. `rarity` sets the cost, `family` is what a spell can have one of at a time, `effect` is what it does and `value` how much |
 
 | `effect` | `value` |
@@ -104,7 +105,7 @@ Under `forge`. Items are those of [items.json](content/ascendia/items.json).
 |---|---|
 | `recipes` | What the forge makes: `makes` a Dofus of the list below at its first rank, from `needs`. `bound` ties it to its maker, `once` lets each character make one |
 | `dofus` | Each rank `gives` its whole figures (vitality, strength, intelligence, chance, agility, wisdom, prospecting) and `cost`s shards. The Spark Dofus' figures are the design's; 200 Common and 200 Uncommon **await the owner's word** |
-| `gifts` | What the tutorial gives a character once: bound `items`, free first `slots` and free `unlocks`. Items lost before the recipe `until` is made are given again |
+| `gifts` | What the tutorial gives a character once: bound `items`, free first `slots` and `unlocks` at the price of `firstUnlock`. Items lost before the recipe `until` is made are given again, and those `forUnlock` until that first enhancement is unlocked |
 | `gear` | Ascended gear, the owner's figures: `percent` more on a normal piece's figures and weapon damage for `cost` shards of its rarity, once. Aguria gives `refund` back, which has to be less. AP, MP, range and summons stay as they are |
 
 An item's rank is the highest whose figures it reaches. After raising a rank's figures, the items made before count as a lower one.

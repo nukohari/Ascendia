@@ -171,7 +171,18 @@ public sealed class AscendedForgeTests : IDisposable
         int spell = SpellAscension.Of(Me, one).Slots == 1 ? one : two;
         Assert.Contains("You have", await SpellAscension.OpenSlotAsync(me, spell));
         Assert.False(SpellAscension.WearsAny(Me));
+        // The first enhancement costs a couple of shards, those the tutorial binds to the character among them.
+        Assert.Contains("That costs 2 Common", await SpellAscension.UnlockAsync(me, spell, damage));
+        Assert.True((await AscendedForge.GiveAsync(me, "tutorial-shard")).Done);
+        Assert.True((await AscendedForge.GiveAsync(me, "tutorial-unlock")).Done);
+        Assert.Equal((3, 0), (Equipment.HowMany(me, Common), AscensionShards.Held(me, Common)));
         Assert.Contains("is unlocked", await SpellAscension.UnlockAsync(me, spell, damage));
+        Assert.Equal(1, Equipment.HowMany(me, Common));
+        // Once spent they do not come back, and the next one has its own price.
+        Assert.True((await AscendedForge.GiveAsync(me, "tutorial-unlock")).Done);
+        Assert.Equal(1, Equipment.HowMany(me, Common));
+        int next = spells.First(s => s != spell && SpellAscension.Refusal(damage, s, 200) == null);
+        Assert.Contains("That costs 500 Common", await SpellAscension.UnlockAsync(me, next, damage));
         Assert.Contains("in slot 1", SpellAscension.Equip(me, spell, damage, 1));
         Assert.True(SpellAscension.WearsAny(Me));
         Assert.Equal((0, 0), (AscendedForge.FreeSlots(Me), AscendedForge.FreeUnlocks(Me, "common")));

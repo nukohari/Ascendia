@@ -331,15 +331,33 @@ namespace Jondo.Unity.Server.Ascendia
             return result.Done;
         }
 
+        private const string UnlockGift = "tutorial-unlock";
+
+        /// <summary>What the fights leave besides gear, and the step after each: the shards of the first unlock and of the Spark Dofus, then its materials.</summary>
+        private static readonly (string Gift, int From)[] Gifts = [(UnlockGift, AfterAscended), ("tutorial-shard", AfterAscended), ("tutorial-materials", AfterAwakened)];
+
+        /// <summary>
+        /// What the end screen shows a winner of one of the fights, as any other loot. It is given once the fight is over: the
+        /// gear by <see cref="FightEndedAsync"/> and the rest, which is bound, by <see cref="GiveWonAsync"/>.
+        /// </summary>
+        internal static IEnumerable<(int Item, int Count)> Shown(FightInstance fight, GameSession session)
+        {
+            if (!Fights.TryGetValue(fight.TutorialStep, out var training) || Of(session.CharacterId).Step != fight.TutorialStep) return [];
+            var figures = AscendiaBalance.Current.Forge;
+            return training.Gear.Where(g => Equipment.HowMany(session, g) == 0).Select(g => (g, 1))
+                .Concat(!AscendedForge.Enabled ? [] : Gifts.Where(g => g.From == fight.TutorialStep + 1 && !AscendedForge.HasHad(session.CharacterId, g.Gift))
+                    .SelectMany(g => figures.Gift(g.Gift)?.Items ?? []).GroupBy(p => p.Item).Select(p => (p.Key, p.Sum(i => i.Count))));
+        }
+
         /// <summary>The shard and the materials of the fights won, for whoever does not have them yet. Never twice: the forge keeps count, and gives back what was lost before the craft.</summary>
         private static async Task<bool> GiveWonAsync(GameSession session)
         {
             long me = session.CharacterId;
             int step = Of(me).Step;
             if (step is < AfterAscended or >= Finished || AscendedForge.HasMade(me, Recipe)) return true;
-            foreach (var (gift, from) in new[] { ("tutorial-shard", AfterAscended), ("tutorial-materials", AfterAwakened) })
+            foreach (var (gift, from) in Gifts)
             {
-                if (step < from) continue;
+                if (step < from || gift == UnlockGift && step > Unlock && !AscendedForge.AwaitsUnlock(me)) continue;
                 // Asked for again as well: what was lost before the craft is given back.
                 bool had = AscendedForge.HasHad(me, gift);
                 var result = await AscendedForge.GiveAsync(session, gift);
@@ -480,12 +498,12 @@ namespace Jondo.Unity.Server.Ascendia
             {
                 Unlock when can =>
                 [
-                    ("Open Spell Ascension, lit up in your menu, and pick a spell.", SpellAscension.OpenedAny(me)),
+                    ("Open Spell Ascension and pick a bright spell.", SpellAscension.OpenedAny(me)),
                     ("Open its first slot. It is free.", SpellAscension.OpenedAny(me)),
-                    ("Unlock a common enhancement. It is free too.", SpellAscension.UnlockedAny(me)),
+                    ($"Unlock an enhancement for {SpellAscension.Describe(AscendiaBalance.Current.SpellAscension.FirstUnlock)} shards.", SpellAscension.UnlockedAny(me)),
                 ],
                 Equip => [("In Spell Ascension, equip the enhancement you unlocked.", SpellAscension.WearsAny(me))],
-                AwakenedFight => [("Open World Difficulty, lit up in your menu, and choose Awakened.", AwakenedChosen(session))],
+                AwakenedFight => [("Open World Difficulty and choose Awakened.", AwakenedChosen(session))],
                 Craft => [("Open the forge and craft the Spark Dofus.", AscendedForge.HasMade(me, Recipe))],
                 Wear => [("Open your inventory and put on the Spark Dofus.", WearsSpark(session))],
                 _ => Array.Empty<(string Text, bool Done)>(),

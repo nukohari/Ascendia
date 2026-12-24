@@ -18,11 +18,12 @@ namespace Jondo.Unity.Server.Ascendia
 
     public sealed record AscendedDofus(int Item, string Name, IReadOnlyList<DofusRank> Ranks);
 
-    /// <summary>What a character is given a single time, with nothing to pay: bound items, spell slots and enhancements.</summary>
+    /// <summary>What a character is given a single time: bound items, spell slots and enhancements.</summary>
     /// <param name="Slots">How many first slots of a spell it opens for free.</param>
-    /// <param name="Unlocks">How many enhancements of each rarity it unlocks for free.</param>
+    /// <param name="Unlocks">How many enhancements of each rarity it unlocks for SpellAscensionFigures.FirstUnlock instead of their price.</param>
     /// <param name="Until">The recipe its items are for: until that is made, asking again replaces those that were lost.</param>
-    public sealed record ForgeGift(string Id, IReadOnlyList<ForgePart> Items, int Slots = 0, IReadOnlyDictionary<string, int>? Unlocks = null, string? Until = null);
+    /// <param name="ForUnlock">Whether its items are for such an enhancement: they are replaced until it is unlocked.</param>
+    public sealed record ForgeGift(string Id, IReadOnlyList<ForgePart> Items, int Slots = 0, IReadOnlyDictionary<string, int>? Unlocks = null, string? Until = null, bool ForUnlock = false);
 
     /// <summary>What gear forged with the shards of a rarity becomes.</summary>
     /// <param name="Percent">How much more its figures are.</param>

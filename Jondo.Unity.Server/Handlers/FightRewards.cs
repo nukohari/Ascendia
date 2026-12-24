@@ -45,6 +45,8 @@ namespace Jondo.Unity.Server.Handlers
             public long Xp { get; set; }
             public long Kamas { get; set; }
             public Dictionary<int, int> Loot { get; set; } = new();
+            /// <summary>What the end screen shows besides, and somebody else gives: the tutorial's.</summary>
+            public List<(int Item, int Count)> Shown { get; init; } = new();
             public bool SoulCaptureSettled { get; set; }
             public int? CapturedSoulStone { get; set; }
 
@@ -244,6 +246,7 @@ namespace Jondo.Unity.Server.Handlers
                     Loot = loot,
                     Perfect = perfect,
                     Own = own,
+                    Shown = Ascendia.AscendiaTutorial.Shown(fight, session).ToList(),
                 };
             }
             if (dream == null) RouteSharedLoot(plan);
@@ -488,6 +491,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var spoils = new FightProtocol.Spoils { Kamas = reward.Kamas };
             foreach (var kv in reward.Loot) spoils.Items.Add((kv.Value, kv.Key));
+            foreach (var (item, count) in reward.Shown) spoils.Items.Add((count, item));
             if (reward.CapturedSoulStone is { } stone && !reward.Loot.ContainsKey(stone))
                 spoils.Items.Add((1, stone));
             return spoils;

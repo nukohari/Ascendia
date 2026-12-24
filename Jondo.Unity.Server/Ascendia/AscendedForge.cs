@@ -48,7 +48,7 @@ namespace Jondo.Unity.Server.Ascendia
             if (Hindrance(session) is { } why) return new(false, why);
             if (Figures.Gift(id) is not { } gift) return new(false, "There is no such gift.");
             var had = Mark(session.CharacterId, GiftMark + gift.Id);
-            bool replaces = gift.Until != null && !HasMade(session.CharacterId, gift.Until);
+            bool replaces = gift.Until != null && !HasMade(session.CharacterId, gift.Until) || gift.ForUnlock && AwaitsUnlock(session.CharacterId);
             var items = had == null ? gift.Items
                 : replaces ? gift.Items.Select(i => i with { Count = i.Count - Held(session, i.Item, BoundOnly) }).Where(i => i.Count > 0).ToList() : [];
             if (had != null && items.Count == 0) return new(true, "You already have this.");
@@ -64,13 +64,28 @@ namespace Jondo.Unity.Server.Ascendia
             if (stacks == null) return new(HasHad(session.CharacterId, gift.Id), "You already have this.");
             await AscensionShards.ShowAsync(session, stacks);
             return new(true, "You received: " + string.Join(", ", items.Select(i => $"{i.Count} {NameOf(i.Item)}")
-                .Concat(gift.Slots > 0 && had == null ? ["a first spell slot and an enhancement to put in it"] : [])) + ".");
+                .Concat(gift.Slots > 0 && had == null ? ["a first spell slot, and your first enhancement at a special price"] : [])) + ".");
         }
 
         /// <summary>How many first slots of a spell a character can still open for free.</summary>
         internal static int FreeSlots(long character) => Mark(character, SlotGift) ?? 0;
 
-        /// <summary>How many enhancements of a rarity it can still unlock for free.</summary>
+        /// <summary>Whether a character has an enhancement at the first one's price still to come, or to be given.</summary>
+        internal static bool AwaitsUnlock(long character)
+            => Figures.Gifts.Where(g => g.Unlocks is { Count: > 0 }).Any(g => !HasHad(character, g.Id) || g.Unlocks!.Keys.Any(r => FreeUnlocks(character, r) > 0));
+
+        /// <summary>How many of an item can pay a gift's price: the plain ones, and those bound to the character.</summary>
+        internal static int HeldForGift(GameSession session, int item) => Held(session, item, "[]") + Held(session, item, BoundOnly);
+
+        /// <summary>What takes so many of an item from the bag, those bound to the character first.</summary>
+        internal static IEnumerable<AscensionShards.Move> BoundFirst(GameSession session, int item, int count)
+        {
+            int bound = Math.Min(count, Held(session, item, BoundOnly));
+            if (bound > 0) yield return new(item, -bound, BoundOnly);
+            if (bound < count) yield return new(item, bound - count);
+        }
+
+        /// <summary>How many enhancements of a rarity it can still unlock for the first one's price.</summary>
         internal static int FreeUnlocks(long character, string rarity) => Mark(character, UnlockGift(rarity)) ?? 0;
 
         internal static bool SpendFreeSlot(SqliteTransaction transaction, long character) => Spend(transaction, character, SlotGift);
@@ -89,16 +104,10 @@ namespace Jondo.Unity.Server.Ascendia
             if (Figures.Recipe(id) is not { } recipe || Figures.DofusOf(recipe.Makes) is not { } dofus) return new(false, "There is no such recipe.");
             if (recipe.Once && HasMade(session.CharacterId, id)) return new(true, $"You already made the {dofus.Name}.");
 
-            var missing = recipe.Needs.Select(n => (n.Item, Count: n.Count - Held(session, n.Item, "[]") - Held(session, n.Item, BoundOnly))).Where(n => n.Count > 0).ToList();
+            var missing = recipe.Needs.Select(n => (n.Item, Count: n.Count - HeldForGift(session, n.Item))).Where(n => n.Count > 0).ToList();
             if (missing.Count > 0) return new(false, $"For the {dofus.Name} you still need " + string.Join(", ", missing.Select(m => $"{m.Count} {NameOf(m.Item)}")) + ".");
 
-            var moves = new List<AscensionShards.Move>();
-            foreach (var need in recipe.Needs)
-            {
-                int bound = Math.Min(need.Count, Held(session, need.Item, BoundOnly));
-                if (bound > 0) moves.Add(new(need.Item, -bound, BoundOnly));
-                if (bound < need.Count) moves.Add(new(need.Item, bound - need.Count));
-            }
+            var moves = recipe.Needs.SelectMany(n => BoundFirst(session, n.Item, n.Count)).ToList();
             var gives = Effects(dofus.Ranks[0]);
             if (recipe.Bound) gives.Add(Bound);
             moves.Add(new(dofus.Item, 1, Forgemagic.Serialize(gives), Apart: true));

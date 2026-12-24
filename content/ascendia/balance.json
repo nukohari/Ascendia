@@ -55,6 +55,7 @@
       "epic":      { "epic": 100 },
       "legendary": { "legendary": 30 }
     },
+    "firstUnlock": { "common": 2 },
     "enhancements": [
       { "id": "damage5",     "name": "+5% base damage",       "rarity": "common",    "family": "damage",         "effect": "damage",         "value": 5 },
       { "id": "healing5",    "name": "+5% healing",           "rarity": "common",    "family": "healing",        "effect": "healing",        "value": 5 },
@@ -94,6 +95,7 @@
     ],
     "gifts": [
       { "id": "tutorial-spell", "items": [], "slots": 1, "unlocks": { "common": 1 } },
+      { "id": "tutorial-unlock", "forUnlock": true, "items": [ { "item": 21829, "count": 2 } ] },
       { "id": "tutorial-shard", "until": "spark", "items": [ { "item": 21829, "count": 1 } ] },
       { "id": "tutorial-materials", "until": "spark", "items": [ { "item": 21835, "count": 3 }, { "item": 21836, "count": 1 }, { "item": 21837, "count": 1 } ] }
     ]

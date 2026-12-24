@@ -35,6 +35,9 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>What unlocking an enhancement of each rarity costs, for one spell.</summary>
         public Dictionary<string, Dictionary<string, int>> Unlocks { get; init; } = [];
 
+        /// <summary>What a gift asks for an enhancement instead (ForgeGift.Unlocks). None is nothing at all.</summary>
+        public Dictionary<string, int> FirstUnlock { get; init; } = [];
+
         public IReadOnlyList<SpellEnhancement> Enhancements { get; init; } = [];
 
         public SpellEnhancement? Enhancement(string? id) => Enhancements.FirstOrDefault(e => e.Id.Equals(id, StringComparison.OrdinalIgnoreCase));
@@ -46,6 +49,7 @@ namespace Jondo.Unity.Server.Ascendia
             foreach (var cost in Slots.Concat(Unlocks.Values))
                 require(cost.Count > 0 && cost.All(c => shards.Rarity(c.Key) != null && c.Value > 0),
                     "every cost of Spell Ascension must be of one or more shards of rarities that exist");
+            require(FirstUnlock.All(c => shards.Rarity(c.Key) is { Shard: > 0 } && c.Value > 0), "the first unlock is paid in shards of rarities that exist");
             require(Enhancements.Select(e => e.Id.ToLowerInvariant()).Distinct().Count() == Enhancements.Count, "two enhancements share an id");
             foreach (var e in Enhancements)
             {

@@ -221,8 +221,8 @@ are bound, enough for both the enhancement and the Spark Dofus, and cannot be fa
 
 How it is built (`AscendiaTutorial.cs`; what they say is in `content/ascendia/tutorial.json`):
 
-- The first spell slot and the first Common enhancement are a gift recorded with the character, because their price (500 Common
-  and 1,000 Uncommon for the slot) is out of a beginner's reach. The bound shard is kept for the Spark Dofus.
+- The first spell slot is a gift, and the first Common enhancement costs 2 of the 3 shards its Ascended Monster leaves (the owner's wish of 2026-12-24), because their price (500 Common
+  and 1,000 Uncommon for the slot) is out of a beginner's reach. The third is for the Spark Dofus.
 - A Rogue has no spell at level 1 that can hold an enhancement. It keeps the gift for later and goes on.
 - The island's zaap is in every character's list, free both ways (the owner's wish of 2026-12-24). It opens for a new
   character once the lessons are over or skipped. Skipping is a button of the quest's box, which asks first; no character offers it. A later visit repeats no reward; Vaelor repeats the lessons in words.
