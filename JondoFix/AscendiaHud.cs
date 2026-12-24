@@ -34,13 +34,11 @@ namespace JondoFix
 
         private sealed class State
         {
-            public string Said = "", Difficulty = "", Leaders = "", Ascension = "", Trader = "";
+            public string Said = "", Difficulty = "", Leaders = "", Ascension = "";
             public bool Fighting, AscensionOn, SpellsOn;
             public int Level = -1;
             public float Progress;
             public long Gained, Needed;
-            public int Each;
-            public List<(string Id, string Name, string Colour, int Held, string Next)> Shards = new List<(string, string, string, int, string)>();
             public List<(string Id, string Name, double Life, double Damage, double Experience)> Difficulties = new List<(string, string, double, double, double)>();
         }
 
@@ -55,7 +53,7 @@ namespace JondoFix
         private static readonly Dictionary<string, AscendiaWindow> Windows = new Dictionary<string, AscendiaWindow>
         {
             ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 968f, 730f),
-            ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 620f, 610f),
+            ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 520f, 494f),
             ["spells"] = new AscendiaWindow("JondoAscendiaSpells", "Spell Ascension", 1080f, 820f),
         };
         /// <summary>What each window shows, to draw it again only when that changes.</summary>
@@ -208,7 +206,7 @@ namespace JondoFix
             float between = 4f;
             if (slots.Count > 1) between = Mathf.Clamp(upright ? slots[1].yMin - slots[0].yMax : slots[1].xMin - slots[0].xMax, 2f, 12f);
 
-            var names = Buttons.Where(n => n switch { "ascension" => _state.AscensionOn || _state.Shards.Count > 0, "spells" => _state.SpellsOn, _ => true }).ToList();
+            var names = Buttons.Where(n => n switch { "ascension" => _state.AscensionOn, "spells" => _state.SpellsOn, _ => true }).ToList();
             float along = names.Count * size + (names.Count + 1) * between, across = upright ? frame.width : frame.height;
             // Across, where the menu has its own: so the tiles stay in line with its buttons.
             float inset = slots.Count == 0 ? (across - size) / 2f : upright ? slots[0].xMin - frame.xMin : slots[0].yMin - frame.yMin;
@@ -376,7 +374,7 @@ namespace JondoFix
                 if (!pair.Value.IsOpen || pair.Key == "spells") continue;
                 string now = AscendiaArt.Version + "|" + (pair.Key == "difficulty"
                     ? string.Join("|", SaidIn("difficulty"), _state.Difficulty, _state.Leaders, _state.Fighting, string.Join(",", _state.Difficulties))
-                    : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension, _state.Trader, string.Join(",", _state.Shards)));
+                    : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension));
                 Ground(pair.Value.Body, pair.Key);
                 if (Drawn.TryGetValue(pair.Key, out string had) && had == now) continue;
                 Drawn[pair.Key] = now;
@@ -477,80 +475,53 @@ namespace JondoFix
             return label;
         }
 
+        /// <summary>How far the character's Ascension is: its level in the medallion's light, and the way to the next.</summary>
         private static void DrawAscension(VisualElement into)
         {
-            if (_state.AscensionOn) DrawLevel(into);
-            if (_state.Shards.Count > 0) DrawShards(into);
-        }
-
-        private static void DrawLevel(VisualElement into)
-        {
-            var head = Well(into);
-            head.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
-            head.style.alignItems = new StyleEnum<Align>(Align.Center);
-            head.style.height = new StyleLength(148f);
-            head.style.marginTop = new StyleLength(0f);
-            head.style.paddingLeft = new StyleLength(12f);
-            var ring = Picture(head, 128f);
+            const float width = 432f;
+            var middle = new VisualElement();
+            middle.style.alignItems = new StyleEnum<Align>(Align.Center);
+            middle.style.flexShrink = new StyleFloat(0f);
+            into.Add(middle);
+            var ring = Picture(middle, 200f);
             AscendiaArt.Back(ring, "medallion", Color.clear);
-            var crystal = Picture(ring, 72f);
+            var crystal = Picture(ring, 114f);
             crystal.style.position = new StyleEnum<Position>(Position.Absolute);
-            crystal.style.left = crystal.style.top = new StyleLength(28f);
+            crystal.style.left = crystal.style.top = new StyleLength(43f);
             AscendiaArt.Back(crystal, "ascension", Color.clear);
 
-            const float width = 396f;
-            var words = new VisualElement();
-            words.style.marginLeft = new StyleLength(16f);
-            head.Add(words);
-            bool going = _state.Level >= 0 && _state.Needed > 0;
-            Words(words, "Ascension level", 15f, Gold, width);
-            Words(words, _state.Level < 0 ? "Not begun" : _state.Level.ToString(CultureInfo.InvariantCulture), _state.Level < 0 ? 28f : 36f, Color.white, width, true);
-            if (going)
+            bool begun = _state.Level >= 0, going = begun && _state.Needed > 0;
+            Centred(middle, "Ascension level", 18f, Gold).style.marginTop = new StyleLength(6f);
+            Centred(middle, begun ? _state.Level.ToString(CultureInfo.InvariantCulture) : "Not begun", begun ? 46f : 30f, Color.white, true);
+            if (!going)
             {
-                var track = new VisualElement();
-                track.style.width = new StyleLength(width);
-                track.style.height = new StyleLength(24f);
-                track.style.flexShrink = new StyleFloat(0f);
-                track.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-                AscendiaArt.Back(track, "bar", Dark);
-                Round(track, 4f);
-                var done = new VisualElement();
-                done.style.position = new StyleEnum<Position>(Position.Absolute);
-                done.style.left = done.style.top = new StyleLength(0f);
-                done.style.height = new StyleLength(24f);
-                // Its rounded ends need some room, so the least progress shows as a drop.
-                done.style.width = new StyleLength(Mathf.Clamp(width * _state.Progress, _state.Gained > 0 ? 20f : 0f, width));
-                AscendiaArt.Back(done, "bar_full", Sapphire);
-                Round(done, 4f);
-                track.Add(done);
-                Centred(track, string.Format(CultureInfo.InvariantCulture, "{0:N0} / {1:N0} ({2:0.#}%)", _state.Gained, _state.Needed, _state.Progress * 100f), 14f, Color.white);
-                words.Add(track);
+                Words(middle, _state.Ascension, 15f, Faint, width).style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.UpperCenter);
+                return;
             }
-            Words(words, going ? $"Fights above {(_state.Difficulties.Count > 0 ? _state.Difficulties[0].Name : "Normal")} difficulty give Ascension experience." : _state.Ascension, 13f, Faint, width)
-                .style.marginTop = new StyleLength(5f);
-        }
 
-        /// <summary>The five kinds of shards: how many he has. A character trades them for the next.</summary>
-        private static void DrawShards(VisualElement into)
-        {
-            if (_state.AscensionOn) Divider(into);
-            Centred(into, "Ascension Shards", 21f, Color.white, true);
-            Centred(into, "Each Ascended Monster gives one." + (_state.Trader.Length > 0 ? $" {_state.Trader} trades {_state.Each} for 1 of the next." : ""), 14f, Faint);
-            foreach (var one in _state.Shards)
-            {
-                var row = Box(into, 56f);
-                row.style.marginTop = new StyleLength(5f);
-                row.style.paddingLeft = new StyleLength(12f);
-                AscendiaArt.Back(row, AscendiaArt.Picture("shard_row_" + one.Id) != null ? "shard_row_" + one.Id : "shard_row", Tile);
-                AscendiaArt.Back(Picture(row, 46f), "shard_" + one.Id, Color.clear);
-                var name = Write(row, one.Name, 19f, Parsed(one.Colour), true);
-                name.style.width = new StyleLength(118f);
-                name.style.marginLeft = new StyleLength(12f);
-                var held = Write(row, Number(one.Held), 20f, Color.white, true);
-                held.style.flexGrow = new StyleFloat(1f);
-                held.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleRight);
-                held.style.marginRight = new StyleLength(18f);
-            }
+            var track = new VisualElement();
+            track.style.width = new StyleLength(width);
+            track.style.height = new StyleLength(30f);
+            track.style.flexShrink = new StyleFloat(0f);
+            track.style.marginTop = new StyleLength(6f);
+            track.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            AscendiaArt.Back(track, "bar", Dark);
+            Round(track, 4f);
+            var done = new VisualElement();
+            done.style.position = new StyleEnum<Position>(Position.Absolute);
+            done.style.left = done.style.top = new StyleLength(0f);
+            done.style.height = new StyleLength(30f);
+            // Its rounded ends need some room, so the least progress shows as a drop.
+            done.style.width = new StyleLength(Mathf.Clamp(width * _state.Progress, _state.Gained > 0 ? 20f : 0f, width));
+            AscendiaArt.Back(done, "bar_full", Sapphire);
+            Round(done, 4f);
+            track.Add(done);
+            Centred(track, string.Format(CultureInfo.InvariantCulture, "{0:N0} / {1:N0} ({2:0.#}%)", _state.Gained, _state.Needed, _state.Progress * 100f), 16f, Color.white);
+            middle.Add(track);
+            Centred(middle, string.Format(CultureInfo.InvariantCulture, "{0:N0} more experience to level {1}", _state.Needed - _state.Gained, _state.Level + 1), 16f, Color.white)
+                .style.marginTop = new StyleLength(8f);
+            Divider(into);
+            Centred(into, $"Fights above {(_state.Difficulties.Count > 0 ? _state.Difficulties[0].Name : "Normal")} difficulty give Ascension experience.", 14f, Faint);
         }
 
         private static VisualElement Press(string text, bool can, Action press)
@@ -622,13 +593,8 @@ namespace JondoFix
             var root = doc.RootElement;
             var ascension = root.GetProperty("ascension");
             // A server from before the shards sends none.
-            bool shards = root.TryGetProperty("shards", out var purse) && purse.GetProperty("on").GetBoolean();
             return new State
             {
-                Each = shards ? purse.GetProperty("each").GetInt32() : 0,
-                Trader = shards && purse.TryGetProperty("trader", out var trader) ? trader.GetString() ?? "" : "",
-                Shards = !shards ? new List<(string, string, string, int, string)>() : purse.GetProperty("list").EnumerateArray().Select(s => (s.GetProperty("id").GetString(),
-                    s.GetProperty("name").GetString(), s.GetProperty("colour").GetString(), s.GetProperty("held").GetInt32(), s.GetProperty("next").GetString())).ToList(),
                 SpellsOn = root.TryGetProperty("spells", out var spells) && spells.GetBoolean(),
                 Said = root.GetProperty("said").GetString() ?? "",
                 Fighting = root.GetProperty("fighting").GetBoolean(),

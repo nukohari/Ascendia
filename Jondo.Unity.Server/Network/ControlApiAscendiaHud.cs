@@ -53,23 +53,6 @@ namespace Jondo.Unity.Server.Network
             finally { me.UnoCadaVez.Release(); }
         }
 
-        private static object ShardsOf(GameSession me)
-        {
-            var figures = AscendiaBalance.Current.AscendedMonsters;
-            return new
-            {
-                on = AscensionShards.Enabled,
-                each = figures.ShardsForNext,
-                // Who trades them for the next; nobody when no character does.
-                trader = AscendiaCharacters.ShardTrader?.Name ?? "",
-                list = !AscensionShards.Enabled ? [] : figures.Rarities.Select(r => new
-                {
-                    id = r.Id, name = r.Name, colour = r.Colour, item = r.Shard, held = AscensionShards.Held(me, r.Shard),
-                    next = AscensionShards.Next(r)?.Name ?? "",
-                }).ToArray(),
-            };
-        }
-
         internal static object HudOf(GameSession me, string said)
         {
             long id = me.State.CharacterId;
@@ -86,7 +69,6 @@ namespace Jondo.Unity.Server.Network
                 // The party leader's, when it is another one: it is what the fights are at.
                 leaders = counts == chosen ? "" : counts.Name,
                 difficulties = AscendiaBalance.Current.Difficulties.Select(d => new { id = d.Id, name = d.Name, life = d.Life, damage = d.Damage, experience = d.Experience }),
-                shards = ShardsOf(me),
                 spells = SpellAscension.Enabled,
                 ascension = new
                 {

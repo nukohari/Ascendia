@@ -6,6 +6,8 @@
     { "name": "Vaelor", "map": 191105026, "cell": 256, "orientation": 1, "picture": "vaelor", "height": 112, "feet": [0.58, 0.1],
       "npc": 4214, "nameId": 740599, "look": "{1|90,2145,1078||53}" },
     { "name": "Brannik", "map": 191105026, "cell": 263, "orientation": 3, "picture": "brannik", "height": 123, "feet": [0.37, 0.094],
-      "npc": 2620, "nameId": 505054, "look": "{1|90,2140||53}" }
+      "npc": 2620, "nameId": 505054, "look": "{1|90,2140||53}" },
+    { "name": "Seva", "map": 191105026, "cell": 254, "orientation": 1, "picture": "seva", "height": 104, "feet": [0.543, 0.095],
+      "npc": 1423, "nameId": 7663, "look": "{1|100,2156,1655,456||57}", "trades": "shards" }
   ]
 }

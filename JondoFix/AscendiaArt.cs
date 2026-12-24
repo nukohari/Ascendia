@@ -38,7 +38,7 @@ namespace JondoFix
         /// </summary>
         private static readonly Dictionary<string, int> Edges = new Dictionary<string, int>
         {
-            ["row"] = 28, ["row_current"] = 28, ["row_hover"] = 28, ["row_off"] = 28, ["shard_row"] = 28,
+            ["row"] = 28, ["row_current"] = 28, ["row_hover"] = 28, ["row_off"] = 28,
             ["button"] = 30, ["button_hover"] = 30, ["button_off"] = 30, ["card_chosen"] = 30,
             ["panel"] = 36, ["slot"] = 36, ["slot_chosen"] = 36, ["slot_closed"] = 36,
             ["bar"] = 20, ["bar_full"] = 20,
@@ -50,7 +50,7 @@ namespace JondoFix
             var picture = Picture(name);
             element.style.backgroundImage = picture != null ? new StyleBackground(picture) : new StyleBackground(StyleKeyword.None);
             element.style.backgroundColor = new StyleColor(picture != null ? Color.clear : colour);
-            int edge = picture != null && Edges.TryGetValue(name.StartsWith("shard_row_") ? "shard_row" : name, out int pixels) ? pixels : 0;
+            int edge = picture != null && Edges.TryGetValue(name, out int pixels) ? pixels : 0;
             element.style.unitySliceLeft = element.style.unitySliceRight = element.style.unitySliceTop = element.style.unitySliceBottom = new StyleInt(edge);
             if (edge > 0) element.style.unitySliceScale = new StyleFloat(0.5f);
         }

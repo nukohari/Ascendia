@@ -121,8 +121,8 @@ glowing ring in the colour of their rarity. Hover over their group, or
 type `.ascended` in the chat, to see which they are and what their modifiers do. The fight's first messages list them, and
 `.ascended` works during it too.
 
-Each one you beat gives everybody who won a shard of its rarity. The crystal button's window shows yours, and so does `.shards`
-in the chat. A hundred of one are worth one of the next: click the character who trades them, choose to trade, lay your shards on
+Each one you beat gives everybody who won a shard of its rarity. They are in your bag, and `.shards`
+in the chat counts them. A hundred of one are worth one of the next: click Seva by the Astrub zaap, choose to trade, lay your shards on
 the table and accept. What is over a whole hundred stays yours.
 
 ## Spell Ascension

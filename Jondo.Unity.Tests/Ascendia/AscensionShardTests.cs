@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol.Game;
@@ -333,18 +332,6 @@ public sealed class AscensionShardTests : IDisposable
         Give(me, Common, Each);
         await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => AscensionShards.Change(Me, new Dictionary<int, int> { [Common] = -Each, [Uncommon] = 1 }))));
         Assert.Equal((0, 1), (InBag(Me, Common), InBag(Me, Uncommon)));
-    }
-
-    [Fact]
-    public void The_window_is_told_what_he_has()
-    {
-        var me = Playing(Me);
-        Give(me, Rare, 12);
-        var shards = JsonSerializer.SerializeToElement(ControlApi.HudOf(me, "")).GetProperty("shards");
-        Assert.Equal(Each, shards.GetProperty("each").GetInt32());
-        Assert.Equal(Trader.Name, shards.GetProperty("trader").GetString());
-        Assert.Equal([("common", 0, "Uncommon"), ("uncommon", 0, "Rare"), ("rare", 12, "Epic"), ("epic", 0, "Legendary"), ("legendary", 0, "")],
-            shards.GetProperty("list").EnumerateArray().Select(s => (s.GetProperty("id").GetString()!, s.GetProperty("held").GetInt32(), s.GetProperty("next").GetString()!)));
     }
 
     // ─── Goods like any other ───────────────────────────────────────────────────
