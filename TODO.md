@@ -31,7 +31,8 @@ In order. A phase is finished and tested before the next one starts. The rules a
   - [ ] The client's own damage preview does not count the enhancements of damage, healing and area, nor the damage lines
 - [ ] **9. Equipment sources and the Ascended crafting foundation.** Monsters already drop the gear (`Managers/GearDrops.cs`), and
   the forge's recipes, ranks and gifts are data (`forge` in balance.json, `Ascendia/AscendedForge.cs`)
-  - [ ] Ascended equipment: needs the owner's statistics and recipes
+  - [x] Ascended gear, with the owner's figures: forged once from a normal piece (`Ascendia/GearForge.cs`), bought back by Aguria
+  - [ ] To check in the real client: both windows, the forged piece shown before the trade, and its "Rare Ascended" line
 - [ ] **10. Ascended Dofus: Infernal and Spark.** The Spark Dofus is made and raised on the server, for the tutorial
   - [ ] To check in the real client: the four items' names and pictures, and the Dofus worn and raised
   - [ ] A window to raise them; until then `.dofus upgrade`
@@ -47,7 +48,6 @@ In order. A phase is finished and tested before the next one starts. The rules a
 | Strength, duration and range of the seven monster modifiers | Phase 5 |
 | Whether dungeon bosses can be Ascended. They cannot now, because the design says regular monsters | Phase 5 |
 | Exclusive crafting materials of the higher difficulties | Phase 6 or 9 |
-| Ascended equipment: statistics and recipes | Phase 9 |
 | Infernal Dofus: recipe and upgrade costs | Phase 10 |
 | Spark Dofus: upgrade costs. 200 Common and 200 Uncommon until then | Phase 10 |
 | Inherited music and artwork whose rights are not settled | Before anything public |

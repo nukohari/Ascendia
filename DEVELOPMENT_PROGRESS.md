@@ -257,7 +257,10 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 - Bound items carry the game's own mark (effect 981), which trades, the marketplace and the bank already refuse.
 - The tutorial pays one first slot and one Common enhancement, spent in the Spell Ascension window, instead of 1,500 bound shards.
 - `CharacterAscendiaMarks` keeps what was given, made and is still free. Rolling back: drop the table and its migration's row.
-- No Ascended equipment and no Infernal Dofus yet: their figures, recipes and costs are the owner's to give.
+- Ascended gear (`Ascendia/GearForge.cs`): one piece and one rarity's shards on Dorrin's table become the piece with 5 to 30% more, once. It
+  stays the same item, with a line (effect 990) that names its rarity. Aguria, by the Astrub zaap, gives half the shards for it. AP, MP, range
+  and summons do not grow. What the characters trade is a `Counter`, all in the game's own barter window. 45 of 45 in the baseline run.
+- No Infernal Dofus yet: its recipe and costs are the owner's to give.
 
 ## The tutorial island
 
