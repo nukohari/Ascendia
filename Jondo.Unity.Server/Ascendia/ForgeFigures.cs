@@ -24,12 +24,21 @@ namespace Jondo.Unity.Server.Ascendia
     /// <param name="Until">The recipe its items are for: until that is made, asking again replaces those that were lost.</param>
     public sealed record ForgeGift(string Id, IReadOnlyList<ForgePart> Items, int Slots = 0, IReadOnlyDictionary<string, int>? Unlocks = null, string? Until = null);
 
+    /// <summary>What gear forged with the shards of a rarity becomes.</summary>
+    /// <param name="Percent">How much more its figures are.</param>
+    /// <param name="Cost">The shards it takes.</param>
+    /// <param name="Refund">Those the buyer of Ascended gear gives for it, always fewer.</param>
+    public sealed record GearTier(string Rarity, int Percent, int Cost, int Refund);
+
     /// <summary>The Ascended Forge's part of content/ascendia/balance.json.</summary>
     public sealed class ForgeFigures
     {
         public IReadOnlyList<ForgeRecipe> Recipes { get; init; } = [];
         public IReadOnlyList<AscendedDofus> Dofus { get; init; } = [];
         public IReadOnlyList<ForgeGift> Gifts { get; init; } = [];
+
+        /// <summary>Ascended gear, by rarity. None is a server without it.</summary>
+        public IReadOnlyList<GearTier> Gear { get; init; } = [];
 
         /// <summary>What a rank can give, and the game's effect for it.</summary>
         internal static readonly IReadOnlyDictionary<string, int> Effects = new Dictionary<string, int>
@@ -62,6 +71,10 @@ namespace Jondo.Unity.Server.Ascendia
                         $"rank {i + 1} of {d.Name} needs a cost in shards");
                 }
             }
+            require(Apart(Gear.Select(t => t.Rarity)), "two kinds of Ascended gear share a rarity");
+            foreach (var t in Gear)
+                require(shards.Rarity(t.Rarity) is { Shard: > 0 } && t.Percent is > 0 and <= 1000 && t.Refund > 0 && t.Refund < t.Cost,
+                    $"the {t.Rarity} Ascended gear needs a rarity with a shard, a percentage, and a refund under its cost");
             foreach (var r in Recipes)
                 require(r.Id is { Length: > 0 } && DofusOf(r.Makes) != null && r.Needs is { Count: > 0 } && Counted(r.Needs), $"the recipe \"{r.Id}\" has something missing or out of range");
             foreach (var g in Gifts)

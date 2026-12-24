@@ -23,16 +23,25 @@ namespace Jondo.Unity.Server.Ascendia
 
         private static AscendedFigures Figures => AscendiaBalance.Current.AscendedMonsters;
 
-        internal static async Task OpenAsync(GameSession session, AscendiaCharacter trader)
+        internal static Task OpenAsync(GameSession session, AscendiaCharacter trader) => Counter.Of(Key)!.OpenAsync(session, trader);
+
+        /// <summary>The trade as the window goes about it.</summary>
+        internal sealed class Table : Counter
         {
-            if ((AscensionShards.Enabled ? AscensionShards.Hindrance(session) : "Ascension Shards are off on this server.") is { } why)
-            {
-                await SayAsync(session, why);
-                return;
-            }
-            session.State.Barter = new() { NpcId = trader.Npc, ActorId = trader.ContextId, Shards = true };
-            await session.SendAsync(new ExchangeNpcTradeStartedEvent(trader.ContextId));
-            await SayAsync(session, $"{trader.Name} gives 1 Ascension Shard of the next rarity for {Figures.ShardsForNext} of one.");
+            public override string Key => ShardTrade.Key;
+
+            internal override string? Closed(GameSession session) => AscensionShards.Enabled ? null : "Ascension Shards are off on this server.";
+
+            internal override string Greeting(AscendiaCharacter who) => $"{who.Name} gives 1 Ascension Shard of the next rarity for {Figures.ShardsForNext} of one.";
+
+            internal override string? Refuses(Equipment.Item item) => AscensionShards.IsPlain(item) ? null : "Only Ascension Shards can be traded here.";
+
+            internal override List<(int Item, int Count)> Offer(IReadOnlyList<(Equipment.Item Item, int Quantity)> laid) => ShardTrade.Offer(ByItem(laid));
+
+            internal override Task<string?> MakeAsync(GameSession session, IReadOnlyList<(Equipment.Item Item, int Quantity)> laid) => ShardTrade.MakeAsync(session, ByItem(laid));
+
+            private static Dictionary<int, int> ByItem(IReadOnlyList<(Equipment.Item Item, int Quantity)> laid)
+                => laid.GroupBy(l => l.Item.Template).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
         }
 
         /// <summary>What the trader gives for what lies on the table; nothing while there is not enough of any.</summary>
@@ -57,9 +66,6 @@ namespace Jondo.Unity.Server.Ascendia
             await AscensionShards.ShowAsync(session, stacks);
             return string.Join("\n", trades.Select(t => $"{t.Times * Figures.ShardsForNext} {t.From.Name} shards became {t.Times} {t.To.Name}."));
         }
-
-        internal static Task SayAsync(GameSession session, string text)
-            => session.SendAsync(InfoMessages.Notice(text));
 
         private static IEnumerable<(MonsterRarity From, MonsterRarity To, int Times)> Trades(IReadOnlyDictionary<int, int> laid)
             => !AscensionShards.Enabled ? []

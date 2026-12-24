@@ -1,0 +1,228 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Launcher;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Protocol.Game.Wire;
+using Jondo.Unity.Server;
+using Jondo.Unity.Server.Ascendia;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace Jondo.Unity.Tests.Ascendia;
+
+/// <summary>Ascended gear: forged from a normal piece at one character's table, and sold for shards at another's.</summary>
+[Collection("server rates")]
+public sealed class GearForgeTests : IDisposable
+{
+    private const long Me = 8_900_000_850, Map = 191105026;
+    private const int Common = 21829, Rare = 21831, Legendary = 21833, SmallRing = 787, Resource = 303;
+    private const int Vitality = 125, Strength = 118, ActionPoints = 111, LessStrength = 157, FireDamage = 99;
+
+    private readonly ServerSettings _before = ServerSettings.Current;
+    private readonly List<GameSession> _sessions = [];
+    private readonly List<GameEvent> _sent = [];
+
+    private static readonly AscendiaCharacter Smith = new("Smith", Map, 258, 1, 4235, 740943, "{1}", "forge") { ContextId = -960001 },
+        Aguria = new("Aguria", Map, 259, 1, 4235, 740943, "{1}", "gear") { ContextId = -960002 };
+
+    public GearForgeTests()
+    {
+        ServerSettings.UseForTests(new ServerSettings { AscendedMonsters = true });
+        AscendiaCharacters.UseForTests([Smith, Aguria]);
+        Sql($"DELETE FROM CharacterItems WHERE CharacterId = {Me};");
+    }
+
+    public void Dispose()
+    {
+        ServerSettings.UseForTests(_before);
+        AscendiaCharacters.UseForTests(null);
+        foreach (var session in _sessions) SessionRegistry.Unregister(session);
+        Sql($"DELETE FROM CharacterItems WHERE CharacterId = {Me};");
+    }
+
+    [Fact]
+    public async Task A_piece_and_its_shards_become_the_piece_Ascended_as_the_table_showed_it()
+    {
+        var me = Playing();
+        var ring = Piece(me, "[[125,40,0,0],[118,10,0,0],[111,1,0,0],[157,5,0,0]]");
+        Give(me, Rare, 230);
+        await Counter.Of("forge")!.OpenAsync(me, Smith);
+        await NpcBarterHandler.MoveAsync(me, 1, ring);
+        await NpcBarterHandler.MoveAsync(me, 199, Uid(me, Rare));
+        Assert.Empty(me.State.Barter!.Offer);
+        await NpcBarterHandler.MoveAsync(me, 31, Uid(me, Rare));
+        Assert.Equal([(SmallRing, 1)], me.State.Barter.Offer);
+        var shown = _sent.OfType<ExchangeObjectsAddedEvent>().Last(e => e.Remote).Objects.Single().Item;
+        Assert.Contains(shown.Effects, e => e.EffectCase is ObjectEffectCaseValueString { Value: "Rare Ascended" });
+        await NpcBarterHandler.ReadyAsync(me, true);
+
+        Assert.Null(me.State.Barter);
+        Equipment.LoadFrom(me);
+        var piece = Equipment.All(me).Single(i => i.Template == SmallRing);
+        // 40 and 10 with 15% more; the AP and what it takes away are as they were.
+        Assert.Equal((46, 12, 1, 5), (Gives(piece, Vitality), Gives(piece, Strength), Gives(piece, ActionPoints), Gives(piece, LessStrength)));
+        Assert.Equal("rare", GearForge.TierOf(piece.Effects)!.Rarity);
+        Assert.Equal(30, Held(me, Rare));
+        Assert.Equal((46, 15), (piece.Effects.Single(e => e.Effect == Vitality).Sheet, Percent("rare")));
+    }
+
+    [Fact]
+    public async Task A_piece_is_forged_once_and_only_gear_with_shards_goes_on_the_table()
+    {
+        var me = Playing();
+        var ring = Piece(me, "[[125,40,0,0]]");
+        Give(me, Common, 400);
+        await Forge(me, ring, Common, 200);
+        long forged = Uid(me, SmallRing);
+        await Counter.Of("forge")!.OpenAsync(me, Smith);
+        await NpcBarterHandler.MoveAsync(me, 1, forged);
+        Give(me, Resource, 1);
+        await NpcBarterHandler.MoveAsync(me, 1, Uid(me, Resource));
+        await NpcBarterHandler.MoveAsync(me, 1, Piece(me, "[]"));
+        Assert.Empty(me.State.Barter!.Laid);
+        await NpcBarterHandler.CloseAsync(me);
+        Assert.Equal(200, Held(me, Common));
+    }
+
+    [Fact]
+    public async Task Two_pieces_or_two_rarities_at_once_are_not_forged()
+    {
+        var me = Playing();
+        var (one, two) = (Piece(me, "[[125,40,0,0]]"), Piece(me, "[[125,30,0,0]]"));
+        Give(me, Common, 200);
+        Give(me, Rare, 200);
+        await Counter.Of("forge")!.OpenAsync(me, Smith);
+        await NpcBarterHandler.MoveAsync(me, 1, one);
+        await NpcBarterHandler.MoveAsync(me, 200, Uid(me, Common));
+        Assert.Single(me.State.Barter!.Offer);
+        await NpcBarterHandler.MoveAsync(me, 200, Uid(me, Rare));
+        Assert.Empty(me.State.Barter.Offer);
+        await NpcBarterHandler.MoveAsync(me, -200, Uid(me, Rare));
+        await NpcBarterHandler.MoveAsync(me, 1, two);
+        Assert.Empty(me.State.Barter.Offer);
+    }
+
+    [Fact]
+    public async Task One_of_a_stack_is_forged_and_the_others_stay_as_they_were()
+    {
+        var me = Playing();
+        var ring = Piece(me, "[[125,40,0,0]]", 3);
+        Give(me, Legendary, 50);
+        await Forge(me, ring, Legendary, 50);
+        Equipment.LoadFrom(me);
+        var rings = Equipment.All(me).Where(i => i.Template == SmallRing).OrderBy(i => i.Quantity).ToList();
+        Assert.Equal([(1, 52L), (2, 40L)], rings.Select(r => (r.Quantity, Gives(r, Vitality))));
+        Assert.Equal(0, Held(me, Legendary));
+    }
+
+    [Fact]
+    public async Task Aguria_gives_less_than_every_piece_cost_and_takes_only_Ascended_ones()
+    {
+        var me = Playing();
+        Give(me, Common, 400);
+        Give(me, Legendary, 50);
+        foreach (var (shard, count) in new[] { (Common, 200), (Common, 200), (Legendary, 50) }) await Forge(me, Piece(me, "[[125,40,0,0]]"), shard, count);
+        long plain = Piece(me, "[[125,40,0,0]]");
+
+        await Counter.Of("gear")!.OpenAsync(me, Aguria);
+        await NpcBarterHandler.MoveAsync(me, 1, plain);
+        Assert.Empty(me.State.Barter!.Laid);
+        foreach (var piece in Equipment.All(me).Where(i => GearForge.TierOf(i.Effects) != null).ToList()) await NpcBarterHandler.MoveAsync(me, 1, piece.Uid);
+        Assert.Equal([(Common, 200), (Legendary, 25)], me.State.Barter.Offer);
+        await NpcBarterHandler.ReadyAsync(me, true);
+        Equipment.LoadFrom(me);
+        Assert.Equal((200, 25, plain), (Held(me, Common), Held(me, Legendary), Equipment.All(me).Single(i => i.Template == SmallRing).Uid));
+        Assert.All(AscendiaBalance.Current.Forge.Gear, t => Assert.True(t.Refund < t.Cost));
+    }
+
+    [Fact]
+    public async Task Asked_many_times_at_once_a_piece_is_paid_once()
+    {
+        var me = Playing();
+        Give(me, Common, 200);
+        await Forge(me, Piece(me, "[[125,40,0,0]]"), Common, 200);
+        var piece = Equipment.All(me).Single(i => i.Template == SmallRing);
+        var made = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => Counter.Of("gear")!.MakeAsync(me, [(piece, 1)]))));
+        Assert.Single(made, m => m != null);
+        Equipment.LoadFrom(me);
+        Assert.Equal(100, Held(me, Common));
+    }
+
+    [Fact]
+    public async Task A_piece_put_on_meanwhile_is_not_forged()
+    {
+        var me = Playing();
+        var ring = Piece(me, "[[125,40,0,0]]");
+        Give(me, Common, 200);
+        await Counter.Of("forge")!.OpenAsync(me, Smith);
+        await NpcBarterHandler.MoveAsync(me, 1, ring);
+        await NpcBarterHandler.MoveAsync(me, 200, Uid(me, Common));
+        Sql($"UPDATE CharacterItems SET Position = 2 WHERE CharacterId = {Me} AND Uid = {ring};");
+        await NpcBarterHandler.ReadyAsync(me, true);
+        Equipment.LoadFrom(me);
+        Assert.Equal((200, 40), (Held(me, Common), Gives(Equipment.All(me).Single(i => i.Template == SmallRing), Vitality)));
+    }
+
+    [Fact]
+    public void A_weapon_strikes_harder_and_a_bound_piece_stays_bound()
+    {
+        var tier = AscendiaBalance.Current.Forge.Gear.Single(t => t.Rarity == "epic");
+        var forged = GearForge.Forged(Equipment.ParseEffects("[[99,0,20,31],[981,0,0,0]]"), tier);
+        var blow = forged.Single(e => e.Effect == FireDamage);
+        Assert.Equal((24, 37), (blow.DiceNum, blow.DiceSide));
+        Assert.True(ItemBinding.CharacterOnly(forged));
+    }
+
+    private static int Percent(string rarity) => AscendiaBalance.Current.Forge.Gear.Single(t => t.Rarity == rarity).Percent;
+
+    private static async Task Forge(GameSession me, long piece, int shard, int count)
+    {
+        await Counter.Of("forge")!.OpenAsync(me, Smith);
+        await NpcBarterHandler.MoveAsync(me, 1, piece);
+        await NpcBarterHandler.MoveAsync(me, count, Uid(me, shard));
+        await NpcBarterHandler.ReadyAsync(me, true);
+        Assert.Null(me.State.Barter);
+        Equipment.LoadFrom(me);
+    }
+
+    private static long Gives(Equipment.Item item, int effect) => item.Effects.Where(e => e.Effect == effect).Sum(e => e.Value);
+    private static long Uid(GameSession me, int template) => Equipment.All(me).First(i => i.Template == template).Uid;
+    private static int Held(GameSession me, int shard) => AscensionShards.Held(me, shard);
+
+    private static long Piece(GameSession me, string effects, int count = 1)
+    {
+        var stacks = AscensionShards.Change(Me, [new AscensionShards.Move(SmallRing, count, effects, Apart: true)])!;
+        AscensionShards.Remember(me, stacks);
+        return stacks[0].Uid;
+    }
+
+    private static void Give(GameSession me, int item, int quantity) => AscensionShards.Remember(me, AscensionShards.Change(Me, new Dictionary<int, int> { [item] = quantity })!);
+
+    private GameSession Playing()
+    {
+        var codec = new GameCodec();
+        var session = new GameSession(codec, packet => { lock (_sent) _sent.Add((GameEvent)codec.Decode(packet).Content); return Task.CompletedTask; });
+        session.BindAccount(Me, 1);
+        session.State.CharacterId = Me;
+        session.State.CharacterLevel = 200;
+        session.State.MapId = Map;
+        session.EnterWorld();
+        Assert.True(SessionRegistry.Register(session));
+        _sessions.Add(session);
+        return session;
+    }
+
+    private static void Sql(string sql)
+    {
+        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        db.Open();
+        using var command = db.CreateCommand();
+        command.CommandText = sql;
+        command.ExecuteNonQuery();
+    }
+}
