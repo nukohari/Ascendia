@@ -36,22 +36,34 @@ public sealed class AscendiaCharactersTests
         {
             Assert.Contains(c.Cell, MapManager.WalkableCells[c.Map]);
             Assert.DoesNotContain(Npcs.Of(c.Map), npc => npc.Cell == c.Cell);
-            Assert.DoesNotContain(Interactives.ZaapElements(c.Map), zaap => zaap.Cell == c.Cell);
+            // The drawn zaap is its map's.
+            Assert.Equal(c.Role == AscendiaTutorial.Zaap, Interactives.ZaapElements(c.Map).Any(zaap => zaap.Cell == c.Cell));
             Assert.Single(Npcs.Variantes(c.Look));
 
             using var command = db.CreateCommand();
             command.CommandText = $"SELECT Data FROM NpcTemplates WHERE Id = {c.Npc} AND NameId = {c.NameId}";
             using var template = JsonDocument.Parse((string)command.ExecuteScalar()!);
             int Length(string list) => template.RootElement.GetProperty(list).GetProperty("Array").GetArrayLength();
-            if (c.Talk == null)
+            IEnumerable<(int, int)> Pairs(string list) => template.RootElement.GetProperty(list).GetProperty("Array").EnumerateArray()
+                .Select(p => p.GetProperty("values").GetProperty("Array")).Select(p => (p[0].GetInt32(), p[1].GetInt32()));
+            if (c.Lines != null)
+            {
+                Assert.Equal([Npcs.Talk], template.RootElement.GetProperty("actions").GetProperty("Array").EnumerateArray().Select(a => a.GetInt32()));
+                using var part = JsonDocument.Parse(Text);
+                var row = part.RootElement.GetProperty("characters").EnumerateArray().First(r => r.GetProperty("npc").GetInt32() == c.Npc);
+                Assert.All(row.GetProperty("lines").EnumerateObject(), l => Assert.Contains((l.Value.GetProperty("id").GetInt32(), l.Value.GetProperty("textId").GetInt32()), Pairs("dialogMessages")));
+                Assert.All(row.GetProperty("answers").EnumerateObject(), l => Assert.Contains((l.Value.GetProperty("id").GetInt32(), l.Value.GetProperty("textId").GetInt32()), Pairs("dialogReplies")));
+                return;
+            }
+            if (c.Talk == null && c.Role == null)
             {
                 Assert.Equal((0, 0, 0), (Length("actions"), Length("dialogMessages"), Length("dialogReplies")));
                 return;
             }
+            // The zaap: it is the click that opens the list, whatever the game's own would say.
+            if (c.Talk == null) return;
             // The client offers what the template says and takes the words from it: they have to be there, under the keys the file gives.
             Assert.Equal([Npcs.Exchange, Npcs.Talk], template.RootElement.GetProperty("actions").GetProperty("Array").EnumerateArray().Select(a => a.GetInt32()));
-            IEnumerable<(int, int)> Pairs(string list) => template.RootElement.GetProperty(list).GetProperty("Array").EnumerateArray()
-                .Select(p => p.GetProperty("values").GetProperty("Array")).Select(p => (p[0].GetInt32(), p[1].GetInt32()));
             using var words = JsonDocument.Parse(Text);
             var talk = words.RootElement.GetProperty("characters").EnumerateArray().First(r => r.GetProperty("npc").GetInt32() == c.Npc).GetProperty("talk");
             Assert.Contains((c.Talk.Message, talk.GetProperty("textId").GetInt32()), Pairs("dialogMessages"));
@@ -59,6 +71,10 @@ public sealed class AscendiaCharactersTests
         });
 
         using var file = JsonDocument.Parse(Text);
+        // JondoFix writes each text over one of the game's: two under one key would both read as the last.
+        var keys = file.RootElement.GetProperty("characters").EnumerateArray().SelectMany(r => new[] { "lines", "answers" }
+            .Where(part => r.TryGetProperty(part, out _)).SelectMany(part => r.GetProperty(part).EnumerateObject().Select(w => w.Value.GetProperty("textId").GetInt32()))).ToList();
+        Assert.Equal(keys.Count, keys.Distinct().Count());
         Assert.All(file.RootElement.GetProperty("characters").EnumerateArray(), row =>
         {
             Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{row.GetProperty("picture").GetString()}.png")));

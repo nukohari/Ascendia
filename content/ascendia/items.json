@@ -10,6 +10,14 @@
     { "id": 21832, "name": "Epic Ascension Shard",      "type": 15, "level": 1, "picture": "shard_epic",
       "description": "A purple splinter of Ascension, left behind by an Epic Ascended Monster. Enough of them can be traded for a Legendary one." },
     { "id": 21833, "name": "Legendary Ascension Shard", "type": 15, "level": 1, "picture": "shard_legendary",
-      "description": "A golden splinter of Ascension, left behind by a Legendary Ascended Monster." }
+      "description": "A golden splinter of Ascension, left behind by a Legendary Ascended Monster." },
+    { "id": 21834, "name": "Spark Dofus",               "type": 23, "level": 1, "picture": "spark_dofus",
+      "description": "Every great ascension begins with a single spark." },
+    { "id": 21835, "name": "Spark Fragment",            "type": 15, "level": 1, "picture": "spark_fragment",
+      "description": "A sliver of the First Spark, still warm. Dorrin knows what to make of three of them." },
+    { "id": 21836, "name": "Awakened Core",             "type": 15, "level": 1, "picture": "awakened_core",
+      "description": "The heart of something that has begun to wake. Dorrin asks for one to make a Spark Dofus." },
+    { "id": 21837, "name": "Dormant Egg",               "type": 15, "level": 1, "picture": "dormant_egg",
+      "description": "An egg that waits for a spark. Dorrin asks for one to make a Spark Dofus." }
   ]
 }

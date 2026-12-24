@@ -28,7 +28,11 @@ namespace Jondo.Unity.Server.Ascendia
         public static bool Enabled => AscendedMonsters.Enabled && Figures.ShardsForNext > 0;
 
         /// <summary>One stack of the bag as a transaction left it. None left is a stack that is gone.</summary>
-        internal sealed record Stack(long Uid, int Gid, int Quantity, bool IsNew);
+        internal sealed record Stack(long Uid, int Gid, int Quantity, bool IsNew, string Effects = "[]");
+
+        /// <summary>So many of an item with exactly these effects, to add to a bag or, under 0, to take from it.</summary>
+        /// <param name="Apart">Whether what is added gets a place of its own, as equipment does, instead of joining what is alike.</param>
+        internal sealed record Move(int Gid, int Quantity, string Effects = "[]", bool Apart = false);
 
         internal static bool IsShard(int item) => Figures.Rarities.Any(r => r.Shard == item && item != 0);
 
@@ -127,7 +131,7 @@ namespace Jondo.Unity.Server.Ascendia
             foreach (var stack in stacks)
             {
                 Equipment.Remove(session, stack.Uid, int.MaxValue);
-                if (stack.Quantity > 0) Equipment.Add(session, stack.Uid, stack.Gid, stack.Quantity, Equipment.Bag, "[]");
+                if (stack.Quantity > 0) Equipment.Add(session, stack.Uid, stack.Gid, stack.Quantity, Equipment.Bag, stack.Effects);
             }
         }
 
@@ -138,6 +142,10 @@ namespace Jondo.Unity.Server.Ascendia
         /// </summary>
         /// <param name="also">What else the transaction writes. When it says no, nothing is changed and the answer is null.</param>
         internal static IReadOnlyList<Stack>? Change(long characterId, IReadOnlyDictionary<int, int> by, Func<SqliteTransaction, bool>? also = null)
+            => Change(characterId, by.Select(b => new Move(b.Key, b.Value)), also);
+
+        /// <summary>The same for items that carry something, such as being bound to their character.</summary>
+        internal static IReadOnlyList<Stack>? Change(long characterId, IEnumerable<Move> by, Func<SqliteTransaction, bool>? also = null)
         {
             var stacks = new List<Stack>();
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
@@ -145,15 +153,16 @@ namespace Jondo.Unity.Server.Ascendia
             using var transaction = db.BeginTransaction(deferred: false);
             using var command = db.CreateCommand();
             command.Transaction = transaction;
-            foreach (var (gid, quantity) in by)
+            foreach (var (gid, quantity, effects, apart) in by)
             {
                 var held = new List<(long Uid, int Quantity)>();
                 command.Parameters.Clear();
                 command.Parameters.AddWithValue("$c", characterId);
                 command.Parameters.AddWithValue("$gid", gid);
                 command.Parameters.AddWithValue("$bag", Equipment.Bag);
+                command.Parameters.AddWithValue("$effects", effects);
                 command.CommandText = "SELECT Uid, Quantity FROM CharacterItems WHERE CharacterId = $c AND Gid = $gid AND Position = $bag " +
-                                      "AND COALESCE(Effects, '') IN ('', '[]') ORDER BY Uid;";
+                                      "AND COALESCE(NULLIF(REPLACE(Effects, ' ', ''), ''), '[]') = $effects ORDER BY Uid;";
                 using (var reader = command.ExecuteReader())
                     while (reader.Read()) held.Add((reader.GetInt64(0), reader.GetInt32(1)));
 
@@ -165,14 +174,14 @@ namespace Jondo.Unity.Server.Ascendia
                     command.Parameters["$uid"].Value = uid;
                     command.Parameters["$n"].Value = left;
                     if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException($"[Ascendia] Stack {uid} of {characterId} could not be written.");
-                    stacks.Add(new Stack(uid, gid, left, isNew));
+                    stacks.Add(new Stack(uid, gid, left, isNew, effects));
                 }
                 const string update = "UPDATE CharacterItems SET Quantity = $n WHERE CharacterId = $c AND Uid = $uid;";
 
                 if (quantity > 0)
                 {
-                    if (held.Count > 0) Write(update, held[0].Uid, checked(held[0].Quantity + quantity));
-                    else Write("INSERT INTO CharacterItems (CharacterId, Uid, Gid, Quantity, Position, Effects) VALUES ($c, $uid, $gid, $n, $bag, '[]');",
+                    if (held.Count > 0 && !apart) Write(update, held[0].Uid, checked(held[0].Quantity + quantity));
+                    else Write("INSERT INTO CharacterItems (CharacterId, Uid, Gid, Quantity, Position, Effects) VALUES ($c, $uid, $gid, $n, $bag, $effects);",
                                DatabaseManager.NextItemUid(), quantity, isNew: true);
                     continue;
                 }

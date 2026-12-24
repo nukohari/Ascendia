@@ -86,6 +86,7 @@
         "gift": { "id": 44182, "textId": 877394, "text": "That shard you carry holds a little of the First Spark. Let me show you what it can do: the first slot of a spell and its first enhancement are my gift to you. Keep the shard. Dorrin will want it." },
         "how": { "id": 44183, "textId": 877405, "text": "Open Spell Ascension in your menu and choose a spell you like. Open its first slot, unlock a common enhancement and equip it. The first of each is free. Then come back to me." },
         "worn": { "id": 44184, "textId": 877406, "text": "There, your spell is stronger already. You can change enhancements freely outside a fight. More slots and rarer enhancements cost shards. Now, Brannik has a harder fight for you." },
+        "later": { "id": 44187, "textId": 877418, "text": "None of your spells can hold an enhancement yet. My gift stays yours: once you learn a spell that deals damage, open Spell Ascension in your menu. For now, Brannik has a harder fight for you." },
         "after": { "id": 44186, "textId": 877414, "text": "Every spell has three slots. Try different enhancements and find your own way to fight." }
       },
       "answers": {

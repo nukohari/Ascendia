@@ -295,6 +295,8 @@ namespace JondoFix
         /// <summary>A cost: each shard's picture and how many, in the rarity's colour, or all grey when there are too few.</summary>
         private static void Price(VisualElement into, JsonElement price, JsonElement shards, bool can)
         {
+            // The server sends no price for what a gift pays.
+            if (price.GetArrayLength() == 0) Write(into, "Free", 15f, Gold, true).pickingMode = PickingMode.Ignore;
             foreach (var part in price.EnumerateArray())
             {
                 string id = part.GetProperty("id").GetString();

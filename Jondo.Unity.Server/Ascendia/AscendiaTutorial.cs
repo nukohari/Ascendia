@@ -164,7 +164,7 @@ namespace Jondo.Unity.Server.Ascendia
                 {
                     < PowerWithin => ("before", ["bye"]),
                     PowerWithin => ("gift", ["accept"]),
-                    Enhance => SpellAscension.WearsAny(session.CharacterId) ? ("worn", ["next"]) : ("how", ["bye"]),
+                    Enhance => SpellAscension.WearsAny(session.CharacterId) ? ("worn", ["next"]) : CanEnhance(session) ? ("how", ["bye"]) : ("later", ["next"]),
                     _ => ("after", ["bye"]),
                 },
                 _ => step switch
@@ -228,7 +228,7 @@ namespace Jondo.Unity.Server.Ascendia
                 case (Lysera, "accept", PowerWithin):
                     if (await DoneAsync(session, AscendedForge.GiveAsync(session, "tutorial-spell"))) await NextAsync(session, step);
                     break;
-                case (Lysera, "next", Enhance) when SpellAscension.WearsAny(session.CharacterId):
+                case (Lysera, "next", Enhance) when SpellAscension.WearsAny(session.CharacterId) || !CanEnhance(session):
                     await NextAsync(session, step);
                     break;
                 case (Dorrin, "craft", Forge):
@@ -236,6 +236,13 @@ namespace Jondo.Unity.Server.Ascendia
                     break;
             }
             return true;
+        }
+
+        /// <summary>Whether a spell of the character can take the gift. A Rogue has only bombs at first, which can't: it keeps the gift for later and goes on.</summary>
+        private static bool CanEnhance(GameSession session)
+        {
+            var common = AscendiaBalance.Current.SpellAscension.Enhancements.Where(e => e.Rarity == "common").ToList();
+            return SpellAscension.SpellsOf(session).Any(spell => common.Any(e => SpellAscension.Refusal(e, spell, session.State.CharacterLevel) == null));
         }
 
         /// <summary>Whether the forge did it; if not, the player is told why and can ask again.</summary>
@@ -246,14 +253,21 @@ namespace Jondo.Unity.Server.Ascendia
             return result.Done;
         }
 
-        /// <summary>The shard and the materials of the fights won, for whoever does not have them yet. Never twice: the forge keeps count.</summary>
+        /// <summary>The shard and the materials of the fights won, for whoever does not have them yet. Never twice: the forge keeps count, and gives back what was lost before the craft.</summary>
         private static async Task<bool> GiveWonAsync(GameSession session)
         {
             long me = session.CharacterId;
             int step = Of(me).Step;
             if (step is <= Greater or > Forge) return true;
             foreach (var (gift, from) in new[] { ("tutorial-shard", PowerWithin), ("tutorial-materials", Forge) })
-                if (step >= from && !AscendedForge.HasHad(me, gift) && !await DoneAsync(session, AscendedForge.GiveAsync(session, gift))) return false;
+            {
+                if (step < from) continue;
+                // Asked for again as well: what was lost before the craft is given back.
+                bool had = AscendedForge.HasHad(me, gift);
+                var result = await AscendedForge.GiveAsync(session, gift);
+                if (!had || !result.Done) await session.SendAsync(InfoMessages.Notice(result.Said));
+                if (!result.Done) return false;
+            }
             return true;
         }
 
@@ -332,7 +346,7 @@ namespace Jondo.Unity.Server.Ascendia
             return new
             {
                 title = lesson?.Title ?? "Your Ascension Begins",
-                goal = lesson?.Goal ?? "Enter Ascendia whenever you are ready.",
+                goal = (step == Enhance && !CanEnhance(session) ? "Talk to Lysera again." : lesson?.Goal) ?? "Enter Ascendia whenever you are ready.",
                 part = lesson == null ? titles.Count : titles.IndexOf(lesson.Title) + 1,
                 parts = titles.Count,
                 target = AscendiaCharacters.OnMap(session.MapId).FirstOrDefault(c => c.Role == (lesson?.Who ?? Vaelor))?.ContextId ?? 0,

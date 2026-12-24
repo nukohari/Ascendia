@@ -393,6 +393,8 @@ namespace Jondo.Unity.Server.Handlers
             var a = MapManager.GetMapInfo(from);
             var b = MapManager.GetMapInfo(to);
             if (a == null || b == null || from == to) return 0;
+            // To Ascendia's tutorial island and back it costs nothing, so that nobody is held there for want of kamas.
+            if (Ascendia.AscendiaGrounds.Of(from) != null || Ascendia.AscendiaGrounds.Of(to) != null) return 0;
 
             long dx = a.PosX - b.PosX, dy = a.PosY - b.PosY;
             long steps = (long)Math.Floor(Math.Sqrt(dx * dx + dy * dy));

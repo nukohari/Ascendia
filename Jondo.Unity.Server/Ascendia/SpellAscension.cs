@@ -199,7 +199,9 @@ namespace Jondo.Unity.Server.Ascendia
             if (Hindrance(session, spell) is { } why) return Task.FromResult(why);
             int next = Of(session.CharacterId, spell).Slots + 1;
             if (next > Figures.Slots.Count) return Task.FromResult($"{NameOf(spell)} already has every slot.");
-            return BuyAsync(session, Figures.Slots[next - 1], $"Slot {next} of {NameOf(spell)} is open.", command =>
+            bool free = SlotIsFree(session, spell, next);
+            return BuyAsync(session, free ? Nothing : Figures.Slots[next - 1], $"Slot {next} of {NameOf(spell)} is open.",
+                free ? transaction => AscendedForge.SpendFreeSlot(transaction, session.CharacterId) : null, command =>
             {
                 command.CommandText = next == 1
                     ? "INSERT OR IGNORE INTO CharacterSpellSlots (CharacterId, SpellId, Slots) VALUES ($c, $s, 1);"
@@ -216,7 +218,9 @@ namespace Jondo.Unity.Server.Ascendia
             if (Hindrance(session, spell) is { } why) return Task.FromResult(why);
             if (Of(session.CharacterId, spell).Unlocked.ContainsKey(enhancement.Id)) return Task.FromResult($"{NameOf(spell)} already has {enhancement.Name}.");
             if (Refusal(enhancement, spell, session.State.CharacterLevel) is { } unfit) return Task.FromResult(unfit);
-            return BuyAsync(session, Figures.Unlocks[enhancement.Rarity], $"{enhancement.Name} is unlocked for {NameOf(spell)}.", command =>
+            bool free = UnlockIsFree(session, spell, enhancement.Rarity);
+            return BuyAsync(session, free ? Nothing : Figures.Unlocks[enhancement.Rarity], $"{enhancement.Name} is unlocked for {NameOf(spell)}.",
+                free ? transaction => AscendedForge.SpendFreeUnlock(transaction, session.CharacterId, enhancement.Rarity) : null, command =>
             {
                 command.CommandText = "INSERT OR IGNORE INTO CharacterSpellEnhancements (CharacterId, SpellId, Enhancement) VALUES ($c, $s, $e);";
                 command.Parameters.AddWithValue("$c", session.CharacterId);
@@ -224,6 +228,24 @@ namespace Jondo.Unity.Server.Ascendia
                 command.Parameters.AddWithValue("$e", enhancement.Id);
             });
         }
+
+        private static readonly IReadOnlyDictionary<string, int> Nothing = new Dictionary<string, int>();
+
+        /// <summary>
+        /// Whether a gift pays a spell's next slot: a first one, of a spell that has a use for what was given with it, so
+        /// that nobody spends the lesson's slot where its enhancement does not fit.
+        /// </summary>
+        internal static bool SlotIsFree(GameSession session, int spell, int slot)
+            => slot == 1 && AscendedForge.FreeSlots(session.CharacterId) > 0
+               && Figures.Enhancements.Where(e => AscendedForge.FreeUnlocks(session.CharacterId, e.Rarity) > 0).ToList() is var given
+               && (given.Count == 0 || given.Any(e => Refusal(e, spell, session.State.CharacterLevel) == null));
+
+        /// <summary>Whether a gift pays an enhancement: only for a spell that has a slot to wear it in.</summary>
+        internal static bool UnlockIsFree(GameSession session, int spell, string rarity)
+            => AscendedForge.FreeUnlocks(session.CharacterId, rarity) > 0 && Of(session.CharacterId, spell).Slots > 0;
+
+        /// <summary>Whether any spell of a character wears an enhancement.</summary>
+        public static bool WearsAny(long character) => Load(character).Values.Any(s => s.Unlocked.Values.Any(slot => slot > 0));
 
         /// <summary>
         /// Puts an unlocked enhancement in a slot of its spell, in place of what is there; slot 0 is the first empty one.
@@ -281,7 +303,8 @@ namespace Jondo.Unity.Server.Ascendia
              : AscensionShards.Hindrance(session) ?? (SpellsOf(session).Contains(spell) ? null : "You do not have this spell.");
 
         /// <summary>Takes a cost and writes what it buys, both or neither.</summary>
-        private static async Task<string> BuyAsync(GameSession session, IReadOnlyDictionary<string, int> cost, string bought, Action<SqliteCommand> write)
+        private static async Task<string> BuyAsync(GameSession session, IReadOnlyDictionary<string, int> cost, string bought,
+            Func<SqliteTransaction, bool>? spendGift, Action<SqliteCommand> write)
         {
             var rarities = AscendiaBalance.Current.AscendedMonsters;
             var missing = cost.Select(c => (Rarity: rarities.Rarity(c.Key)!, Needs: c.Value))
@@ -292,6 +315,7 @@ namespace Jondo.Unity.Server.Ascendia
 
             var stacks = AscensionShards.Change(session.CharacterId, cost.ToDictionary(c => rarities.Rarity(c.Key)!.Shard, c => -c.Value), transaction =>
             {
+                if (spendGift?.Invoke(transaction) == false) return false;
                 using var command = transaction.Connection!.CreateCommand();
                 command.Transaction = transaction;
                 write(command);

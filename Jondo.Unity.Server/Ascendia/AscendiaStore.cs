@@ -23,6 +23,8 @@ namespace Jondo.Unity.Server.Ascendia
 
         internal const string SpellsMigration = "20261226-spell-ascension";
 
+        internal const string ForgeMigration = "20261227-ascended-forge";
+
         internal const string TutorialMigration = "20261227-ascendia-tutorial";
 
         private static readonly ConcurrentDictionary<long, string> _difficulties = new();
@@ -51,6 +53,10 @@ namespace Jondo.Unity.Server.Ascendia
                 "CREATE TABLE CharacterSpellEnhancements (CharacterId INTEGER NOT NULL, SpellId INTEGER NOT NULL, Enhancement TEXT NOT NULL, " +
                     "Slot INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (CharacterId, SpellId, Enhancement));",
                 "CREATE UNIQUE INDEX CharacterSpellEnhancementsWorn ON CharacterSpellEnhancements (CharacterId, SpellId, Slot) WHERE Slot > 0;")
+             | Apply(db, ForgeMigration,
+                // What happens once for a character, or so many times: Remaining is how many are left.
+                "CREATE TABLE CharacterAscendiaMarks (CharacterId INTEGER NOT NULL, Mark TEXT NOT NULL, Remaining INTEGER NOT NULL, " +
+                    "PRIMARY KEY (CharacterId, Mark));")
              | Apply(db, TutorialMigration,
                 // Step only goes up. Required is 1 while a new character may not leave the island.
                 "CREATE TABLE CharacterTutorial (CharacterId INTEGER PRIMARY KEY, Step INTEGER NOT NULL DEFAULT 0, Required INTEGER NOT NULL DEFAULT 0);");
