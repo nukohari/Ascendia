@@ -7,7 +7,7 @@ prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANC
 
 **Stopping point:** phases 2 to 8 are built and tested on the server side. Phases 2 to 4 are on `claude/project-thread-6jo1n1`,
 which stacks on `claude/project-thread-0irk7p`; phases 5 to 8 are on `claude/ascendia-phase-5`, on top of them. Phases 2 to 7 are
-installed on the owner's PC and played there. Phase 8 is neither installed nor seen in the client yet. Next is phase 9.
+installed on the owner's PC and played there, and so is phase 8. Phases 9 to 11 are being built together for the tutorial.
 
 | | |
 |---|---|
@@ -249,7 +249,17 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 | `Jondo.Unity.Server.Tests` | 1,329 passed |
 | Baseline run, `Ascendia.Smoke` | 42 passed, 2 of them new: what the window asks for, and a Flame Strike in a played fight |
 
-## Phase 10: the tutorial island
+## Phases 9 and 10, begun for the tutorial: the Ascended Forge
+
+- `Ascendia/AscendedForge.cs`, from the figures of `forge` in balance.json: gifts given once, recipes, and ranks paid in shards.
+  Everything is taken and given in one transaction, and a repeated call changes nothing.
+- The Spark Dofus and its three materials take the place of four more unused templates (21834 to 21837).
+- Bound items carry the game's own mark (effect 981), which trades, the marketplace and the bank already refuse.
+- The tutorial pays one first slot and one Common enhancement, spent in the Spell Ascension window, instead of 1,500 bound shards.
+- `CharacterAscendiaMarks` keeps what was given, made and is still free. Rolling back: drop the table and its migration's row.
+- No Ascended equipment and no Infernal Dofus yet: their figures, recipes and costs are the owner's to give.
+
+## The tutorial island
 
 | Part | How it works |
 | --- | --- |
@@ -260,7 +270,9 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 | In the client | A box with the lesson, a golden marker over whoever is next, and the last screen with "Enter Ascendia" (`AscendiaGuide.cs`) |
 
 `AscendiaTutorialTests` plays all of it against the server code: creation, a lost fight, the three wins, the enhancement, the
-craft, the way out and a return, and the enhancement lesson for every class. **Not verified:** nothing of it has been seen in
+craft, the way out and a return, and the enhancement lesson for every class. The whole suite ran once with
+9,881 of 9,883 passing; the other two expected the old start and were corrected, and the 1,033 quest tests passed after the last
+change. `Ascendia.Smoke` passed 44 of 44, two of which now look at where a new character wakes up. **Not verified:** nothing of it has been seen in
 the real client: the box and the marker, the click on the characters and the zaap, and the island's name in the list.
 
 ## Earlier answers: rates, professions and gear

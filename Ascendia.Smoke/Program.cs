@@ -89,6 +89,20 @@ await Step("characters: create one on each account", async () =>
     beaId = (await bea.CreateAsync("Smokebea", Iop, IopHead)).Single().Id;
     return $"ids {anaId} and {beaId}";
 }, vital: true);
+const long TutorialIsland = 237776911;
+await Step("tutorial: a new character wakes up on the island, and is held there", () =>
+{
+    foreach (long id in new[] { anaId, beaId })
+    {
+        long map = (long)host.Query("world.db", "SELECT MapId FROM Characters WHERE Id = $i", ("$i", id))[0][0]!;
+        long held = (long)host.Query("world.db", "SELECT Required FROM CharacterTutorial WHERE CharacterId = $i AND Step = 0", ("$i", id))[0][0]!;
+        Failure.Unless(map == TutorialIsland && held == 1, $"it is on map {map}, held: {held}");
+        // Test setup: the rest of this run is about the world, so it goes on where the game itself starts, with the lessons skipped.
+        host.Query("world.db", "UPDATE Characters SET MapId = 241437185, CellId = 329 WHERE Id = $i", ("$i", id));
+        host.Query("world.db", "UPDATE CharacterTutorial SET Required = 0 WHERE CharacterId = $i", ("$i", id));
+    }
+    return Task.FromResult("both");
+}, vital: true);
 await Step("world: both enter", async () =>
 {
     await ana.EnterAsync(anaId);
@@ -381,6 +395,29 @@ await Step("spells: the window shows the slot and the figures, and does what the
     Task<(HttpStatusCode Code, System.Text.Json.JsonElement Body)> WindowAsync(string what = "", string enhancement = "", int slot = 0)
         => Host.PostAsync("ascendia/spells", new Dictionary<string, object> { ["token"] = anaToken, ["spell"] = IopSpell, ["do"] = what, ["enhancement"] = enhancement, ["slot"] = slot });
 });
+await Step("forge: a Spark Dofus is raised with shards and worn", async () =>
+{
+    const int Spark = 21834, DofusSlot = 9;
+    // One of a command has no figures yet; its first rank is free and the next is paid.
+    await ana.SayAsync($".item {Spark}");
+    await Player.UntilAsync(() => Uid("Gid = " + Spark) is not null, "the Spark Dofus");
+    int uid = checked((int)(long)Uid("Gid = " + Spark)!);
+    long common = Shards(21829);
+    await ana.SayAsync(".item 21829 200");
+    await Player.UntilAsync(() => Shards(21829) == common + 200, "the shards of the test");
+    foreach (int rank in new[] { 1, 2 })
+    {
+        int mark = ana.Mark;
+        await ana.SayAsync(".dofus upgrade");
+        await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains($"now rank {rank}")), mark);
+        await ana.ExpectAsync<ObjectModifiedEvent>(m => m.Object?.Item?.Gid == Spark, mark);
+    }
+    Failure.Unless(Shards(21829) == common, $"{common + 200 - Shards(21829)} Common shards were taken");
+    ana.Bag.TryAdd(uid, (Spark, Bag));
+    await ana.SendAsync(new ObjectSetPositionRequest(1, uid, DofusSlot));
+    await Player.UntilAsync(() => ana.Bag[uid].Position == DofusSlot && Stored(uid) == DofusSlot, "the Dofus slot");
+    return "rank 2 for 200 Common, told to the client, and worn in a Dofus slot";
+});
 await Step("spells: Flame Strike falls once on whoever the spell hits", async () =>
 {
     // Test setup: only the added line in the slot, so that every blow of fire is its own.
@@ -439,6 +476,7 @@ await Step("rates: an additional character earns 5x experience", async () =>
     await bea.ConnectAsync("smokebea", await Host.GameTokenAsync(beaToken, Host.OtherHome));
     long second = (await bea.CreateAsync("Smokesecond", Iop, IopHead)).Single(c => c.Id != beaId).Id;
     await bea.EnterAsync(second);
+    Failure.Unless(bea.Map == TutorialIsland, $"a new character entered on map {bea.Map}, not on the tutorial island");
     int shown = (await bea.ExpectAsync<ServerExperienceModifierEvent>()).ExperiencePercentage;
     Failure.Unless(shown == 525, $"the client was told {shown} %");
     return $"the client is told {shown} % (105 %, five times) while the first character is higher";
