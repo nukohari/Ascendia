@@ -43,6 +43,8 @@ namespace Jondo.Unity.Server.Ascendia
         private static object About(GameSession session, int spell, AscendedSpell made)
         {
             int level = session.State.CharacterLevel;
+            // An empty price is a gift's, which the window calls free.
+            var free = Figures.Unlocks.Keys.ToDictionary(r => r, r => SpellAscension.UnlockIsFree(session, spell, r));
             return new
             {
                 id = spell,
@@ -54,8 +56,8 @@ namespace Jondo.Unity.Server.Ascendia
                     open = i < made.Slots,
                     // Only the next one can be opened.
                     next = i == made.Slots,
-                    price = Price(cost),
-                    can = i == made.Slots && Affords(session, cost),
+                    price = i == made.Slots && SpellAscension.SlotIsFree(session, spell, i + 1) ? Price(Nothing) : Price(cost),
+                    can = i == made.Slots && (SpellAscension.SlotIsFree(session, spell, i + 1) || Affords(session, cost)),
                     worn = Figures.Enhancement(made.In(i + 1)) is { } worn ? new { id = worn.Id, name = worn.Name, rarity = worn.Rarity, colour = Colour(worn.Rarity) } : null,
                 }),
                 enhancements = Figures.Enhancements.Select(e => new
@@ -68,11 +70,13 @@ namespace Jondo.Unity.Server.Ascendia
                     refusal = SpellAscension.Refusal(e, spell, level) ?? "",
                     unlocked = made.Unlocked.ContainsKey(e.Id),
                     slot = made.Unlocked.GetValueOrDefault(e.Id),
-                    price = Price(Figures.Unlocks[e.Rarity]),
-                    can = Affords(session, Figures.Unlocks[e.Rarity]),
+                    price = Price(free[e.Rarity] ? Nothing : Figures.Unlocks[e.Rarity]),
+                    can = free[e.Rarity] || Affords(session, Figures.Unlocks[e.Rarity]),
                 }),
             };
         }
+
+        private static readonly IReadOnlyDictionary<string, int> Nothing = new Dictionary<string, int>();
 
         private static string Colour(string rarity) => AscendiaBalance.Current.AscendedMonsters.Rarity(rarity)?.Colour ?? "#ffffff";
 

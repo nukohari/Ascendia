@@ -20,6 +20,7 @@ namespace Jondo.Unity.Server.Ascendia
             CommandHandler.RegisterModCommand(".ascended", Roles.Jugador, Ascended);
             CommandHandler.RegisterModCommand(".shards", Roles.Jugador, Shards);
             CommandHandler.RegisterModCommand(".spell", Roles.Jugador, Spell);
+            CommandHandler.RegisterModCommand(".dofus", Roles.Jugador, Dofus);
             CommandHandler.RegisterModCommand(".island", Roles.Jugador, AscendiaGrounds.Island);
         }
 
@@ -77,6 +78,24 @@ namespace Jondo.Unity.Server.Ascendia
                 if (made.Unlocked.TryGetValue(e.Id, out int slot)) lines.Add($"equip {e.Id}: {e.Name}, " + (slot > 0 ? $"in slot {slot}" : "unlocked"));
                 else if (SpellAscension.Refusal(e, spell, me.State.CharacterLevel) == null) lines.Add($"unlock {e.Id}: {e.Name} for {SpellAscension.Describe(figures.Unlocks[e.Rarity])} shards");
             return string.Join("\n", lines);
+        }
+
+        /// <summary>The character's Ascended Dofus with their ranks; with "upgrade" and its place in that list, raises one.</summary>
+        internal static string Dofus(ModCommandRequest request)
+        {
+            if (!AscendedForge.Enabled) return "The Ascended Forge is off on this server.";
+            if (SessionRegistry.FindByCharacter(request.CharacterId) is not { } me) return "";
+            var carried = AscendedForge.Carried(me);
+            if (carried.Count == 0) return "You have no Ascended Dofus.";
+            var words = request.Arguments.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (words.Length > 0 && words[0].Equals("upgrade", StringComparison.OrdinalIgnoreCase))
+            {
+                int place = 1;
+                if (words.Length > 1 && !int.TryParse(words[1], out place) || place < 1 || place > carried.Count) return $"Say which one: 1 to {carried.Count}.";
+                return AscendedForge.UpgradeAsync(me, carried[place - 1].Uid).GetAwaiter().GetResult().Said;
+            }
+            return string.Join("\n", carried.Select((item, i) => $"{i + 1}. {AscendiaBalance.Current.Forge.DofusOf(item.Template)!.Name}, rank {AscendedForge.RankOf(item)}: "
+                + (AscendedForge.NextCost(item) is { } cost ? $".dofus upgrade {i + 1} costs {SpellAscension.Describe(cost)} shards" : "the highest")));
         }
 
         /// <summary>The character's shards, and who trades them for the next ones.</summary>

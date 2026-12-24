@@ -23,6 +23,8 @@ namespace Jondo.Unity.Server.Ascendia
 
         internal const string SpellsMigration = "20261226-spell-ascension";
 
+        internal const string ForgeMigration = "20261227-ascended-forge";
+
         private static readonly ConcurrentDictionary<long, string> _difficulties = new();
 
         /// <summary>Creates the tables once. True when it did.</summary>
@@ -48,7 +50,11 @@ namespace Jondo.Unity.Server.Ascendia
                 // Slot is the one it is worn in, 0 for none.
                 "CREATE TABLE CharacterSpellEnhancements (CharacterId INTEGER NOT NULL, SpellId INTEGER NOT NULL, Enhancement TEXT NOT NULL, " +
                     "Slot INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (CharacterId, SpellId, Enhancement));",
-                "CREATE UNIQUE INDEX CharacterSpellEnhancementsWorn ON CharacterSpellEnhancements (CharacterId, SpellId, Slot) WHERE Slot > 0;");
+                "CREATE UNIQUE INDEX CharacterSpellEnhancementsWorn ON CharacterSpellEnhancements (CharacterId, SpellId, Slot) WHERE Slot > 0;")
+             | Apply(db, ForgeMigration,
+                // What happens once for a character, or so many times: Remaining is how many are left.
+                "CREATE TABLE CharacterAscendiaMarks (CharacterId INTEGER NOT NULL, Mark TEXT NOT NULL, Remaining INTEGER NOT NULL, " +
+                    "PRIMARY KEY (CharacterId, Mark));");
 
         private static bool Apply(SqliteConnection db, string name, params string[] statements)
         {

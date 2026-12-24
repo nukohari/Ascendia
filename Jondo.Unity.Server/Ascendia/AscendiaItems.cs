@@ -28,6 +28,11 @@ namespace Jondo.Unity.Server.Ascendia
 
         private sealed record Catalogue(List<AscendiaItem> Items);
 
+        private static IReadOnlyDictionary<int, string> _names = new Dictionary<int, string>();
+
+        /// <summary>One of Ascendia's items by its id, as the client shows it; null for any other.</summary>
+        internal static string? NameOf(int id) => _names.GetValueOrDefault(id);
+
         private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
         internal static IReadOnlyList<AscendiaItem> Parse(string text)
@@ -44,6 +49,7 @@ namespace Jondo.Unity.Server.Ascendia
         public static void Initialize()
         {
             var items = AscendedMonsters.Enabled ? Parse(System.IO.File.ReadAllText(Paths.ContentFile(File))) : [];
+            _names = items.ToDictionary(i => i.Id, i => i.Name);
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();
             Apply(db, items);

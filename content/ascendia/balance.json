@@ -72,5 +72,23 @@
       { "id": "sight",       "name": "No line of sight",      "rarity": "legendary", "family": "lineOfSight",    "effect": "lineOfSight",    "value": 1 },
       { "id": "linear",      "name": "No linear restriction", "rarity": "legendary", "family": "linear",         "effect": "linear",         "value": 1 }
     ]
+  },
+  "forge": {
+    "recipes": [
+      { "id": "spark", "makes": 21834, "bound": true, "once": true,
+        "needs": [ { "item": 21835, "count": 3 }, { "item": 21836, "count": 1 }, { "item": 21837, "count": 1 }, { "item": 21829, "count": 1 } ] }
+    ],
+    "dofus": [
+      { "item": 21834, "name": "Spark Dofus", "ranks": [
+        { "gives": { "vitality": 25, "strength": 5, "intelligence": 5, "chance": 5, "agility": 5, "wisdom": 5, "prospecting": 5 } },
+        { "gives": { "vitality": 50, "strength": 10, "intelligence": 10, "chance": 10, "agility": 10, "wisdom": 10, "prospecting": 10 }, "cost": { "common": 200 } },
+        { "gives": { "vitality": 75, "strength": 15, "intelligence": 15, "chance": 15, "agility": 15, "wisdom": 15, "prospecting": 15 }, "cost": { "uncommon": 200 } }
+      ] }
+    ],
+    "gifts": [
+      { "id": "tutorial-spell", "items": [], "slots": 1, "unlocks": { "common": 1 } },
+      { "id": "tutorial-shard", "until": "spark", "items": [ { "item": 21829, "count": 1 } ] },
+      { "id": "tutorial-materials", "until": "spark", "items": [ { "item": 21835, "count": 3 }, { "item": 21836, "count": 1 }, { "item": 21837, "count": 1 } ] }
+    ]
   }
 }

@@ -36,6 +36,9 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>Spell Ascension: the slots of a spell, the enhancements and what they cost.</summary>
         public SpellAscensionFigures SpellAscension { get; init; } = new();
 
+        /// <summary>The Ascended Forge: recipes, Ascended Dofus and their ranks, and the gifts of the tutorial.</summary>
+        public ForgeFigures Forge { get; init; } = new();
+
         private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
         private static readonly JsonDocumentOptions Lenient = new() { CommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true };
         private static AscendiaBalance? _current;
@@ -88,6 +91,7 @@ namespace Jondo.Unity.Server.Ascendia
                     $"difficulty \"{d.Id}\" has a figure out of range");
             AscendedMonsters.Check(Require);
             SpellAscension.Check(Require, AscendedMonsters);
+            Forge.Check(Require, AscendedMonsters, SpellAscension);
         }
 
         private static void Require(bool holds, string what)
