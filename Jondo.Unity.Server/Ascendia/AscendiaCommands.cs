@@ -20,6 +20,7 @@ namespace Jondo.Unity.Server.Ascendia
             CommandHandler.RegisterModCommand(".ascended", Roles.Jugador, Ascended);
             CommandHandler.RegisterModCommand(".shards", Roles.Jugador, Shards);
             CommandHandler.RegisterModCommand(".spell", Roles.Jugador, Spell);
+            CommandHandler.RegisterModCommand(".island", Roles.Jugador, AscendiaGrounds.Island);
         }
 
         /// <summary>

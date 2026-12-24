@@ -122,6 +122,13 @@ namespace Jondo.Unity.Server.Handlers
             var cells = ExpandRoleplayPath(steps);
             if (cells.Count == 0) return cells;
 
+            // Off the ground of a map of Ascendia's own: the client only knows the cells of the map it has.
+            if (CrossesClosedGate(cells, state.CellId, cell => Ascendia.AscendiaGrounds.IsOff(state.MapId, cell)))
+            {
+                blocked = true;
+                return new();
+            }
+
             if (CrossesClosedGate(cells, state.CellId, cell => InteractiveTriggers.IsBlocked(state.MapId, cell)))
             {
                 blocked = true;
@@ -337,6 +344,8 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Move] Map exit on {session.State.MapId}:{session.State.CellId} is blocked by a closed interactive.");
                 return;
             }
+            // A map of Ascendia's own has none of the neighbours of the map it is drawn over.
+            if (Ascendia.AscendiaGrounds.Of(session.State.MapId) != null) return;
             if (session.Stream == null) throw new InvalidOperationException("Map travel requires a connected game session.");
             if (Managers.Jail.HoldNotice(session) is { } jailNotice)
             {

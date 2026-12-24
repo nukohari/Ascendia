@@ -32,6 +32,9 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `emblem.png` | 256 x 211, transparent, no empty margin | Over groups with an Ascended Monster whose rarity has no emblem of its own. Draw it in greys: it is tinted |
 | `aura.png` | 512 x 256, transparent | The ring under an Ascended Monster. In greys too |
 | `dorrin.png`, `vaelor.png`, `brannik.png`, `seva.png` | 292 x 490 (Brannik 348 x 538, for the sword; Seva 224 x 455), transparent | Ascendia's characters, by the Astrub zaap until the tutorial island is there. `../characters.json` says where they stand and how tall |
+| `island.png` | 16:9, 3840 x 2160 at best, no transparency | The ground of the tutorial island, by the owner. `../grounds.json` says where it goes and which cells can be walked on. The present one was enlarged from 1344 x 756 |
+| `zaap.png` | 553 x 584, transparent | The zaap of the tutorial island, by the owner. It stands there as a character does (`../characters.json`) and leads nowhere yet |
+| `anvil.png` | 512 x 426, transparent | Dorrin's anvil on the tutorial island, by the owner. It stands there as a character does too |
 
 The five rarities have their own emblems, by the owner, shown in their own colours: `emblem_common.png`, `emblem_uncommon.png`,
 `emblem_rare.png`, `emblem_epic.png` and `emblem_legendary.png`, 256 x 211. Rings can have theirs too, `aura_common.png` to

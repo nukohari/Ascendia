@@ -8,6 +8,12 @@
     { "name": "Brannik", "map": 191105026, "cell": 263, "orientation": 3, "picture": "brannik", "height": 123, "feet": [0.37, 0.094],
       "npc": 2620, "nameId": 505054, "look": "{1|90,2140||53}" },
     { "name": "Seva", "map": 191105026, "cell": 254, "orientation": 1, "picture": "seva", "height": 104, "feet": [0.543, 0.095],
-      "npc": 1423, "nameId": 7663, "look": "{1|100,2156,1655,456||57}", "trades": "shards" }
+      "npc": 1423, "nameId": 7663, "look": "{1|100,2156,1655,456||57}", "trades": "shards" },
+    { "name": "Zaap", "map": 237776911, "cell": 199, "orientation": 1, "picture": "zaap", "height": 230, "feet": [0.48, 0.327],
+      "npc": 338, "nameId": 7711, "look": "{6403}" },
+    { "name": "Dorrin", "map": 237776911, "cell": 248, "orientation": 1, "picture": "dorrin", "height": 112, "feet": [0.555, 0.1],
+      "npc": 339, "nameId": 8725, "look": "{1|10,2019,1079||53}" },
+    { "name": "Anvil", "map": 237776911, "cell": 247, "orientation": 1, "picture": "anvil", "height": 58, "feet": [0.55, 0.2],
+      "npc": 511, "nameId": 7741, "look": "{180}" }
   ]
 }
