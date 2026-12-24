@@ -141,6 +141,28 @@ public sealed class GearForgeTests : IDisposable
     }
 
     [Fact]
+    public async Task Shards_laid_in_two_goes_are_one_stack_and_just_the_cost_is_taken()
+    {
+        var me = Playing();
+        long ring = Piece(me, "[[125,40,0,0]]");
+        Give(me, Common, 500);
+        long shards = Uid(me, Common);
+        await Counter.Of("forge")!.OpenAsync(me, Smith);
+        await NpcBarterHandler.MoveAsync(me, 20, shards);
+        await NpcBarterHandler.MoveAsync(me, 1, ring);
+        await NpcBarterHandler.MoveAsync(me, 180, shards);
+        await NpcBarterHandler.MoveAsync(me, -5, shards);
+        await NpcBarterHandler.MoveAsync(me, 5, shards);
+        // Added once; from then on the stack that is there changes.
+        Assert.Equal([20], _sent.OfType<ExchangeObjectsAddedEvent>().Where(e => !e.Remote).SelectMany(e => e.Objects).Where(o => o.Item.Gid == Common).Select(o => o.Item.Quantity));
+        Assert.Equal([200, 195, 200], _sent.OfType<ExchangeObjectsModifiedEvent>().Where(e => !e.Remote).Select(e => e.Objects.Single().Item.Quantity));
+        Assert.All(_sent.OfType<ExchangeObjectsModifiedEvent>(), e => Assert.Equal(shards, e.Objects.Single().Item.Uid));
+        await NpcBarterHandler.ReadyAsync(me, true);
+        Equipment.LoadFrom(me);
+        Assert.Equal((300, "common"), (Held(me, Common), GearForge.TierOf(Equipment.All(me).Single(i => i.Template == SmallRing).Effects)!.Rarity));
+    }
+
+    [Fact]
     public async Task Asked_many_times_at_once_a_piece_is_paid_once()
     {
         var me = Playing();
