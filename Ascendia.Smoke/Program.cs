@@ -395,6 +395,27 @@ await Step("spells: the window shows the slot and the figures, and does what the
     Task<(HttpStatusCode Code, System.Text.Json.JsonElement Body)> WindowAsync(string what = "", string enhancement = "", int slot = 0)
         => Host.PostAsync("ascendia/spells", new Dictionary<string, object> { ["token"] = anaToken, ["spell"] = IopSpell, ["do"] = what, ["enhancement"] = enhancement, ["slot"] = slot });
 });
+await Step("gear: Aguria opens the trade, and refuses a piece that is not Ascended", async () =>
+{
+    using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(host.Root, "content", "ascendia", "characters.json")));
+    var rows = file.RootElement.GetProperty("characters").EnumerateArray().ToList();
+    int place = rows.FindIndex(r => r.TryGetProperty("trades", out var what) && what.GetString() == "gear");
+    int map = rows[place].GetProperty("map").GetInt32(), buyer = -960001 - place;
+    if (ana.Map != map)
+    {
+        await ana.SayAsync($".teleport {map}");
+        await Player.UntilAsync(() => ana.Map == map && ana.Actors.ContainsKey(buyer), "Aguria's map");
+    }
+    int mark = ana.Mark;
+    await ana.SendAsync(new NpcGenericActionRequest(2, map, buyer));
+    await ana.ExpectAsync<ExchangeNpcTradeStartedEvent>(m => m.NpcId == buyer, mark);
+    long ring = (long)Uid($"Position = {Bag} AND Gid <> 21829")!;
+    await ana.SendAsync(new ExchangeObjectMoveRequest(1, (int)ring));
+    await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.Contains("Only Ascended gear")), mark);
+    await ana.SendAsync(new DialogLeaveRequest());
+    await ana.ExpectAsync<ExchangeLeaveEvent>(from: mark);
+    return "the window opened on Aguria, who took nothing plain";
+});
 await Step("forge: a Spark Dofus is raised with shards and worn", async () =>
 {
     const int Spark = 21834, DofusSlot = 9;
