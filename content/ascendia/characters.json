@@ -34,6 +34,8 @@
     { "name": "Training dummy", "map": 237776911, "cell": 396, "orientation": 1, "picture": "dummy_flipped", "height": 128, "feet": [0.567, 0.02],
       "npc": 686, "nameId": 7897, "look": "{883}" },
     { "name": "Training dummy", "map": 237776911, "cell": 399, "orientation": 1, "picture": "dummy", "height": 128, "feet": [0.433, 0.02],
-      "npc": 687, "nameId": 113159, "look": "{697|||110}" }
+      "npc": 687, "nameId": 113159, "look": "{697|||110}" },
+    { "name": "Lysera", "map": 237776911, "cell": 283, "orientation": 1, "picture": "lysera", "height": 108, "feet": [0.556, 0.083],
+      "npc": 950, "nameId": 7659, "look": "{1|100,2156||57}" }
   ]
 }
