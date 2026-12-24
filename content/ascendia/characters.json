@@ -15,6 +15,7 @@
       "lines": {
         "welcome": { "id": 38162, "textId": 1086959, "text": "Welcome, traveler. I am Vaelor, Keeper of Ascension. You stand in the Sanctuary of the First Spark, where every great journey in Ascendia begins." },
         "about": { "id": 38163, "textId": 816266, "text": "In Ascendia, power is earned. Your fights give three times the usual experience, and a new character catches up with your strongest one even faster. My friends here will show you how to grow. Follow the golden marker." },
+        "skip": { "id": 38190, "textId": 813955, "text": "Are you sure? Skipping takes you straight to Astrub, without the lessons and without their rewards." },
         "wait": { "id": 38165, "textId": 813887, "text": "Your lessons are not over yet. Follow the golden marker above whoever is waiting for you." },
         "final": { "id": 38166, "textId": 813889, "text": "You have fought, ascended a spell and forged a Dofus. One truth remains: level 200 is not the end. Beyond it lie the Ascension levels, earned only in fights above Normal difficulty." },
         "farewell": { "id": 38168, "textId": 813893, "text": "Your Ascension begins. The zaap will take you into the world, and it will always bring you back here." },
@@ -28,8 +29,9 @@
       "answers": {
         "about": { "id": 49744, "textId": 813884, "text": "What is Ascendia?" },
         "begin": { "id": 49746, "textId": 813888, "text": "I am ready to begin." },
-        "skip": { "id": 49747, "textId": 813890, "text": "I know all this. Skip the lessons." },
-        "bye": { "id": 49749, "textId": 813894, "text": "Goodbye." },
+        "skip": { "id": 49747, "textId": 813890, "text": "Skip the lessons." },
+        "leave": { "id": 50256, "textId": 815688, "text": "Yes, skip them and take me to Astrub." },
+        "bye": { "id": 49749, "textId": 813894, "text": "Not now, thank you." },
         "finish": { "id": 49774, "textId": 813964, "text": "I am ready for the world." },
         "enter": { "id": 49748, "textId": 813892, "text": "Enter Ascendia." },
         "difficulty": { "id": 49770, "textId": 813957, "text": "World difficulties" },

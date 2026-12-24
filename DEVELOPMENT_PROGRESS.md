@@ -272,7 +272,9 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 `AscendiaTutorialTests` plays all of it against the server code: creation, a lost fight, the three wins, the enhancement, the
 craft, the way out and a return, and the enhancement lesson for every class. The whole suite ran once with
 9,881 of 9,883 passing; the other two expected the old start and were corrected, and the 1,033 quest tests passed after the last
-change. `Ascendia.Smoke` passed 44 of 44, two of which now look at where a new character wakes up. **Not verified:** nothing of it has been seen in
+change. `Ascendia.Smoke` passed 44 of 44, two of which now look at where a new character wakes up. **First visit by the owner, 2026-12-24:** both fights, the shard and the gift
+worked, but the client showed its own words in every talk, so nothing could be followed. `AscendiaTalk.cs` now puts the words in the
+talk window itself, and skipping is asked twice. **Not verified:** that fix has not been seen in
 the real client: the box and the marker, the click on the characters and the zaap, and the island's name in the list.
 
 ## Earlier answers: rates, professions and gear
