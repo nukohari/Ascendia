@@ -109,8 +109,11 @@ public sealed class AscendedForgeTests : IDisposable
         Give(me, Common, 201);
         Give(me, Uncommon, 500);
 
-        var raised = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => AscendedForge.UpgradeAsync(me, uid))));
-        Assert.Equal(2, raised.Count(r => r.Done));
+        // Asked at once, each rank is paid once: those that come too late change nothing.
+        var raised = (await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => AscendedForge.UpgradeAsync(me, uid))))).Count(r => r.Done);
+        Assert.InRange(raised, 1, 2);
+        Assert.Equal((200, raised == 2 ? 300 : 500), (InBag(Common), InBag(Uncommon)));
+        if (raised == 1) Assert.True((await AscendedForge.UpgradeAsync(me, uid)).Done);
         Assert.Equal((200, 300), (InBag(Common), InBag(Uncommon)));
         Assert.Contains("highest", (await AscendedForge.UpgradeAsync(me, uid)).Said);
 
