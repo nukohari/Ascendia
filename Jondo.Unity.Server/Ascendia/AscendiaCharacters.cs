@@ -35,7 +35,7 @@ namespace Jondo.Unity.Server.Ascendia
 
     /// <summary>
     /// The characters drawn for Ascendia (content/ascendia/characters.json), each an NPC actor on its map that JondoFix
-    /// draws the picture of (AscendiaCharacters.cs there). One trades shards (ShardTrade) and can be talked to; the others only stand.
+    /// draws the picture of (AscendiaCharacters.cs there). What one trades is a Counter, and who has a talk can be talked to; the others only stand.
     /// </summary>
     public static class AscendiaCharacters
     {
@@ -72,7 +72,7 @@ namespace Jondo.Unity.Server.Ascendia
                 await session.SendAsync(new NpcDialogCreationEvent(character.Map, checked((int)character.ContextId)));
                 await session.SendAsync(Question(talk.Message, talk.Text, talk.Replies.Select(r => (r.Id, r.Text)).ToList()));
             }
-            else if (character.TradesShards) await ShardTrade.OpenAsync(session, character);
+            else if (Counter.Of(character.Trades) is { } counter) await counter.OpenAsync(session, character);
         }
 
         /// <summary>
@@ -91,7 +91,7 @@ namespace Jondo.Unity.Server.Ascendia
                 || talk.Replies.FirstOrDefault(r => r.Id == reply) is not { } chosen) return false;
             session.State.OpenActorDialogue = 0;
             await NpcHandler.CloseAsync(session);
-            if (chosen.Trade) await ShardTrade.OpenAsync(session, character);
+            if (chosen.Trade && Counter.Of(character.Trades) is { } counter) await counter.OpenAsync(session, character);
             return true;
         }
 
@@ -125,9 +125,9 @@ namespace Jondo.Unity.Server.Ascendia
             var characters = JsonSerializer.Deserialize<Cast>(text, Json)?.Characters ?? [];
             // One that could not be sent would keep its whole map from loading.
             foreach (var c in characters)
-                if (string.IsNullOrWhiteSpace(c.Name) || c.Cell is < 0 or > 559 || c.Orientation is < 0 or > 7 || c.Npc <= 0 || c.Trades is not (null or ShardTrade.Key))
+                if (string.IsNullOrWhiteSpace(c.Name) || c.Cell is < 0 or > 559 || c.Orientation is < 0 or > 7 || c.Npc <= 0 || c.Trades != null && Counter.Of(c.Trades) == null)
                     throw new JsonException($"{c.Name} has something missing or out of range.");
-                else if (c.Talk is { } talk && (talk.Message <= 0 || talk.Replies is not { Count: > 0 } || string.IsNullOrWhiteSpace(talk.Text) || talk.Replies.Any(r => r.Id <= 0 || string.IsNullOrWhiteSpace(r.Text) || r.Trade && !c.TradesShards)))
+                else if (c.Talk is { } talk && (talk.Message <= 0 || talk.Replies is not { Count: > 0 } || string.IsNullOrWhiteSpace(talk.Text) || talk.Replies.Any(r => r.Id <= 0 || string.IsNullOrWhiteSpace(r.Text) || r.Trade && c.Trades == null)))
                     throw new JsonException($"{c.Name} has a talk that cannot be had.");
                 else if (c.Role is not (null or AscendiaTutorial.Zaap) && (c.Messages is not { Count: > 1 } || c.Replies is not { Count: > 1 } || c.Messages.Concat(c.Replies).Any(id => id <= 0)))
                     throw new JsonException($"{c.Name} has a part in the tutorial and nothing to say.");

@@ -267,15 +267,16 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 | Progress | `CharacterTutorial`, one step at a time and never back. Each reward goes with its step, so a lost fight, a lost connection or a visit gives nothing twice |
 | Fights | Brannik's three, alone, on the board of Incarnam's zaap. Losing costs nothing |
 | Zaap | In every character's list, free both ways. `grounds.json` says where it stands |
-| In the client | A box with the lesson, a golden marker over whoever is next, and the last screen with "Enter Ascendia" (`AscendiaGuide.cs`) |
+| Words | The owner's script, `content/ascendia/tutorial.json` (`TutorialWords.cs`). The server sends them as the question's parameters and `AscendiaTalk.cs` puts them in the client's talk window, as the statues' already were |
+| In the client | `AscendiaGuide.cs`: the quest's box with the objective, tips in the first fight, a golden marker over whoever is next, the menu's button lit up when it is needed, the forge's window, the completion window, and "Skip tutorial", which asks first |
 
-`AscendiaTutorialTests` plays all of it against the server code: creation, a lost fight, the three wins, the enhancement, the
-craft, the way out and a return, and the enhancement lesson for every class. The whole suite ran once with
-9,881 of 9,883 passing; the other two expected the old start and were corrected, and the 1,033 quest tests passed after the last
-change. `Ascendia.Smoke` passed 44 of 44, two of which now look at where a new character wakes up. **First visit by the owner, 2026-12-24:** both fights, the shard and the gift
-worked, but the client showed its own words in every talk, so nothing could be followed. `AscendiaTalk.cs` now puts the words in the
-talk window itself, and skipping is asked twice. **Not verified:** that fix has not been seen in
-the real client: the box and the marker, the click on the characters and the zaap, and the island's name in the list.
+`AscendiaTutorialTests` plays all of it against the server code: creation, every line and answer, a lost fight, the three wins, the
+enhancement, the craft, staying and leaving, a return, and the enhancement lesson for every class. `Ascendia.Smoke` talks to
+Vaelor over the network, from his first line to the end.
+
+**First visit by the owner, 2026-12-24** (ec21672): both fights, the shard and the gift worked, but the client showed its own words in
+every talk, so nothing could be followed. **Not verified in the real client:** everything since then, which is the words in the talk
+window, the box, the lit buttons, the forge and the completion window.
 
 ## Earlier answers: rates, professions and gear
 

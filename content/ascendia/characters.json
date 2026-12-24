@@ -1,5 +1,5 @@
 {
-  "comment": "Characters drawn for Ascendia, standing on the game's maps. The server puts an NPC on the 'cell' of the 'map' and JondoFix draws 'picture', a PNG in content/ascendia/icons, in place of its look. 'height' is the whole picture's on the map, where a cell is 86 wide and 43 high and a player about 100 tall; 'feet' is the point of the picture that stands on the middle of the cell, from its left and from its bottom, 0 to 1. 'npc' is a template the game gives no place, no action and no words, one for each character; 'trades': \"shards\" makes a character trade Ascension Shards for the next ones when it is clicked. The client only offers what the template can do, so that one is 'npc' 4910 with 'nameId' 793290, a free template with the actions 2, trade, and 3, talk. 'talk' is what it says and the replies to choose from: 'message' and 'id' are its template's own, in whose place JondoFix shows 'text'; a reply with 'trade' opens the trade and any other ends the talk. 'face' is a square picture for the windows that show who one deals with. 'loop' makes it move: a picture with that many 'frames' of the still one, row by row, 'columns' in each, played over and over in that many 'seconds'. 'role' is its part in the tutorial (AscendiaTutorial.cs), whose words are in tutorial.json: they are shown in place of its template's 'messages' and 'replies'. The one of the zaap opens the list of zaaps. 'nameId' is its name's text, shown as 'name'. 'look' is what a client without JondoFix draws, and what is clicked with it. Read again when it changes: the next time the map loads for a place, within seconds for the rest. An empty list takes them all away.",
+  "comment": "Characters drawn for Ascendia, standing on the game's maps. The server puts an NPC on the 'cell' of the 'map' and JondoFix draws 'picture', a PNG in content/ascendia/icons, in place of its look. 'height' is the whole picture's on the map, where a cell is 86 wide and 43 high and a player about 100 tall; 'feet' is the point of the picture that stands on the middle of the cell, from its left and from its bottom, 0 to 1. 'npc' is a template the game gives no place, no action and no words, one for each character; 'trades': \"shards\" makes a character trade Ascension Shards for the next ones when it is clicked, \"gear\" buy Ascended gear for shards, and \"forge\" make a normal piece Ascended. The client only offers what the template can do, so that one is 'npc' 4910 with 'nameId' 793290, a free template with the actions 2, trade, and 3, talk. 'talk' is what it says and the replies to choose from: 'message' and 'id' are its template's own, in whose place JondoFix shows 'text'; a reply with 'trade' opens the trade and any other ends the talk. 'face' is a square picture for the windows that show who one deals with. 'loop' makes it move: a picture with that many 'frames' of the still one, row by row, 'columns' in each, played over and over in that many 'seconds'. 'role' is its part in the tutorial (AscendiaTutorial.cs), whose words are in tutorial.json: they are shown in place of its template's 'messages' and 'replies'. The one of the zaap opens the list of zaaps. 'nameId' is its name's text, shown as 'name'. 'look' is what a client without JondoFix draws, and what is clicked with it. Read again when it changes: the next time the map loads for a place, within seconds for the rest. An empty list takes them all away.",
   "characters": [
     { "name": "Seva", "map": 191105026, "cell": 254, "orientation": 1, "picture": "seva", "height": 104, "feet": [0.543, 0.095],
       "npc": 4910, "nameId": 793290, "look": "{1|100,2156,1655,456||57}", "trades": "shards", "face": "seva_face",
@@ -16,7 +16,7 @@
     { "name": "Zaap", "map": 237776911, "cell": 199, "orientation": 1, "picture": "zaap", "height": 230, "feet": [0.48, 0.327],
       "npc": 995, "nameId": 627354, "look": "{6407}", "role": "zaap" },
     { "name": "Dorrin", "map": 237776911, "cell": 248, "orientation": 1, "picture": "dorrin", "height": 112, "feet": [0.555, 0.1],
-      "npc": 6010, "nameId": 869564, "look": "{1|10,2019,1079||53}", "role": "dorrin",
+      "npc": 6010, "nameId": 869564, "look": "{1|10,2019,1079||53}", "trades": "forge", "face": "dorrin_face", "role": "dorrin",
       "messages": [44169, 44170, 44171, 44172], "replies": [57705, 57714] },
     { "name": "Anvil", "map": 237776911, "cell": 247, "orientation": 1, "picture": "anvil", "height": 58, "feet": [0.55, 0.2],
       "npc": 511, "nameId": 7741, "look": "{180}" },
@@ -36,6 +36,15 @@
       "npc": 687, "nameId": 113159, "look": "{697|||110}" },
     { "name": "Lysera", "map": 237776911, "cell": 283, "orientation": 1, "picture": "lysera", "height": 108, "feet": [0.556, 0.083],
       "npc": 6012, "nameId": 869566, "look": "{1|100,2156||57}", "role": "lysera",
-      "messages": [44181, 44182, 44183, 44184], "replies": [57738, 57739] }
+      "messages": [44181, 44182, 44183, 44184], "replies": [57738, 57739] },
+    { "name": "Aguria", "map": 191105026, "cell": 258, "orientation": 1, "picture": "aguria", "height": 108, "feet": [0.45, 0.081],
+      "npc": 5210, "nameId": 811910, "look": "{1|90,2140||53}", "trades": "gear", "face": "aguria_face",
+      "talk": {
+        "message": 37154, "text": "Good steel deserves a second life. Bring me a piece of Ascended gear you no longer need, and I will pay you in Ascension Shards.",
+        "replies": [
+          { "id": 48922, "text": "Trade my Ascended gear.", "trade": true },
+          { "id": 48923, "text": "Not now, thank you." }
+        ]
+      } }
   ]
 }

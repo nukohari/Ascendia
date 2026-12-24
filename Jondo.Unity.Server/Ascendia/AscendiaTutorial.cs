@@ -197,7 +197,8 @@ namespace Jondo.Unity.Server.Ascendia
                 },
                 _ => step switch
                 {
-                    < Materials => "before",
+                    // Whoever is not in the middle of the lessons finds his forge open.
+                    < Materials => Of(me).Required ? "before" : "open",
                     Materials => "materials",
                     Craft => AscendedForge.HasMade(me, Recipe) ? "crafted" : "craft",
                     Crafted => "crafted",
@@ -215,7 +216,7 @@ namespace Jondo.Unity.Server.Ascendia
         private static bool WearsSpark(GameSession session)
             => AscendiaBalance.Current.Forge.Recipe(Recipe) is { } spark && Equipment.WornTemplates(session).Contains(spark.Makes);
 
-        /// <summary>A page of a talk. The template's messages and replies take turns, so that a second click on an answer does not answer the next page too.</summary>
+        /// <summary>A page of a talk. The template's messages and replies take turns: each page is a new question to the client, and a second click on an answer does not answer the next page too.</summary>
         private static async Task SayAsync(GameSession session, AscendiaCharacter who, string talk, int page, bool opens = false)
         {
             var pages = TutorialWords.Of(who.Role!, talk);
@@ -226,14 +227,15 @@ namespace Jondo.Unity.Server.Ascendia
             int half = who.Replies!.Count / 2;
             int from = answers.Count <= half && !opens && last.Contains(who.Replies[0]) ? half : 0;
             var replies = answers.Take(who.Replies.Count).Select((a, i) => (Id: who.Replies[from + i], a.Text)).ToList();
-            session.State.Tutorial = new(who.Role!, talk, page);
+            int message = ((session.State.Tutorial?.Message ?? -1) + 1) % who.Messages!.Count;
+            session.State.Tutorial = new(who.Role!, talk, page, message);
             session.State.LastNpcReplies = replies.Select(r => (long)r.Id).ToArray();
             if (opens)
             {
                 session.State.OpenActorDialogue = who.ContextId;
                 await session.SendAsync(new NpcDialogCreationEvent(who.Map, checked((int)who.ContextId)));
             }
-            await session.SendAsync(AscendiaCharacters.Question(who.Messages![page % who.Messages.Count], says, replies));
+            await session.SendAsync(AscendiaCharacters.Question(who.Messages[message], says, replies));
         }
 
         /// <summary>An answer to one of them. Only what was offered counts, and the step is looked at again.</summary>
@@ -253,7 +255,7 @@ namespace Jondo.Unity.Server.Ascendia
             // The end of it. A lost fight is asked for again from the last question on, not from the beginning.
             int again = Fights.ContainsKey(Of(session.CharacterId).Step) ? pages.ToList().FindLastIndex(p => p.Answers[0].Text != TutorialWords.Continue) : 0;
             session.State.Tutorial = at with { Page = Math.Max(0, again) };
-            var then = to == null ? await EndAsync(session, at.Talk) : null;
+            var then = to == null ? await EndAsync(session, who, at.Talk) : null;
             string next = TalkOf(session, who.Role!);
             if (then == null && to == null && next != at.Talk && FollowOn.Contains(next)) { await SayAsync(session, who, next, 0); return true; }
             session.State.OpenActorDialogue = 0;
@@ -264,7 +266,7 @@ namespace Jondo.Unity.Server.Ascendia
         }
 
         /// <summary>What a talk heard to its end does. What takes the player away is given back, to be done once the window is closed.</summary>
-        private static async Task<Func<Task>?> EndAsync(GameSession session, string talk)
+        private static async Task<Func<Task>?> EndAsync(GameSession session, AscendiaCharacter who, string talk)
         {
             long me = session.CharacterId;
             int step = Of(me).Step;
@@ -306,6 +308,8 @@ namespace Jondo.Unity.Server.Ascendia
                 case ("leave", Final or Staying):
                     await NextAsync(session, step, Finished);
                     break;
+                case ("gear", _) when Counter.Of("forge") is { } counter:
+                    return () => counter.OpenAsync(session, who);
                 case ("depart", Finished):
                     return () => EnterAsync(session);
             }

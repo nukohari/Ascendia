@@ -232,7 +232,15 @@
       ],
       "after": [
         "Look after your Spark Dofus. Ascension Shards can raise its rank, and an upgrade never fails or breaks it.",
+        { "player": "Forge my gear.", "to": "gear" },
         { "player": "Goodbye.", "to": "" }
+      ],
+      "open": [
+        "Unless you're here to buy something, fix something, or carry something heavy, I'm busy.",
+        { "answersOf": "after" }
+      ],
+      "gear": [
+        "Lay down a piece of gear and Ascension Shards of one rarity, and I will make it Ascended. A piece can be forged only once."
       ]
     }
   }

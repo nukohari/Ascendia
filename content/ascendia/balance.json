@@ -74,6 +74,13 @@
     ]
   },
   "forge": {
+    "gear": [
+      { "rarity": "common",    "percent": 5,  "cost": 200, "refund": 100 },
+      { "rarity": "uncommon",  "percent": 10, "cost": 200, "refund": 100 },
+      { "rarity": "rare",      "percent": 15, "cost": 200, "refund": 100 },
+      { "rarity": "epic",      "percent": 20, "cost": 100, "refund": 50 },
+      { "rarity": "legendary", "percent": 30, "cost": 50,  "refund": 25 }
+    ],
     "recipes": [
       { "id": "spark", "makes": 21834, "bound": true, "once": true,
         "needs": [ { "item": 21835, "count": 3 }, { "item": 21836, "count": 1 }, { "item": 21837, "count": 1 }, { "item": 21829, "count": 1 } ] }

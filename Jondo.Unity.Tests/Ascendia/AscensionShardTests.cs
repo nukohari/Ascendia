@@ -38,7 +38,7 @@ public sealed class AscensionShardTests : IDisposable
             { "characters": [
               { "name": "Idler", "map": 191105026, "cell": 258, "orientation": 1, "npc": 4235, "nameId": 740943, "look": "{1}" },
               { "name": "Trader", "map": 191105026, "cell": 259, "orientation": 1, "npc": 4910, "nameId": 793290, "look": "{1}", "trades": "shards",
-                "talk": { "message": 35030, "replies": [ { "id": 45295, "trade": true }, { "id": 45294 } ] } } ] }
+                "talk": { "message": 35030, "text": "Welcome.", "replies": [ { "id": 45295, "text": "Trade.", "trade": true }, { "id": 45294, "text": "Not now." } ] } } ] }
             """));
         Clean();
     }
@@ -310,6 +310,7 @@ public sealed class AscensionShardTests : IDisposable
         Assert.Null(me.State.Barter);
         var asked = Assert.Single(_sent.OfType<NpcDialogQuestionEvent>());
         Assert.Equal((35030, "45295,45294"), (asked.MessageId, string.Join(",", asked.VisibleReplies.Select(r => r.ReplyId))));
+        Assert.Equal(["Welcome.", "45295=Trade.", "45294=Not now."], asked.DialogParams);
         if (trades is not { } opens)
         {
             Assert.False(await AscendiaCharacters.ReplyAsync(me, reply));

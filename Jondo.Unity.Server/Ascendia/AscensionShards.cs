@@ -32,7 +32,8 @@ namespace Jondo.Unity.Server.Ascendia
 
         /// <summary>So many of an item with exactly these effects, to add to a bag or, under 0, to take from it.</summary>
         /// <param name="Apart">Whether what is added gets a place of its own, as equipment does, instead of joining what is alike.</param>
-        internal sealed record Move(int Gid, int Quantity, string Effects = "[]", bool Apart = false);
+        /// <param name="Uid">The stack to take from, whatever is on it; 0 for any with those effects.</param>
+        internal sealed record Move(int Gid, int Quantity, string Effects = "[]", bool Apart = false, long Uid = 0);
 
         internal static bool IsShard(int item) => Figures.Rarities.Any(r => r.Shard == item && item != 0);
 
@@ -153,36 +154,37 @@ namespace Jondo.Unity.Server.Ascendia
             using var transaction = db.BeginTransaction(deferred: false);
             using var command = db.CreateCommand();
             command.Transaction = transaction;
-            foreach (var (gid, quantity, effects, apart) in by)
+            foreach (var (gid, quantity, effects, apart, only) in by)
             {
-                var held = new List<(long Uid, int Quantity)>();
+                var held = new List<(long Uid, int Quantity, string Effects)>();
                 command.Parameters.Clear();
                 command.Parameters.AddWithValue("$c", characterId);
                 command.Parameters.AddWithValue("$gid", gid);
                 command.Parameters.AddWithValue("$bag", Equipment.Bag);
                 command.Parameters.AddWithValue("$effects", effects);
-                command.CommandText = "SELECT Uid, Quantity FROM CharacterItems WHERE CharacterId = $c AND Gid = $gid AND Position = $bag " +
-                                      "AND COALESCE(NULLIF(REPLACE(Effects, ' ', ''), ''), '[]') = $effects ORDER BY Uid;";
+                command.Parameters.AddWithValue("$only", only);
+                command.CommandText = "SELECT Uid, Quantity, COALESCE(Effects, '[]') FROM CharacterItems WHERE CharacterId = $c AND Gid = $gid AND Position = $bag " +
+                                      "AND CASE WHEN $only > 0 THEN Uid = $only ELSE COALESCE(NULLIF(REPLACE(Effects, ' ', ''), ''), '[]') = REPLACE($effects, ' ', '') END ORDER BY Uid;";
                 using (var reader = command.ExecuteReader())
-                    while (reader.Read()) held.Add((reader.GetInt64(0), reader.GetInt32(1)));
+                    while (reader.Read()) held.Add((reader.GetInt64(0), reader.GetInt32(1), reader.GetString(2)));
 
                 command.Parameters.AddWithValue("$uid", 0L);
                 command.Parameters.AddWithValue("$n", 0);
-                void Write(string sql, long uid, int left, bool isNew = false)
+                void Write(string sql, long uid, int left, string on, bool isNew = false)
                 {
                     command.CommandText = sql;
                     command.Parameters["$uid"].Value = uid;
                     command.Parameters["$n"].Value = left;
                     if (command.ExecuteNonQuery() != 1) throw new InvalidOperationException($"[Ascendia] Stack {uid} of {characterId} could not be written.");
-                    stacks.Add(new Stack(uid, gid, left, isNew, effects));
+                    stacks.Add(new Stack(uid, gid, left, isNew, on));
                 }
                 const string update = "UPDATE CharacterItems SET Quantity = $n WHERE CharacterId = $c AND Uid = $uid;";
 
                 if (quantity > 0)
                 {
-                    if (held.Count > 0 && !apart) Write(update, held[0].Uid, checked(held[0].Quantity + quantity));
+                    if (held.Count > 0 && !apart) Write(update, held[0].Uid, checked(held[0].Quantity + quantity), held[0].Effects);
                     else Write("INSERT INTO CharacterItems (CharacterId, Uid, Gid, Quantity, Position, Effects) VALUES ($c, $uid, $gid, $n, $bag, $effects);",
-                               DatabaseManager.NextItemUid(), quantity, isNew: true);
+                               DatabaseManager.NextItemUid(), quantity, effects, isNew: true);
                     continue;
                 }
                 int owed = -quantity;
@@ -192,8 +194,8 @@ namespace Jondo.Unity.Server.Ascendia
                     if (owed == 0) break;
                     int taken = Math.Min(owed, stack.Quantity);
                     owed -= taken;
-                    if (taken == stack.Quantity) Write("DELETE FROM CharacterItems WHERE CharacterId = $c AND Uid = $uid;", stack.Uid, 0);
-                    else Write(update, stack.Uid, stack.Quantity - taken);
+                    if (taken == stack.Quantity) Write("DELETE FROM CharacterItems WHERE CharacterId = $c AND Uid = $uid;", stack.Uid, 0, stack.Effects);
+                    else Write(update, stack.Uid, stack.Quantity - taken, stack.Effects);
                 }
             }
             if (also?.Invoke(transaction) == false) return null;

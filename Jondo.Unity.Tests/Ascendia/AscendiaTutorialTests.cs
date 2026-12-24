@@ -148,6 +148,10 @@ public sealed class AscendiaTutorialTests : IDisposable
         await TeleportHandler.ToMapAsync(session, Island.Map, Island.Arrive);
         await HearAsync(session, "vaelor", "spells", "The Ascended Forge", "Spell Ascension", "Goodbye.");
         await HearAsync(session, "dorrin", "after", "Goodbye.");
+        // His forge for ordinary gear, in the game's own window.
+        await HearAsync(session, "dorrin", "gear", "Forge my gear.");
+        Assert.Equal("forge", session.State.Barter?.Counter?.Key);
+        session.State.Barter = null;
         await AscendiaTutorial.OnMapLoadedAsync(session);
         Assert.Equal((1, 0, 0), (Equipment.HowMany(session, Spark), Equipment.HowMany(session, Common), Equipment.HowMany(session, Fragment)));
         Assert.Null(AscendiaTutorial.Hud(session));
@@ -186,6 +190,12 @@ public sealed class AscendiaTutorialTests : IDisposable
         Assert.False(Dreams.IsDreamMap(Island.Map));
         Assert.Contains(FightHandler.ZaapArrivalCell(Island.Map), Island.Walk);
         ZaapDiscoveries.Discover(id, AstrubZaap);
+        await TeleportHandler.ToMapAsync(me.Session, Island.Map, Island.Arrive);
+        // Dorrin's forge is open to it without any lesson.
+        await HearAsync(me.Session, "dorrin", "gear", "Forge my gear.");
+        Assert.Equal("forge", me.Session.State.Barter?.Counter?.Key);
+        me.Session.State.Barter = null;
+        await TeleportHandler.ToMapAsync(me.Session, AstrubZaap, 260);
         me.Session.State.Kamas = 0;
         foreach (var (from, to) in new[] { (AstrubZaap, Island.Map), (Island.Map, AstrubZaap) })
         {

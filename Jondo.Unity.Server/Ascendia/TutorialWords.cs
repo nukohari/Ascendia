@@ -14,7 +14,8 @@ namespace Jondo.Unity.Server.Ascendia
     internal sealed record TutorialPage(string Says, IReadOnlyList<TutorialAnswer> Answers);
 
     /// <summary>Where a player is in a talk. It is kept when the window is closed, so that the talk goes on from there.</summary>
-    internal sealed record TutorialPlace(string Role, string Talk, int Page);
+    /// <param name="Message">Which of the character's messages it was said with.</param>
+    internal sealed record TutorialPlace(string Role, string Talk, int Page, int Message);
 
     /// <summary>What the tutorial's characters say (content/ascendia/tutorial.json), by their parts and the names of the talks.</summary>
     internal static class TutorialWords

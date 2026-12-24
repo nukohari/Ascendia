@@ -204,25 +204,29 @@ and a portal. 10 to 15 minutes, taught by doing.
 People: **Vaelor**, Keeper of Ascension and guide; **Brannik**, combat; **Lysera**, spell enhancement; **Dorrin**, Master of
 the Ascended Forge.
 
-1. The Awakening: Vaelor, the philosophy, faster experience.
-2. The First Hunt: a training monster on Normal gives experience, kamas and basic gear.
-3. Something Greater: an Ascended Monster, its aura and its certain shards.
-4. The Power Within: Lysera, the first slot and a beginner enhancement.
-5. A Greater Challenge: change to Awakened and win a harder fight.
-6. The Ascended Forge: Dorrin, the materials and the Spark Dofus.
-7. The World Awaits: Vaelor, progress after 200, and the completion screen "Your Ascension Begins" with the button
-   "Enter Ascendia". Nobody is sent into the world without pressing it.
+The owner's script, **The First Ascension** (2026-12-24, `content/ascendia/tutorial.json`), in six chapters:
+
+1. Welcome to Ascendia: Vaelor, and what Ascension is.
+2. A Lesson in Survival: Brannik, a first fight and an Ascended Monster, with its certain shard.
+3. Beyond Ordinary Magic: Lysera, a first enhancement unlocked and equipped.
+4. Awakening the Challenge: Brannik, the difficulty changed to Awakened, and a harder fight that gives the materials.
+5. A Spark of Power: Dorrin, the Spark Dofus crafted and equipped.
+6. Your Story Begins: Vaelor. The player leaves, or stays on the island for as long as it likes. The completion window has the
+   button "Begin Your Adventure", and nobody is sent into the world without pressing it.
+
+Left out of the script by the owner's choice of the same day: Lysera's lines about trading enhancements, which cannot be traded.
 
 Required the first time, skippable for additional characters. Progress is saved and survives reconnection. Its materials
 are bound, enough for both the enhancement and the Spark Dofus, and cannot be farmed. An Ascension Guide stays available.
 
-How it is built (`AscendiaTutorial.cs`; what they say is in `content/ascendia/characters.json`):
+How it is built (`AscendiaTutorial.cs`; what they say is in `content/ascendia/tutorial.json`):
 
 - The first spell slot and the first Common enhancement are a gift recorded with the character, because their price (500 Common
   and 1,000 Uncommon for the slot) is out of a beginner's reach. The bound shard is kept for the Spark Dofus.
 - A Rogue has no spell at level 1 that can hold an enhancement. It keeps the gift for later and goes on.
 - The island's zaap is in every character's list, free both ways (the owner's wish of 2026-12-24). It opens for a new
-  character once the lessons are over or skipped. A later visit repeats no reward; Vaelor repeats the lessons in words.
+  character once the lessons are over or skipped. Skipping is a button of the quest's box, which asks first; no character offers it. A later visit repeats no reward; Vaelor repeats the lessons in words.
+- The quest is shown in Ascendia's own box: the client's journal only has quests that are in its data.
 - Characters from before it stay where they are and may take the lessons if they visit.
 
 ## 11. Trading and binding
