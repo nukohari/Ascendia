@@ -44,6 +44,9 @@ public sealed class AscendiaGroundsTests
                 }
             Assert.Empty(ground.Walk.Except(reached));
         });
+        using var file = JsonDocument.Parse(Text);
+        Assert.All(file.RootElement.GetProperty("grounds").EnumerateArray().Where(row => row.TryGetProperty("flat", out _)).SelectMany(row => row.GetProperty("flat").EnumerateArray()),
+            flat => Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{flat.GetProperty("picture").GetString()}.png"))));
     }
 
     private static bool Touch(int a, int b)

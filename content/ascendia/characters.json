@@ -21,6 +21,12 @@
     { "name": "Dorrin", "map": 237776911, "cell": 248, "orientation": 1, "picture": "dorrin", "height": 112, "feet": [0.555, 0.1],
       "npc": 339, "nameId": 8725, "look": "{1|10,2019,1079||53}" },
     { "name": "Anvil", "map": 237776911, "cell": 247, "orientation": 1, "picture": "anvil", "height": 58, "feet": [0.55, 0.2],
-      "npc": 511, "nameId": 7741, "look": "{180}" }
+      "npc": 511, "nameId": 7741, "look": "{180}" },
+    { "name": "Ascension Altar", "map": 237776911, "cell": 287, "orientation": 1, "picture": "fountain", "height": 318.8, "feet": [0.492, 0.235],
+      "npc": 510, "nameId": 8773, "look": "{234}" },
+    { "name": "Pillar", "map": 237776911, "cell": 151, "orientation": 1, "picture": "pillar", "height": 193, "feet": [0.487, 0.109],
+      "npc": 513, "nameId": 8589, "look": "{172}" },
+    { "name": "Broken pillar", "map": 237776911, "cell": 333, "orientation": 1, "picture": "pillar_broken", "height": 148, "feet": [0.23, 0.149],
+      "npc": 516, "nameId": 7743, "look": "{156|||105}" }
   ]
 }

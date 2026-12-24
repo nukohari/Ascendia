@@ -25,10 +25,21 @@ namespace JondoFix
         private static readonly string[] MapLayers = { "MergedBackground", "MergedForeground", "Layer_" };
         private static readonly string[] Masks = { "WorldMaskContainer", "FrustumContainer" };
 
+        /// <summary>A picture where the file puts it, and what draws it while its map is shown.</summary>
+        private sealed class Piece
+        {
+            public string Picture;
+            public float Width, X, Top;
+            public GameObject Holder;
+            public SpriteRenderer Figure;
+            public Texture2D Texture;
+        }
+
         private sealed class Ground
         {
-            public string Name, Picture;
-            public float Width, X, Top;
+            public string Name;
+            public Piece Whole;
+            public List<Piece> Flat = new List<Piece>();
         }
 
         private static Dictionary<long, Ground> _grounds = new Dictionary<long, Ground>();
@@ -37,9 +48,7 @@ namespace JondoFix
         private static long _map, _shownMap;
         private static int _arrivedAt, _errors;
         private static bool _told;
-        private static GameObject _holder;
-        private static SpriteRenderer _figure;
-        private static Texture2D _texture;
+        private static Ground _shown;
 
         /// <summary>The corner of the screen that names the map, and its line of coordinates, level and bonus.</summary>
         private static readonly string[] MapsOwnLines = { "ctr_mapCoordsLevel", "ctr_mapReward" };
@@ -85,31 +94,49 @@ namespace JondoFix
 
         private static bool Draw(Ground ground, GameObject entities)
         {
-            var texture = AscendiaArt.Picture(ground.Picture);
-            if (texture == null) return false;
-            if (_holder == null)
+            if (!Draw(ground.Whole, entities, Order)) return false;
+            _shownMap = _map;
+            _shown = ground;
+            // What lies on it, over it and still under everything else.
+            for (int i = 0; i < ground.Flat.Count; i++) Draw(ground.Flat[i], entities, Order + 1 + i);
+            return true;
+        }
+
+        private static bool Draw(Piece piece, GameObject entities, int order)
+        {
+            var texture = AscendiaArt.Picture(piece.Picture);
+            if (texture == null) { Remove(piece); return false; }
+            if (piece.Holder == null)
             {
-                _holder = new GameObject("jondo_ground");
-                _figure = _holder.AddComponent<SpriteRenderer>();
-                _figure.sortingOrder = Order;
-                _texture = null;
+                piece.Holder = new GameObject("jondo_ground_" + piece.Picture);
+                piece.Figure = piece.Holder.AddComponent<SpriteRenderer>();
+                piece.Figure.sortingOrder = order;
+                piece.Texture = null;
             }
-            if (_texture != texture)
+            if (piece.Texture != texture)
             {
                 // Otherwise its last line of pixels shows again at the opposite edge.
                 texture.wrapMode = TextureWrapMode.Clamp;
-                if (_figure.sprite != null) UnityEngine.Object.Destroy(_figure.sprite);
-                var sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 1f), texture.width / ground.Width);
+                if (piece.Figure.sprite != null) UnityEngine.Object.Destroy(piece.Figure.sprite);
+                var sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 1f), texture.width / piece.Width);
                 sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                _figure.sprite = sprite;
-                _texture = texture;
+                piece.Figure.sprite = sprite;
+                piece.Texture = texture;
             }
-            _shownMap = _map;
-            var at = new Vector3(ground.X, ground.Top, entities.transform.position.z);
-            if (_holder.transform.position != at) _holder.transform.position = at;
+            var at = new Vector3(piece.X, piece.Top, entities.transform.position.z);
+            if (piece.Holder.transform.position != at) piece.Holder.transform.position = at;
             var actor = entities.GetComponentInChildren<Renderer>();
-            if (actor != null && _figure.sortingLayerID != actor.sortingLayerID) _figure.sortingLayerID = actor.sortingLayerID;
+            if (actor != null && piece.Figure.sortingLayerID != actor.sortingLayerID) piece.Figure.sortingLayerID = actor.sortingLayerID;
             return true;
+        }
+
+        private static void Remove(Piece piece)
+        {
+            if (piece.Figure != null && piece.Figure.sprite != null) UnityEngine.Object.Destroy(piece.Figure.sprite);
+            if (piece.Holder != null) UnityEngine.Object.Destroy(piece.Holder);
+            piece.Holder = null;
+            piece.Figure = null;
+            piece.Texture = null;
         }
 
         /// <summary>
@@ -157,11 +184,12 @@ namespace JondoFix
         private static void Leave()
         {
             _shownMap = 0;
-            if (_figure != null && _figure.sprite != null) UnityEngine.Object.Destroy(_figure.sprite);
-            if (_holder != null) UnityEngine.Object.Destroy(_holder);
-            _holder = null;
-            _figure = null;
-            _texture = null;
+            if (_shown != null)
+            {
+                Remove(_shown.Whole);
+                foreach (var piece in _shown.Flat) Remove(piece);
+                _shown = null;
+            }
             foreach (var renderer in Hidden)
                 if (renderer != null) renderer.enabled = true;
             Hidden.Clear();
@@ -175,8 +203,8 @@ namespace JondoFix
         private static void Tell(GameObject entities)
         {
             _told = true;
-            var b = _figure.bounds;
-            MelonLogger.Msg($"[JondoFix] Ground of map {_map}: x {b.min.x:0}..{b.max.x:0}, y {b.min.y:0}..{b.max.y:0}, layer {_figure.sortingLayerName}, {Hidden.Count} renderer(s) hidden.");
+            var b = _shown.Whole.Figure.bounds;
+            MelonLogger.Msg($"[JondoFix] Ground of map {_map}: x {b.min.x:0}..{b.max.x:0}, y {b.min.y:0}..{b.max.y:0}, layer {_shown.Whole.Figure.sortingLayerName}, {Hidden.Count} renderer(s) hidden.");
             foreach (var camera in Camera.allCameras)
                 MelonLogger.Msg($"[JondoFix]   camera {camera.name} at {camera.transform.position.x:0},{camera.transform.position.y:0} size {camera.orthographicSize:0} aspect {camera.aspect:0.00}");
             for (int i = 0; i < Math.Min(entities.transform.childCount, 5); i++)
@@ -202,19 +230,24 @@ namespace JondoFix
                 _readAt = written;
                 using var doc = JsonDocument.Parse(text);
                 foreach (var row in doc.RootElement.GetProperty("grounds").EnumerateArray())
-                    grounds[row.GetProperty("map").GetInt64()] = new Ground
-                    {
-                        Name = row.GetProperty("name").GetString(),
-                        Picture = row.GetProperty("picture").GetString(),
-                        Width = row.GetProperty("width").GetSingle(),
-                        X = row.GetProperty("x").GetSingle(),
-                        Top = row.GetProperty("top").GetSingle(),
-                    };
+                {
+                    var ground = new Ground { Name = row.GetProperty("name").GetString(), Whole = PieceOf(row) };
+                    if (row.TryGetProperty("flat", out var flat)) ground.Flat.AddRange(flat.EnumerateArray().Select(PieceOf));
+                    grounds[row.GetProperty("map").GetInt64()] = ground;
+                }
             }
             _readAt = written;
             if (_shownMap != 0) Leave();
             _grounds = grounds;
         }
+
+        private static Piece PieceOf(JsonElement row) => new Piece
+        {
+            Picture = row.GetProperty("picture").GetString(),
+            Width = row.GetProperty("width").GetSingle(),
+            X = row.GetProperty("x").GetSingle(),
+            Top = row.GetProperty("top").GetSingle(),
+        };
 
         private static void Warn(Exception ex)
         {
