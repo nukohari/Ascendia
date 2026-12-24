@@ -37,7 +37,8 @@ public sealed class AscensionShardTests : IDisposable
         AscendiaCharacters.UseForTests(AscendiaCharacters.Parse("""
             { "characters": [
               { "name": "Idler", "map": 191105026, "cell": 258, "orientation": 1, "npc": 4235, "nameId": 740943, "look": "{1}" },
-              { "name": "Trader", "map": 191105026, "cell": 259, "orientation": 1, "npc": 1423, "nameId": 7663, "look": "{1}", "trades": "shards" } ] }
+              { "name": "Trader", "map": 191105026, "cell": 259, "orientation": 1, "npc": 4910, "nameId": 793290, "look": "{1}", "trades": "shards",
+                "talk": { "message": 35030, "replies": [ { "id": 45295, "trade": true }, { "id": 45294 } ] } } ] }
             """));
         Clean();
     }
@@ -296,6 +297,29 @@ public sealed class AscensionShardTests : IDisposable
         me.State.MapId = 191104002;
         await NpcBarterHandler.ReadyAsync(me, true);
         Assert.Equal((Each, 0), (InBag(Me, Common), InBag(Me, Uncommon)));
+    }
+
+    [Theory]
+    [InlineData(45295, true)]
+    [InlineData(45294, false)]
+    [InlineData(999, null)]
+    public async Task Talking_is_a_conversation_and_only_its_reply_opens_the_trade(int reply, bool? trades)
+    {
+        var me = Playing(Me);
+        await NpcHandler.InteractAsync(me, new NpcGenericActionRequest(Npcs.Talk, Trader.Map, (int)Trader.ContextId));
+        Assert.Null(me.State.Barter);
+        var asked = Assert.Single(_sent.OfType<NpcDialogQuestionEvent>());
+        Assert.Equal((35030, "45295,45294"), (asked.MessageId, string.Join(",", asked.VisibleReplies.Select(r => r.ReplyId))));
+        if (trades is not { } opens)
+        {
+            Assert.False(await AscendiaCharacters.ReplyAsync(me, reply));
+            return;
+        }
+        await NpcHandler.ReplyAsync(me, new NpcDialogReplyRequest(reply));
+        Assert.Contains(_sent, e => e is DialogLeaveEvent);
+        Assert.Equal(opens, me.State.Barter != null);
+        Assert.Equal(opens, _sent.OfType<ExchangeNpcTradeStartedEvent>().Any());
+        Assert.False(await AscendiaCharacters.ReplyAsync(me, 45295));
     }
 
     [Fact]

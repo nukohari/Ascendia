@@ -1,5 +1,5 @@
 {
-  "comment": "Characters drawn for Ascendia, standing on the game's maps. The server puts an NPC on the 'cell' of the 'map' and JondoFix draws 'picture', a PNG in content/ascendia/icons, in place of its look. 'height' is the whole picture's on the map, where a cell is 86 wide and 43 high and a player about 100 tall; 'feet' is the point of the picture that stands on the middle of the cell, from its left and from its bottom, 0 to 1. 'npc' is a template the game gives no place, no action and no words, one for each character; 'trades': \"shards\" makes a character trade Ascension Shards for the next ones when it is clicked. The client only offers what the template can do, so that one is 'npc' 1423 with 'nameId' 7663, the only free template with the action 2, trade. 'nameId' is its name's text, shown as 'name'. 'look' is what a client without JondoFix draws, and what is clicked with it. Read again when it changes: the next time the map loads for a place, within seconds for the rest. An empty list takes them all away.",
+  "comment": "Characters drawn for Ascendia, standing on the game's maps. The server puts an NPC on the 'cell' of the 'map' and JondoFix draws 'picture', a PNG in content/ascendia/icons, in place of its look. 'height' is the whole picture's on the map, where a cell is 86 wide and 43 high and a player about 100 tall; 'feet' is the point of the picture that stands on the middle of the cell, from its left and from its bottom, 0 to 1. 'npc' is a template the game gives no place, no action and no words, one for each character; 'trades': \"shards\" makes a character trade Ascension Shards for the next ones when it is clicked. The client only offers what the template can do, so that one is 'npc' 4910 with 'nameId' 793290, a free template with the actions 2, trade, and 3, talk. 'talk' is what it says and the replies to choose from: 'message' and 'id' are its template's own, whose texts ('textId') JondoFix shows as 'text'; a reply with 'trade' opens the trade and any other ends the talk. 'face' is a square picture for the windows that show who one deals with. 'nameId' is its name's text, shown as 'name'. 'look' is what a client without JondoFix draws, and what is clicked with it. Read again when it changes: the next time the map loads for a place, within seconds for the rest. An empty list takes them all away.",
   "characters": [
     { "name": "Dorrin", "map": 191105026, "cell": 258, "orientation": 1, "picture": "dorrin", "height": 112, "feet": [0.555, 0.1],
       "npc": 4235, "nameId": 740943, "look": "{1|10,2019,1079||53}" },
@@ -8,7 +8,14 @@
     { "name": "Brannik", "map": 191105026, "cell": 263, "orientation": 3, "picture": "brannik", "height": 123, "feet": [0.37, 0.094],
       "npc": 2620, "nameId": 505054, "look": "{1|90,2140||53}" },
     { "name": "Seva", "map": 191105026, "cell": 254, "orientation": 1, "picture": "seva", "height": 104, "feet": [0.543, 0.095],
-      "npc": 1423, "nameId": 7663, "look": "{1|100,2156,1655,456||57}", "trades": "shards" },
+      "npc": 4910, "nameId": 793290, "look": "{1|100,2156,1655,456||57}", "trades": "shards", "face": "seva_face",
+      "talk": {
+        "message": 35030, "textId": 793291, "text": "Welcome, traveler. Ascension Shards carry more light together than apart. Bring me 100 of one rarity, and I will give you 1 of the next.",
+        "replies": [
+          { "id": 45295, "textId": 793294, "text": "Trade my Ascension Shards.", "trade": true },
+          { "id": 45294, "textId": 793293, "text": "Not now, thank you." }
+        ]
+      } },
     { "name": "Zaap", "map": 237776911, "cell": 199, "orientation": 1, "picture": "zaap", "height": 230, "feet": [0.48, 0.327],
       "npc": 338, "nameId": 7711, "look": "{6403}" },
     { "name": "Dorrin", "map": 237776911, "cell": 248, "orientation": 1, "picture": "dorrin", "height": 112, "feet": [0.555, 0.1],
