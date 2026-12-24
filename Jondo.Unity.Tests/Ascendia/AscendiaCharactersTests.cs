@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
@@ -42,11 +43,19 @@ public sealed class AscendiaCharactersTests
             command.CommandText = $"SELECT Data FROM NpcTemplates WHERE Id = {c.Npc} AND NameId = {c.NameId}";
             using var template = JsonDocument.Parse((string)command.ExecuteScalar()!);
             int Length(string list) => template.RootElement.GetProperty(list).GetProperty("Array").GetArrayLength();
-            Assert.Equal(0, Length("dialogReplies"));
-            if (c.TradesShards)
-                // The client offers what the template says, so it has to say "trade".
-                Assert.Contains(Npcs.Exchange, template.RootElement.GetProperty("actions").GetProperty("Array").EnumerateArray().Select(a => a.GetInt32()));
-            else Assert.Equal((0, 0), (Length("actions"), Length("dialogMessages")));
+            if (c.Talk == null)
+            {
+                Assert.Equal((0, 0, 0), (Length("actions"), Length("dialogMessages"), Length("dialogReplies")));
+                return;
+            }
+            // The client offers what the template says and takes the words from it: they have to be there, under the keys the file gives.
+            Assert.Equal([Npcs.Exchange, Npcs.Talk], template.RootElement.GetProperty("actions").GetProperty("Array").EnumerateArray().Select(a => a.GetInt32()));
+            IEnumerable<(int, int)> Pairs(string list) => template.RootElement.GetProperty(list).GetProperty("Array").EnumerateArray()
+                .Select(p => p.GetProperty("values").GetProperty("Array")).Select(p => (p[0].GetInt32(), p[1].GetInt32()));
+            using var words = JsonDocument.Parse(Text);
+            var talk = words.RootElement.GetProperty("characters").EnumerateArray().First(r => r.GetProperty("npc").GetInt32() == c.Npc).GetProperty("talk");
+            Assert.Contains((c.Talk.Message, talk.GetProperty("textId").GetInt32()), Pairs("dialogMessages"));
+            Assert.All(talk.GetProperty("replies").EnumerateArray(), r => Assert.Contains((r.GetProperty("id").GetInt32(), r.GetProperty("textId").GetInt32()), Pairs("dialogReplies")));
         });
 
         using var file = JsonDocument.Parse(Text);
@@ -88,20 +97,9 @@ public sealed class AscendiaCharactersTests
     [InlineData("""{ "name": "X", "map": 1, "cell": 5, "orientation": 8, "npc": 5, "look": "{1}" }""")]
     [InlineData("""{ "name": "", "map": 1, "cell": 5, "orientation": 1, "npc": 5, "look": "{1}" }""")]
     [InlineData("""{ "name": "X", "map": 1, "cell": 5, "orientation": 1, "npc": 5, "look": "{1}", "trades": "hats" }""")]
+    [InlineData("""{ "name": "X", "map": 1, "cell": 5, "orientation": 1, "npc": 5, "look": "{1}", "talk": { "message": 3, "replies": [ { "id": 4, "trade": true } ] } }""")]
     public void One_that_would_keep_its_map_from_loading_is_refused(string row)
         => Assert.Throws<JsonException>(() => AscendiaCharacters.Parse($$"""{ "characters": [{{row}}] }"""));
-
-    /// <summary>The template kept for whoever trades shards: the client offers what the template says.</summary>
-    [Fact]
-    public void The_trader_s_template_offers_a_trade_and_has_no_place_in_the_game()
-    {
-        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
-        db.Open();
-        using var command = db.CreateCommand();
-        command.CommandText = "SELECT Data FROM NpcTemplates WHERE Id = 1423 AND NameId = 7663 AND NOT EXISTS (SELECT 1 FROM NpcSpawns WHERE NpcId = 1423)";
-        using var template = JsonDocument.Parse((string)command.ExecuteScalar()!);
-        Assert.Contains(Npcs.Exchange, template.RootElement.GetProperty("actions").GetProperty("Array").EnumerateArray().Select(a => a.GetInt32()));
-    }
 
     [Fact]
     public void An_empty_list_takes_them_all_away() => Assert.Empty(AscendiaCharacters.Parse("""{ "characters": [] }"""));

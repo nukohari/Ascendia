@@ -3,12 +3,26 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
+using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
 
 namespace Jondo.Unity.Server.Ascendia
 {
+    /// <summary>
+    /// What a character says when it is talked to: one of its template's messages, and its replies. The words, by the
+    /// texts' keys, are put there by JondoFix.
+    /// </summary>
+    public sealed record CharacterTalk(int Message, IReadOnlyList<CharacterReply> Replies);
+
+    /// <param name="Trade">Whether it opens the character's trade; otherwise it only ends the talk.</param>
+    public sealed record CharacterReply(int Id, bool Trade = false);
+
     /// <summary>A character drawn for Ascendia: the NPC that stands for it. Its picture is JondoFix's affair.</summary>
-    public sealed record AscendiaCharacter(string Name, long Map, int Cell, int Orientation, int Npc, int NameId, string Look, string? Trades = null)
+    public sealed record AscendiaCharacter(string Name, long Map, int Cell, int Orientation, int Npc, int NameId, string Look, string? Trades = null, CharacterTalk? Talk = null)
     {
         /// <summary>Its actor's id, by its place in the file, as JondoFix counts it.</summary>
         public long ContextId { get; init; }
@@ -19,7 +33,7 @@ namespace Jondo.Unity.Server.Ascendia
 
     /// <summary>
     /// The characters drawn for Ascendia (content/ascendia/characters.json), each an NPC actor on its map that JondoFix
-    /// draws the picture of (AscendiaCharacters.cs there). They have no words yet: one trades shards (ShardTrade), the others only stand.
+    /// draws the picture of (AscendiaCharacters.cs there). One trades shards (ShardTrade) and can be talked to; the others only stand.
     /// </summary>
     public static class AscendiaCharacters
     {
@@ -44,6 +58,30 @@ namespace Jondo.Unity.Server.Ascendia
 
         /// <summary>The one a click is on; null when it is none of them.</summary>
         public static AscendiaCharacter? Find(long map, long contextId) => OnMap(map).FirstOrDefault(c => c.ContextId == contextId);
+
+        /// <summary>One of its actions chosen: its trade, or the talk that leads to it.</summary>
+        internal static async Task InteractAsync(GameSession session, AscendiaCharacter character, int action)
+        {
+            if (action == Npcs.Talk && character.Talk is { } talk)
+            {
+                if (session.State.IsInFight) return;
+                session.State.OpenActorDialogue = character.ContextId;
+                await session.SendAsync(new NpcDialogCreationEvent(character.Map, checked((int)character.ContextId)));
+                await session.SendAsync(new NpcDialogQuestionEvent(talk.Message, talk.Replies.Select(r => new VisibleReply(r.Id, [])).ToArray(), []));
+            }
+            else if (character.TradesShards) await ShardTrade.OpenAsync(session, character);
+        }
+
+        /// <summary>A reply to the character being talked to: the talk ends, and its trade opens if that was the reply. False when it is none of these.</summary>
+        internal static async Task<bool> ReplyAsync(GameSession session, long reply)
+        {
+            if (session.State.OpenActorDialogue == 0 || Find(session.State.MapId, session.State.OpenActorDialogue) is not { Talk: { } talk } character
+                || talk.Replies.FirstOrDefault(r => r.Id == reply) is not { } chosen) return false;
+            session.State.OpenActorDialogue = 0;
+            await NpcHandler.CloseAsync(session);
+            if (chosen.Trade) await ShardTrade.OpenAsync(session, character);
+            return true;
+        }
 
         /// <summary>The first of them that trades Ascension Shards; null without one.</summary>
         public static AscendiaCharacter? ShardTrader => Current.FirstOrDefault(c => c.TradesShards);
@@ -77,6 +115,8 @@ namespace Jondo.Unity.Server.Ascendia
             foreach (var c in characters)
                 if (string.IsNullOrWhiteSpace(c.Name) || c.Cell is < 0 or > 559 || c.Orientation is < 0 or > 7 || c.Npc <= 0 || c.Trades is not (null or ShardTrade.Key))
                     throw new JsonException($"{c.Name} has something missing or out of range.");
+                else if (c.Talk is { } talk && (talk.Message <= 0 || talk.Replies is not { Count: > 0 } || talk.Replies.Any(r => r.Id <= 0 || r.Trade && !c.TradesShards)))
+                    throw new JsonException($"{c.Name} has a talk that cannot be had.");
             return characters.Select((c, place) => c with { ContextId = ContextBase - 1 - place }).ToList();
         }
     }

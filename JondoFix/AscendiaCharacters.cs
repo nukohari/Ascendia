@@ -23,7 +23,7 @@ namespace JondoFix
 
         private sealed class Character
         {
-            public string Picture;
+            public string Picture, Face;
             public float Height;
             public Vector2 Feet;
             public Texture2D Texture;
@@ -78,10 +78,15 @@ namespace JondoFix
                     characters[ContextBase - 1 - place++] = new Character
                     {
                         Picture = row.GetProperty("picture").GetString(),
+                        Face = row.TryGetProperty("face", out var face) ? face.GetString() : null,
                         Height = row.GetProperty("height").GetSingle(),
                         Feet = new Vector2(feet[0].GetSingle(), feet[1].GetSingle()),
                     };
                     JondoRenames.AddName(row.GetProperty("nameId").GetInt32(), row.GetProperty("name").GetString());
+                    if (!row.TryGetProperty("talk", out var talk)) continue;
+                    // Its own words, in place of its template's.
+                    AddText(talk);
+                    foreach (var reply in talk.GetProperty("replies").EnumerateArray()) AddText(reply);
                 }
             }
             _readAt = written;
@@ -89,6 +94,14 @@ namespace JondoFix
             _characters = characters;
             MelonLogger.Msg($"[JondoFix] {characters.Count} character(s) of Ascendia's own.");
         }
+
+        private static void AddText(JsonElement said)
+        {
+            if (said.TryGetProperty("textId", out var key) && said.TryGetProperty("text", out var text)) JondoRenames.AddName(key.GetInt32(), text.GetString());
+        }
+
+        /// <summary>The name of the picture of a character's face; null for anybody else, and for one without.</summary>
+        internal static string FaceOf(long actor) => _characters.TryGetValue(-Math.Abs(actor), out var character) ? character.Face : null;
 
         /// <summary>The characters' actors among the scene's entities, named by their id: drawn as they come, gone as they leave.</summary>
         private static void Find()
