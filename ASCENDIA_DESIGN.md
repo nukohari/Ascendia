@@ -216,6 +216,15 @@ the Ascended Forge.
 Required the first time, skippable for additional characters. Progress is saved and survives reconnection. Its materials
 are bound, enough for both the enhancement and the Spark Dofus, and cannot be farmed. An Ascension Guide stays available.
 
+How it is built (`AscendiaTutorial.cs`; what they say is in `content/ascendia/characters.json`):
+
+- The first spell slot and the first Common enhancement are a gift recorded with the character, because their price (500 Common
+  and 1,000 Uncommon for the slot) is out of a beginner's reach. The bound shard is kept for the Spark Dofus.
+- A Rogue has no spell at level 1 that can hold an enhancement. It keeps the gift for later and goes on.
+- The island's zaap is in every character's list, free both ways (the owner's wish of 2026-12-24). It opens for a new
+  character once the lessons are over or skipped. A later visit repeats no reward; Vaelor repeats the lessons in words.
+- Characters from before it stay where they are and may take the lessons if they visit.
+
 ## 11. Trading and binding
 
 Tradable: shards, ordinary and Ascended equipment, Ascended Dofus of any rank. Not tradable: enhancement unlocks, the Spark

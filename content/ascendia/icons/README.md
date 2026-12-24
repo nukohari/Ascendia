@@ -33,11 +33,11 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `emblem.png` | 256 x 211, transparent, no empty margin | Over groups with an Ascended Monster whose rarity has no emblem of its own. Draw it in greys: it is tinted |
 | `aura.png` | 512 x 256, transparent | The ring under an Ascended Monster. In greys too |
 | `seva_face.png` | 256 x 256, transparent | Seva's face in the trade window, cut from her picture. `face` in `../characters.json` names it |
-| `dorrin.png`, `vaelor.png`, `brannik.png`, `seva.png` | 292 x 490 (Brannik 348 x 538, for the sword; Seva 224 x 455), transparent | Ascendia's characters, by the Astrub zaap until the tutorial island is there. `../characters.json` says where they stand and how tall |
+| `dorrin.png`, `vaelor.png`, `brannik.png`, `seva.png` | 292 x 490 (Brannik 348 x 538, for the sword; Seva 224 x 455), transparent | Ascendia's characters, Seva by the Astrub zaap and the others on the tutorial island. `../characters.json` says where they stand and how tall |
 | `lysera.png` | 226 x 490, transparent | Lysera, who teaches spell enhancements on the tutorial island, by the owner. `../characters.json` places Lysera like the others |
 | `guide_marker.png` | 144 x 176, transparent | The golden marker over whoever the tutorial leads to next. Drawn for Ascendia |
 | `island.png` | 16:9, 3840 x 2160 at best, no transparency | The ground of the tutorial island, by the owner. `../grounds.json` says where it goes and which cells can be walked on. The present one was enlarged from 1344 x 756 |
-| `zaap.png` | 553 x 584, transparent | The zaap of the tutorial island, by the owner. It stands there as a character does (`../characters.json`) and leads nowhere yet |
+| `zaap.png` | 553 x 584, transparent | The zaap of the tutorial island, by the owner. It stands there as a character does (`../characters.json`) and a click on it opens the list of zaaps |
 | `anvil.png` | 512 x 426, transparent | Dorrin's anvil on the tutorial island, by the owner. It stands there as a character does too |
 | `fountain.png`, `paving.png` | 717 x 693, transparent | The Ascension Altar in the middle of the tutorial island, a fountain by the owner, and the loose stones round it. They are cut from one picture and have to stay the same size: the stones lie on the ground (`../grounds.json`), the fountain stands on it (`../characters.json`) |
 | `altar_loop.png` | 3840 x 1856, transparent | The altar with its water moving: 32 frames of 480 x 464, made from `fountain.png`. Take it away and the altar stands still |

@@ -249,6 +249,20 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 | `Jondo.Unity.Server.Tests` | 1,329 passed |
 | Baseline run, `Ascendia.Smoke` | 42 passed, 2 of them new: what the window asks for, and a Flame Strike in a played fight |
 
+## Phase 10: the tutorial island
+
+| Part | How it works |
+| --- | --- |
+| Start | A character made in the client wakes up on the island and may not leave before the end, or before it skips. Only an account with another character past the tutorial may skip |
+| Progress | `CharacterTutorial`, one step at a time and never back. Each reward goes with its step, so a lost fight, a lost connection or a visit gives nothing twice |
+| Fights | Brannik's three, alone, on the board of Incarnam's zaap. Losing costs nothing |
+| Zaap | In every character's list, free both ways. `grounds.json` says where it stands |
+| In the client | A box with the lesson, a golden marker over whoever is next, and the last screen with "Enter Ascendia" (`AscendiaGuide.cs`) |
+
+`AscendiaTutorialTests` plays all of it against the server code: creation, a lost fight, the three wins, the enhancement, the
+craft, the way out and a return, and the enhancement lesson for every class. **Not verified:** nothing of it has been seen in
+the real client: the box and the marker, the click on the characters and the zaap, and the island's name in the list.
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are

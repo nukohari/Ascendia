@@ -101,6 +101,9 @@ namespace Jondo.Unity.Server.Ascendia
             Write("UPDATE CharacterTutorial SET Required = 1 WHERE CharacterId = $id AND Step = $from;", characterId);
         }
 
+        /// <summary>It may leave when it likes: the lessons are skipped.</summary>
+        internal static void Release(long characterId) => Write("UPDATE CharacterTutorial SET Required = 0 WHERE CharacterId = $id;", characterId);
+
         /// <summary>From one step to the next; false when the character was not at it, or no longer is.</summary>
         internal static bool Advance(long characterId, int from)
             => Write("UPDATE CharacterTutorial SET Step = Step + 1 WHERE CharacterId = $id AND Step = $from;", characterId, from) == 1;
@@ -209,7 +212,7 @@ namespace Jondo.Unity.Server.Ascendia
             switch (who.Role, answer, step)
             {
                 case (Vaelor, "skip", < Finished) when MaySkip(session):
-                    Write("UPDATE CharacterTutorial SET Required = 0 WHERE CharacterId = $id;", me);
+                    Release(me);
                     await LeaveAsync(session);
                     break;
                 case (Vaelor, "begin", Awakening):
@@ -331,6 +334,7 @@ namespace Jondo.Unity.Server.Ascendia
 
         private static async Task LeaveAsync(GameSession session)
         {
+            await Quests.CloseTutorialAsync(session);
             ZaapDiscoveries.Discover(session.CharacterId, CharacterCreationHandler.StartingMap);
             await TeleportHandler.ToMapAsync(session, CharacterCreationHandler.StartingMap, FightHandler.ZaapArrivalCell(CharacterCreationHandler.StartingMap));
         }

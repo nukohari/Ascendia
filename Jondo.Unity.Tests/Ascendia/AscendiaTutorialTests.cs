@@ -108,6 +108,8 @@ public sealed class AscendiaTutorialTests : IDisposable
 
         Assert.True(await AscendiaTutorial.EnterAsync(session));
         Assert.Equal(AstrubZaap, session.MapId);
+        // The game's own tutorial is behind it as well, with the quests that ask for it open.
+        using (SessionContext.Push(session)) Assert.All(Jondo.Unity.Server.Managers.Quests.TutorialContent.Load()!.Quests, q => Assert.True(Jondo.Unity.Server.Managers.Quests.Log!.Finished(q)));
         Assert.False(await AscendiaTutorial.EnterAsync(session));
 
         // Back by the zaap: Vaelor tells it all again, and nothing is given again.
@@ -234,6 +236,8 @@ public sealed class AscendiaTutorialTests : IDisposable
         pipe.Session.State.Breed = character.Breed;
         pipe.Session.State.CellId = cell;
         Equipment.LoadFrom(pipe.Session);
+        Jondo.Unity.Server.Managers.Quests.Load();
+        using (SessionContext.Push(pipe.Session)) Jondo.Unity.Server.Managers.Quests.LoadFrom(id);
         return pipe;
     }
 
