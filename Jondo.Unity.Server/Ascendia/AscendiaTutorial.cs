@@ -77,8 +77,11 @@ namespace Jondo.Unity.Server.Ascendia
             [AwakenedFight] = new([(972, 1), (973, 1)], false, [10798, 10800, 10801]),
         };
 
-        /// <summary>The board of Incarnam's zaap: a floating island as well.</summary>
-        private const long FoughtLike = 154010371;
+        /// <summary>
+        /// The game's fight board that fits the island: its cells are on the ground, and its one obstacle is where the fountain
+        /// stands. The client fights on that board and JondoFix draws the island over it.
+        /// </summary>
+        internal const long FoughtLike = 153885958;
 
         private static readonly ConcurrentDictionary<long, TutorialProgress> _progress = new();
 

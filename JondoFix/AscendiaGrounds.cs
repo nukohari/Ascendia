@@ -40,6 +40,7 @@ namespace JondoFix
             public string Name;
             public Piece Whole;
             public List<Piece> Flat = new List<Piece>();
+            public HashSet<int> Walk = new HashSet<int>();
         }
 
         private static Dictionary<long, Ground> _grounds = new Dictionary<long, Ground>();
@@ -47,7 +48,10 @@ namespace JondoFix
         private static DateTime _readAt;
         private static long _map, _shownMap;
         private static int _arrivedAt, _errors;
-        private static bool _told;
+        private static bool _told, _hooked, _closed;
+
+        /// <summary>The map whose ground is on the screen; 0 for none. In a fight that began there it is still that one.</summary>
+        internal static long ShownMap => _shownMap;
         private static Ground _shown;
 
         /// <summary>The corner of the screen that names the map, and its line of coordinates, level and bonus.</summary>
@@ -69,11 +73,41 @@ namespace JondoFix
             catch (Exception ex) { Warn(ex); }
         }
 
+        /// <summary>
+        /// The client's own map can be walked on everywhere: it drew its grid over the sky, and its ways led through the fountain,
+        /// where the server refuses them. The cells off the ground are closed as the map arrives.
+        /// </summary>
+        private static void Close(long map, Il2CppSystem.Collections.Generic.List<Il2CppEditor.AleCore.Data.ClientCellData> cells)
+        {
+            try
+            {
+                if (cells == null || !_grounds.TryGetValue(map, out var ground) || ground.Walk.Count == 0) return;
+                int closed = 0;
+                for (int cell = 0; cell < cells.Count; cell++)
+                {
+                    var data = cells[cell];
+                    if (data == null) continue;
+                    data.mov = ground.Walk.Contains(cell);
+                    if (!data.mov) closed++;
+                }
+                if (_closed) return;
+                _closed = true;
+                MelonLogger.Msg($"[JondoFix] Ground of map {map}: {closed} of {cells.Count} cells closed.");
+            }
+            catch (Exception ex) { Warn(ex); }
+        }
+
         /// <summary>Each frame after the client's.</summary>
         internal static void Tick()
         {
             try
             {
+                if (!_hooked)
+                {
+                    _hooked = true;
+                    Read();
+                    ClientNames.HookMapCells(new HarmonyLib.Harmony("jondo.ascendiagrounds"), Close);
+                }
                 if (Time.frameCount % 120 == 0) Read();
                 if (_shownMap != 0 && (_shownMap != _map || !_grounds.ContainsKey(_map))) Leave();
                 if (!_grounds.TryGetValue(_map, out var ground)) return;
@@ -234,6 +268,7 @@ namespace JondoFix
                     var ground = new Ground { Name = row.GetProperty("name").GetString(), Whole = PieceOf(row) };
                     // What the list of zaaps calls it.
                     if (row.TryGetProperty("zaap", out var zaap)) JondoRenames.AddName(zaap.GetProperty("nameId").GetInt32(), ground.Name);
+                    if (row.TryGetProperty("walk", out var walk)) ground.Walk.UnionWith(walk.EnumerateArray().SelectMany(Cells));
                     if (row.TryGetProperty("flat", out var flat)) ground.Flat.AddRange(flat.EnumerateArray().Select(PieceOf));
                     grounds[row.GetProperty("map").GetInt64()] = ground;
                 }
@@ -241,6 +276,14 @@ namespace JondoFix
             _readAt = written;
             if (_shownMap != 0) Leave();
             _grounds = grounds;
+        }
+
+        /// <summary>A cell, or "a-b" for every cell from a to b.</summary>
+        private static IEnumerable<int> Cells(JsonElement entry)
+        {
+            if (entry.ValueKind == JsonValueKind.Number) return new[] { entry.GetInt32() };
+            var ends = entry.GetString().Split('-').Select(int.Parse).ToArray();
+            return Enumerable.Range(ends[0], ends[1] - ends[0] + 1);
         }
 
         private static Piece PieceOf(JsonElement row) => new Piece

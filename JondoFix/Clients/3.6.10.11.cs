@@ -48,6 +48,24 @@ namespace JondoFix
         /// <summary>What draws the mark on the cell clicked to walk to, once the client has made it; null before.</summary>
         internal static UnityEngine.MeshRenderer ClickMark() => Il2CppCore.Engine.Sequencing.Steps.ClickMarkerStep.dwwy?.dgdc?.dgqu;
 
+        private static System.Action<long, Il2CppSystem.Collections.Generic.List<Il2CppEditor.AleCore.Data.ClientCellData>> _mapArrives;
+
+        /// <summary>
+        /// Shows a map's cells as it arrives, before the client makes its grid, its ways and what can be clicked from them.
+        /// Whichever of the two that are told of it comes first. False for a client where they are not known.
+        /// </summary>
+        internal static bool HookMapCells(HarmonyLib.Harmony harmony, System.Action<long, Il2CppSystem.Collections.Generic.List<Il2CppEditor.AleCore.Data.ClientCellData>> arrives)
+        {
+            _mapArrives = arrives;
+            var prefix = new HarmonyLib.HarmonyMethod(typeof(ClientNames).GetMethod(nameof(MapArrives), BindingFlags.NonPublic | BindingFlags.Static));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.World.InteractiveCellManager), nameof(Il2CppCore.World.InteractiveCellManager.psn)), prefix: prefix);
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.Features.Roleplay.World.GridGenerator.CustomGridGenerator),
+                nameof(Il2CppCore.Features.Roleplay.World.GridGenerator.CustomGridGenerator.bkqu)), prefix: prefix);
+            return true;
+        }
+
+        private static void MapArrives(Il2Cpp.csr __0) => _mapArrives(__0?.dhgj ?? 0, __0?.dhgi?.mapData?.cellsData);
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bgrt);
         internal const string MenuShopPressed = nameof(BannerMenu.bgtp);

@@ -46,6 +46,9 @@ namespace JondoFix
         /// <summary>What draws the mark on the cell clicked to walk to: not looked for in this client.</summary>
         internal static UnityEngine.MeshRenderer ClickMark() => null;
 
+        /// <summary>Not known in this client: it keeps every cell of its own map.</summary>
+        internal static bool HookMapCells(HarmonyLib.Harmony harmony, System.Action<long, Il2CppSystem.Collections.Generic.List<Il2CppEditor.AleCore.Data.ClientCellData>> arrives) => false;
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bjwr);
         internal const string MenuShopPressed = nameof(BannerMenu.bjyn);

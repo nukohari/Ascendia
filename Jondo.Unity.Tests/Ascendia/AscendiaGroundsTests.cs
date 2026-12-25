@@ -49,6 +49,25 @@ public sealed class AscendiaGroundsTests
             flat => Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{flat.GetProperty("picture").GetString()}.png"))));
     }
 
+    /// <summary>JondoFix keeps the fountain and what else "stays" on the screen during the tutorial's fights: nobody may stand in it.</summary>
+    [Fact]
+    public void The_tutorials_fight_board_lies_on_the_ground_and_leaves_what_stays_there_alone()
+    {
+        if (!MapManager.WalkableCells.ContainsKey(AstrubZaap)) MapManager.Initialize();
+        Assert.Equal(AscendiaTutorial.FoughtLike, MapManager.ResolveArenaMapId(AscendiaTutorial.FoughtLike));
+        var board = MapManager.GetFightWalkable(AscendiaTutorial.FoughtLike);
+        var island = AscendiaGrounds.Parse(Text)[0];
+        using var file = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile(AscendiaCharacters.File)));
+        var here = file.RootElement.GetProperty("characters").EnumerateArray().Where(row => row.GetProperty("map").GetInt64() == island.Map).ToList();
+        var stays = here.Where(row => row.TryGetProperty("stays", out var it) && it.GetBoolean()).Select(row => row.GetProperty("cell").GetInt32()).ToList();
+        Assert.Equal(4, stays.Count);
+        Assert.Empty(board.Intersect(stays));
+        // The fountain's whole basin, not just its middle.
+        Assert.Empty(board.Intersect([259, 272, 273, 286, 287, 288, 300, 301, 315]));
+        // The other cells that are closed on the island are those of who goes away for the fight, and one of the paving.
+        Assert.Subset(here.Select(row => row.GetProperty("cell").GetInt32()).Append(302).ToHashSet(), board.Except(island.Walk).ToHashSet());
+    }
+
     private static bool Touch(int a, int b)
     {
         var (ax, ay) = MapGeometry.CellToPoint(a);

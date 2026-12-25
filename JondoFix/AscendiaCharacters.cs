@@ -29,6 +29,17 @@ namespace JondoFix
             public Texture2D Texture;
             public Sprite Sprite;
             public Loop Loop;
+            /// <summary>The map where it stays while its actor is away, as during a fight there; 0 for one that goes with it.</summary>
+            public long StaysOn;
+            public int Cell;
+            /// <summary>Where its actor last stood and how it was drawn there; null before it was seen.</summary>
+            public Stand Stood;
+        }
+
+        private sealed class Stand
+        {
+            public Vector3 At;
+            public int Layer, Order, Queue;
         }
 
         /// <summary>The frames of one that moves, all in one picture, row by row.</summary>
@@ -44,6 +55,8 @@ namespace JondoFix
         private sealed class Drawn
         {
             public GameObject Actor;
+            /// <summary>Without an actor: it stays where that one stood.</summary>
+            public bool Alone;
             public GameObject Holder;
             public SpriteRenderer Figure;
             public Character Character;
@@ -94,6 +107,8 @@ namespace JondoFix
                     var feet = row.GetProperty("feet");
                     characters[ContextBase - 1 - place++] = new Character
                     {
+                        StaysOn = row.TryGetProperty("stays", out var stays) && stays.GetBoolean() ? row.GetProperty("map").GetInt64() : 0,
+                        Cell = row.GetProperty("cell").GetInt32(),
                         Picture = row.GetProperty("picture").GetString(),
                         Face = row.TryGetProperty("face", out var face) ? face.GetString() : null,
                         Height = row.GetProperty("height").GetSingle(),
@@ -140,8 +155,25 @@ namespace JondoFix
                 }
             }
 
+            bool Stays(long id) => _characters[id].StaysOn != 0 && _characters[id].StaysOn == AscendiaGrounds.ShownMap && !actors.ContainsKey(id);
             foreach (long id in Shown.Keys.ToList())
-                if (Shown[id].Holder == null || !actors.TryGetValue(id, out var actor) || Shown[id].Actor != actor) Remove(id);
+            {
+                var drawn = Shown[id];
+                bool same = drawn.Alone ? Stays(id) : actors.TryGetValue(id, out var actor) && drawn.Actor == actor;
+                if (drawn.Holder == null || !same) Remove(id);
+            }
+            foreach (var pair in _characters)
+            {
+                if (Shown.ContainsKey(pair.Key) || !Stays(pair.Key)) continue;
+                var sprite = SpriteOf(pair.Value);
+                if (sprite == null) continue;
+                var holder = new GameObject("jondo_character_" + pair.Value.Picture);
+                var figure = holder.AddComponent<SpriteRenderer>();
+                figure.sprite = sprite;
+                // One that was never seen here, after a connection lost in the fight, is put where its cell is.
+                pair.Value.Stood ??= StandOn(pair.Value.Cell, entities);
+                Shown[pair.Key] = new Drawn { Alone = true, Holder = holder, Figure = figure, Character = pair.Value };
+            }
             foreach (var pair in actors)
             {
                 var character = _characters[pair.Key];
@@ -165,10 +197,32 @@ namespace JondoFix
             MelonLogger.Msg($"[JondoFix] Ascendia characters: {Shown.Count} of {actors.Count} drawn, over {Shown.Values.Sum(d => d.Own.Length)} renderer(s) of their actors'.");
         }
 
+        /// <summary>The middle of a cell in the map's units, with the depth of whoever is on the map.</summary>
+        private static Stand StandOn(int cell, GameObject entities)
+        {
+            int row = cell / 14;
+            var other = entities == null ? null : entities.GetComponentInChildren<Renderer>();
+            var material = other == null ? null : other.sharedMaterial;
+            return new Stand
+            {
+                At = new Vector3(-580.5f + cell % 14 * 86f + row % 2 * 43f, 483.8f - row * 21.5f, other == null ? 0f : other.transform.position.z),
+                Layer = other == null ? 0 : other.sortingLayerID,
+                Order = other == null ? 0 : other.sortingOrder,
+                Queue = material == null ? 0 : material.renderQueue,
+            };
+        }
+
         /// <summary>The picture on its actor's feet, with its depth; the actor's own look hidden.</summary>
         private static void Follow(Drawn drawn)
         {
             if (drawn.Holder == null) return;
+            if (drawn.Alone)
+            {
+                var moving = FrameOf(drawn.Character);
+                if (moving != null) drawn.Figure.sprite = moving;
+                Put(drawn, drawn.Character.Stood);
+                return;
+            }
             Renderer model = null;
             if (drawn.Actor != null)
                 foreach (var own in drawn.Own)
@@ -182,13 +236,21 @@ namespace JondoFix
             var frame = FrameOf(drawn.Character);
             if (frame != null) drawn.Figure.sprite = frame;
 
-            drawn.Holder.transform.position = drawn.Actor.transform.position;
-            if (drawn.Figure.sortingLayerID != model.sortingLayerID) drawn.Figure.sortingLayerID = model.sortingLayerID;
-            if (drawn.Figure.sortingOrder != model.sortingOrder) drawn.Figure.sortingOrder = model.sortingOrder;
+            var stood = drawn.Character.Stood ??= new Stand();
+            stood.At = drawn.Actor.transform.position;
+            stood.Layer = model.sortingLayerID;
+            stood.Order = model.sortingOrder;
             var material = model.sharedMaterial;
-            if (material == null) return;
-            int queue = material.renderQueue;
-            if (queue > 0 && drawn.Figure.material.renderQueue != queue) drawn.Figure.material.renderQueue = queue;
+            stood.Queue = material == null ? 0 : material.renderQueue;
+            Put(drawn, stood);
+        }
+
+        private static void Put(Drawn drawn, Stand stood)
+        {
+            drawn.Holder.transform.position = stood.At;
+            if (drawn.Figure.sortingLayerID != stood.Layer) drawn.Figure.sortingLayerID = stood.Layer;
+            if (drawn.Figure.sortingOrder != stood.Order) drawn.Figure.sortingOrder = stood.Order;
+            if (stood.Queue > 0 && drawn.Figure.material.renderQueue != stood.Queue) drawn.Figure.material.renderQueue = stood.Queue;
         }
 
         /// <summary>The marker over whoever is waiting for the player, swaying a little, before everything on the map.</summary>
