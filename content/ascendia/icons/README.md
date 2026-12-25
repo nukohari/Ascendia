@@ -1,0 +1,54 @@
+# Ascendia's pictures
+
+Put a PNG with one of these names in this folder and the game shows it within a few seconds, without restarting. Take it away
+and the present look comes back. Backgrounds are stretched to fit, so keep the proportions. Those
+with "edges" keep that many pixels at each side as they are and only stretch the middle, so they fit any size. The
+sizes are twice what is shown, to stay sharp. The buttons' icons get their shadow from the game: leave it out.
+
+| File | Size in pixels | What it is |
+|---|---|---|
+| `difficulty.png` | 256 x 256, transparent | The difficulty button |
+| `ascension.png` | 256 x 256, transparent | The Ascension button, also shown large in its window |
+| `spells.png` | 256 x 256, transparent | The Spell Ascension button |
+| `home.png` | 256 x 256, transparent | The home button, which leads to the tutorial island. Drawn for Ascendia |
+| `screens.png` | 256 x 256, transparent | The button that moves the game's panels to another screen. Drawn for Ascendia |
+| `menu_box.png` | 66 x 204 | The box behind the buttons, with the menu upright |
+| `menu_box_lying.png` | 204 x 66 | The same with the menu lying |
+| `menu_tile.png` | 64 x 64 | The square behind each button |
+| `menu_tile_open.png`, `menu_tile_hover.png` | 64 x 64 | The same while its window is open, and under the mouse |
+| `window.png` | 1080 x 775 | Background of the windows, under their title bar |
+| `window_difficulty.png`, `window_ascension.png`, `window_spells.png` | 1936 x 1370, 1040 x 898, 2160 x 1550 | One for a single window, in place of `window.png` |
+| `row.png`, `row_hover.png`, `row_current.png`, `row_off.png` | 72 x 72, edges of 28 | A line of the windows: as it is, under the mouse, the chosen one, and one that cannot be used |
+| `medallion.png` | 512 x 512, transparent | The ring round the crystal in the Ascension window |
+| `card_normal.png` to `card_transcendent.png` | 600 x 549 | The card of each difficulty, by the owner. **The name, the three figures and the button are painted in**: when they change in `balance.json`, the picture has to change too. Take a picture away and its card is written out from the settings |
+| `cardframe.png`, `cardframe_hover.png`, `cardframe_current.png` | 600 x 549, transparent middle | The frame over a card: as it is, under the mouse, and of the chosen one |
+| `card_chosen.png` | 72 x 72, edges of 30 | "Current", over the painted button of the chosen card |
+| `button.png`, `button_hover.png`, `button_off.png` | 72 x 72, edges of 30 | The buttons in the windows: as they are, under the mouse, and when they cannot be pressed |
+| `panel.png` | 88 x 88, edges of 36 | A sunken panel |
+| `slot.png`, `slot_chosen.png`, `slot_closed.png` | 88 x 88, edges of 36 | The card of an open slot, of the one the mouse is on or that is chosen, and of a closed one |
+| `bar.png`, `bar_full.png` | 48 x 48, edges of 20 | The empty progress bar and its filled part |
+| `socket_closed.png`, `socket_open.png`, `socket_common.png` to `socket_legendary.png` | 128 x 128, transparent | A slot as a gem: closed, empty, and with an enhancement of each rarity |
+| `frame.png` | 128 x 128, transparent middle | The frame round a spell's picture |
+| `divider.png` | 1200 x 24, transparent | The line between two parts of a window |
+| `shard_common.png`, `shard_uncommon.png`, `shard_rare.png`, `shard_epic.png`, `shard_legendary.png` | 256 x 256, transparent | The Ascension Shards, by the owner, in the bag and in every window that shows an item |
+| `spark_fragment.png`, `awakened_core.png`, `dormant_egg.png`, `spark_dofus.png` | 256 x 256, transparent | The three materials of the Spark Dofus and the Dofus itself, by the owner |
+| `emblem.png` | 256 x 211, transparent, no empty margin | Over groups with an Ascended Monster whose rarity has no emblem of its own. Draw it in greys: it is tinted |
+| `aura.png` | 512 x 256, transparent | The ring under an Ascended Monster. In greys too |
+| `seva_face.png`, `aguria_face.png`, `dorrin_face.png` | 256 x 256, transparent | Their faces in the trade window, cut from their pictures. `face` in `../characters.json` names them |
+| `dorrin.png`, `vaelor.png`, `brannik.png`, `seva.png`, `aguria.png` | 292 x 490 (Brannik 348 x 538, for the sword; Seva 224 x 455, Aguria 261 x 490), transparent | Ascendia's characters, Seva and Aguria by the Astrub zaap and the others on the tutorial island. `../characters.json` says where they stand and how tall |
+| `lysera.png` | 226 x 490, transparent | Lysera, who teaches spell enhancements on the tutorial island, by the owner. `../characters.json` places Lysera like the others |
+| `guide_marker.png` | 144 x 176, transparent | The golden marker over whoever the tutorial leads to next. Drawn for Ascendia |
+| `island.png` | 16:9, 3840 x 2160 at best, no transparency | The ground of the tutorial island, by the owner. `../grounds.json` says where it goes and which cells can be walked on. The present one was enlarged from 1344 x 756 |
+| `zaap.png` | 553 x 584, transparent | The zaap of the tutorial island, by the owner. It stands there as a character does (`../characters.json`) and a click on it opens the list of zaaps |
+| `anvil.png` | 512 x 426, transparent | The forge beside Dorrin on the tutorial island, by the owner. It stands there as a character does too, and a click on it opens the forge's window |
+| `fountain.png`, `paving.png` | 717 x 693, transparent | The Ascension Altar in the middle of the tutorial island, a fountain by the owner, and the loose stones round it. They are cut from one picture and have to stay the same size: the stones lie on the ground (`../grounds.json`), the fountain stands on it (`../characters.json`) |
+| `altar_loop.png` | 3840 x 1856, transparent | The altar with its water moving: 32 frames of 480 x 464, made from `fountain.png`. Take it away and the altar stands still |
+| `dummy.png`, `dummy_flipped.png` | 394 x 571, transparent | The training dummy, by the owner, and the same turned round |
+| `pillar.png`, `pillar_broken.png`, `rubble.png` | 156 x 386, 434 x 296 and 372 x 178, transparent | The two pillars of the tutorial island, by the owner, and the small stones beside the broken one, which lie on the ground |
+| `tree_orange.png`, `tree_maple.png`, `tree_bare.png` | 480 x 516, transparent | Trees at the edge of the tutorial island, by the owner, two of them more than once. They are drawn with the ground, where nobody can walk behind them |
+
+The five rarities have their own emblems, by the owner, shown in their own colours: `emblem_common.png`, `emblem_uncommon.png`,
+`emblem_rare.png`, `emblem_epic.png` and `emblem_legendary.png`, 256 x 211. Rings can have theirs too, `aura_common.png` to
+`aura_legendary.png`, 512 x 256. An emblem is always shown equally wide, so an empty margin makes it look smaller.
+
+The windows' frame, title bar and close button are the game's own.

@@ -41,6 +41,30 @@ namespace Jondo.Unity.Server
         /// </summary>
         public int MatchmakingGroupSize { get; set; }
 
+        /// <summary>
+        /// How many different accounts may be connected from one address at the same time; 0 leaves the
+        /// launcher's limit of eight clients (<see cref="Ascendia.MonoAccount"/>).
+        /// </summary>
+        public int AccountsPerAddress { get; set; }
+
+        /// <summary>
+        /// Past level 200 only fights above the first world difficulty give experience, on Ascendia's own
+        /// curve (<see cref="Ascendia.AscensionLevels"/>). Off, those levels work as JondoEmu's Omega levels.
+        /// </summary>
+        public bool AscensionLevels { get; set; }
+
+        /// <summary>
+        /// Monsters of the world's groups may be Ascended: stronger, with modifiers of their own
+        /// (<see cref="Ascendia.AscendedMonsters"/>). Off, none is.
+        /// </summary>
+        public bool AscendedMonsters { get; set; }
+
+        /// <summary>
+        /// What JondoEmu adds to the original game: the Jondo Coins monsters pay, the vendors and the four dimension
+        /// portals of the Amakna village square, the Koliseo's card against a JondoBot, hero mode and the head hunters. Off, none of them is there.
+        /// </summary>
+        public bool JondoAdditions { get; set; } = true;
+
         /// <summary>Disable the 60-minute automatic dungeon search ban for leaving or being kicked from a group.</summary>
         public bool DisableDungeonSearchPenalties { get; set; }
 

@@ -102,6 +102,16 @@ namespace Jondo.Unity.World.Fights
         public int DamageDealtPercent { get; set; } = 100;
 
         /// <summary>
+        /// What Ascendia's world difficulty multiplied this monster's life by, and what it multiplies its
+        /// blows by. Zero for whoever it has not touched: players, their summons and their allies.
+        /// </summary>
+        public double DifficultyLife { get; set; }
+        public double DifficultyDamage { get; set; }
+
+        /// <summary>What makes this monster an Ascended one; null for every other fighter.</summary>
+        public AscendedState? Ascended { get; set; }
+
+        /// <summary>
         /// What every spell it casts is modified by, whatever the spell: a dream's "Sorts : +1
         /// Portée maximale" (281), "-1 de relance" (286), "+1 lancer par tour" (290) or "par
         /// cible" (291), "-1 Portée minimale" (295). The rows a buff puts on one spell are its
@@ -112,9 +122,22 @@ namespace Jondo.Unity.World.Fights
         /// <summary>The same for its weapon: a dream's "Armes : +1 Portée maximale" (3281) and "+1 lancer(s) par tour" (3290).</summary>
         public Dictionary<SpellAspect, int> WeaponModifiers { get; } = new Dictionary<SpellAspect, int>();
 
-        /// <summary>What <see cref="EverySpell"/> -- or for spell 0, the weapon, <see cref="WeaponModifiers"/> -- holds for an aspect.</summary>
+        /// <summary>What Ascendia's enhancements add to single spells of a character, for the whole fight.</summary>
+        public Dictionary<(int Spell, SpellAspect Aspect), int> SpellEnhancements { get; } = new();
+
+        /// <summary>The damage lines Ascendia's enhancements add to single spells of a character, for the whole fight.</summary>
+        public Dictionary<int, List<AddedDamageLine>> AddedDamageLines { get; } = new();
+
+        /// <summary>What one spell's enhancements hold for an aspect.</summary>
+        public int Enhancement(int spell, SpellAspect aspect)
+            => SpellEnhancements.TryGetValue((spell, aspect), out int value) ? value : 0;
+
+        /// <summary>
+        /// What <see cref="EverySpell"/> -- or for spell 0, the weapon, <see cref="WeaponModifiers"/> -- holds for an aspect,
+        /// with the spell's own enhancements.
+        /// </summary>
         public int AllSpellsModifier(int spell, SpellAspect aspect)
-            => (spell == 0 ? WeaponModifiers : EverySpell).TryGetValue(aspect, out int value) ? value : 0;
+            => ((spell == 0 ? WeaponModifiers : EverySpell).TryGetValue(aspect, out int value) ? value : 0) + Enhancement(spell, aspect);
 
         /// <summary>
         /// Turns this fighter plays on the other side: effect 3107, "Cambia el bando del objetivo"

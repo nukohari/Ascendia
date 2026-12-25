@@ -530,6 +530,9 @@ namespace Jondo.Unity.Server
                 if (ColorPalettePalettesMigration.Apply(worldConnection))
                     Console.WriteLine("[SQLite] Migration: Character color palette storage is up to date.");
 
+                if (Ascendia.AscendiaStore.Migrate(worldConnection))
+                    Console.WriteLine("[SQLite] Migration: Ascendia's own tables are in place.");
+
                 // Seed default character if empty
                 var checkChar = worldConnection.CreateCommand();
                 checkChar.CommandText = "SELECT COUNT(*) FROM Characters WHERE Id = 13825558;";
@@ -3506,6 +3509,7 @@ namespace Jondo.Unity.Server
         public static int ItemLevelRequirement(int gid)
         {
             if (gid <= 0) return 0;
+            if (Ascendia.StarterPet.Current is { } pet && pet.Item == gid) return pet.Level;
 
             try
             {

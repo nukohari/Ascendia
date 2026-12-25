@@ -2427,6 +2427,8 @@ namespace Jondo.Unity.Server.Managers
                 Power = original.Power, Vitality = original.Vitality,
                 CriticalBonus = original.CriticalBonus, CriticalDamage = original.CriticalDamage,
                 DamageDealtPercent = original.DamageDealtPercent, FlatDamage = original.FlatDamage,
+                // A double is no Ascended Monster of its own, but it is as strong as the one it copies.
+                DifficultyLife = Ascendia.WorldDifficulty.LifeOf(original), DifficultyDamage = Ascendia.WorldDifficulty.DamageOf(original),
                 EarthDamage = original.EarthDamage, FireDamage = original.FireDamage,
                 WaterDamage = original.WaterDamage, AirDamage = original.AirDamage,
                 NeutralDamage = original.NeutralDamage, PushDamage = original.PushDamage,
@@ -2667,10 +2669,21 @@ namespace Jondo.Unity.Server.Managers
         private const int CuraDelMejorElemento = 3002;
 
         /// <summary>Is it one of the five fixed heals?</summary>
-        private static bool EsCuraFija(int efecto) => CurasFijas.Contains(efecto);
+        internal static bool EsCuraFija(int efecto) => CurasFijas.Contains(efecto);
 
         /// <summary>Whether an effect is one of the fixed heals, fire's (108) and its five siblings (2998 to 3002).</summary>
         internal static bool IsFixedHeal(int effect) => CurasFijas.Contains(effect);
+
+        /// <summary>Whether an effect gives life back: the fixed heals, the share of the life and those of the damage dealt or taken.</summary>
+        internal static bool Heals(int effect)
+            => EsCuraFija(effect) || effect is CuraPorcentual or CuraAlAtacante or CuraPorElDanoOcasionado or CuraPorElDanoSufrido;
+
+        /// <summary>
+        /// Whether a blow's die grows with the caster's characteristics: not one of a fixed amount, nor of a share of a life,
+        /// of the blow that set it off or of what is eroded.
+        /// </summary>
+        internal static bool GrowsWithTheCaster(int effect)
+            => EsDeDano(effect) && ModoDe(effect) is (ModoDeDano.Normal or ModoDeDano.PorPuntos) && !PegaSegunLoErosionado(effect);
 
         /// <summary>
         /// The points a fixed heal grows with: its element's characteristic, and for 3002 the
@@ -7918,6 +7931,9 @@ namespace Jondo.Unity.Server.Managers
                                             int points)
         {
             if (target == null || !target.IsAlive || points <= 0) return null;
+
+            // Ascendia's "+5% healing" of this one spell.
+            points = Ascendia.SpellAscension.Grown(points, caster.Enhancement(spell, SpellAspect.HealingPercent));
 
             // Through portals a heal grows as a blow does: "los daños y las curas de los
             // hechizos proyectados por portales aumentan" (Portal's own text). INFERRED as the

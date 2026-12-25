@@ -74,6 +74,9 @@ namespace Jondo.Unity.Tests
             using var db = new SqliteConnection(Paths.WorldConnectionString);
             db.Open();
             Jondo.Unity.Server.Database.Migrations.ShortcutRowsMigration.Apply(db);
+            Jondo.Unity.Server.Ascendia.AscendiaStore.Migrate(db);
+            Jondo.Unity.Server.Ascendia.AscendiaItems.Apply(db, Jondo.Unity.Server.Ascendia.AscendiaItems.Parse(
+                File.ReadAllText(Paths.ContentFile(Jondo.Unity.Server.Ascendia.AscendiaItems.File))));
         }
 
         /// <summary>

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.World.Client;
@@ -215,6 +216,14 @@ namespace Jondo.Unity.Tests.World
                 foreach (var pair in read) texts.Add(pair.Value.Of(1));
                 Assert.Equal(read.Count, texts.Count);
             }
+        }
+
+        [Fact]
+        public void Ascendias_messages_take_the_monsters_names_from_the_clients_table()
+        {
+            Write((6522, "Blue Larva"), (7050, "Boar"));
+            var names = Jondo.Unity.Server.Ascendia.AscendedMonsters.NamesFrom(ClientText.Open(_path, GameLanguage.English)!);
+            Assert.Equal(["Blue Larva", "Boar"], names.Values.Distinct().Order());
         }
     }
 }

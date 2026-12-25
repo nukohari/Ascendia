@@ -173,7 +173,7 @@ namespace JondoFix
                 catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Item window: {ex.Message}"); }
             }
 
-            switch (AdminWindowKeys.For(KeyPressed(k => k.f10Key), KeyPressed(k => k.escapeKey), _window != null))
+            switch (AdminWindowKeys.For(AdminWindowKeys.Offered && KeyPressed(k => k.f10Key), KeyPressed(k => k.escapeKey), _window != null))
             {
                 case AdminWindowKeys.Action.Open: Open(); break;
                 case AdminWindowKeys.Action.Close: Close(); break;
@@ -360,13 +360,16 @@ namespace JondoFix
             return grip;
         }
 
-        private static bool PanelPointer(out UnityEngine.Vector2 at)
+        private static bool PanelPointer(out UnityEngine.Vector2 at) => PanelPointer(_window, out at);
+
+        /// <summary>Where the pointer is, as the panel the element is on counts.</summary>
+        internal static bool PanelPointer(VisualElement on, out UnityEngine.Vector2 at)
         {
             at = default;
             try
             {
                 var mouse = UnityEngine.InputSystem.Mouse.current;
-                var panel = _window?.panel;
+                var panel = on?.panel;
                 if (mouse == null || panel == null) return false;
                 var screen = mouse.position.ReadValue();
                 at = RuntimePanelUtils.ScreenToPanel(panel, new UnityEngine.Vector2(screen.x, UnityEngine.Screen.height - screen.y));
@@ -698,7 +701,7 @@ namespace JondoFix
         /// something hidden is no guide -- the client keeps closed windows around, and opening
         /// beside one of those is opening where nothing is drawn.
         /// </summary>
-        private static VisualElement FindLayer()
+        internal static VisualElement FindLayer()
         {
             VisualElement beside = null, topRoot = null, high = null;
             float topOrder = float.MinValue;
@@ -708,7 +711,8 @@ namespace JondoFix
             {
                 var document = documents[i]?.TryCast<UIDocument>();
                 var root = document?.rootVisualElement;
-                if (root == null) continue;
+                // A window of the game's that stands on another screen is no guide to where one opens here.
+                if (root == null || AscendiaCapsule.Owns(document)) continue;
 
                 if (!_layersLogged)
                 {
@@ -767,7 +771,7 @@ namespace JondoFix
         /// A press, a release, a click or the wheel on the window ends at the window: whatever
         /// listens further up for a click on the map does not hear it.
         /// </summary>
-        private static void KeepEvents(VisualElement window)
+        internal static void KeepEvents(VisualElement window)
         {
             int kept = 0;
             try { window.RegisterCallback<PointerDownEvent>(Stop<PointerDownEvent>(), TrickleDown.NoTrickleDown); kept++; } catch { }
@@ -1232,7 +1236,7 @@ namespace JondoFix
         /// Patched by hand and one by one, not with attributes: an attribute on a method this
         /// client does not have takes every other patch of the mod down with it at load.
         /// </remarks>
-        private static void InstallInputGuard()
+        internal static void InstallInputGuard()
         {
             if (_guardInstalled) return;
             _guardInstalled = true;
@@ -1269,7 +1273,7 @@ namespace JondoFix
 
         public static void SayOverUi(ref bool __result)
         {
-            if (!PointerOver) return;
+            if (!PointerOver && !AscendiaWindow.PointerOver && !AscendiaCapsule.PointerOver) return;
             __result = true;
             if (_overUiAsked) return;
             _overUiAsked = true;
@@ -1278,7 +1282,7 @@ namespace JondoFix
 
         public static void SayNoButton(ref bool __result)
         {
-            if (!PointerOver) return;
+            if (!PointerOver && !AscendiaWindow.PointerOver && !AscendiaCapsule.PointerOver) return;
             bool was = __result;
             __result = false;
             if (!was || _buttonAsked) return;

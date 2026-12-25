@@ -8,8 +8,9 @@ using Jondo.Unity.Server.Managers;
 namespace Jondo.Unity.Server.Network
 {
     /// <summary>
-    /// JondoFix's monster group tooltip (MonsterGroupTooltip.cs): what a group on the map drops
-    /// and which achievements beating it would earn, for the account's character in the world.
+    /// JondoFix's monster group tooltip (MonsterGroupTooltip.cs): what a group on the map drops,
+    /// which achievements beating it would earn, for the account's character in the world, and which
+    /// of its monsters are Ascended.
     /// </summary>
     /// <remarks>
     /// The client's tooltip does not know the group's id, only what is in it, so the mod sends
@@ -52,8 +53,35 @@ namespace Jondo.Unity.Server.Network
                     prospecting,
                     achievements = unlocks.Select(u => new { id = u.Achievement, points = u.Points, monster = u.Monster }),
                     drops = drops.Select(d => new { item = d.Item, percent = Math.Round(d.Percent, 3) }),
+                    ascended = AscendedLike(me.State.MapId, group).Select(one => one.Select(m => new
+                    {
+                        monster = m.Monster.Id, name = Ascendia.AscendedMonsters.NameOf(m.Monster.Id), level = MonsterMessages.LevelOf(m), rarity = m.Ascended!.Rarity.Name, colour = m.Ascended.Rarity.Colour,
+                        modifiers = m.Ascended.Modifiers.Select(x => new { name = x.Name, text = x.Explained }),
+                    })),
                 });
             }
+        }
+
+        /// <summary>
+        /// The Ascended Monsters of every group on the map made up as the one asked for: usually a single group.
+        /// Two alike cannot be told apart, so both are answered when either has one.
+        /// </summary>
+        internal static List<List<MobSpawnManager.MobMember>> AscendedLike(long mapId, IReadOnlyList<GroupPreview.Member> asked)
+        {
+            static string Key(IEnumerable<(int Monster, int Grade)> members)
+                => string.Join(';', members.OrderBy(m => m).Select(m => $"{m.Monster},{m.Grade}"));
+            static (int, int) Seen(MobSpawnManager.MobMember m) => (m.Monster.Id, Math.Clamp(MonsterMessages.GradeOf(m), 1, 5));
+
+            if (!Ascendia.AscendedMonsters.Enabled) return [];
+            string wanted = Key(asked.Select(m => (m.Monster, m.Grade)));
+            var alike = MobSpawnManager.GetMobsForMap(mapId)
+                .Select(group => (group.Modular
+                        ? Enumerable.Range(1, MobSpawnManager.DungeonGroupSize).Select(fighters => MobSpawnManager.MembersFor(group, fighters)).Append(group.Members)
+                        : [group.Members])
+                    .FirstOrDefault(members => Key(members.Select(Seen)) == wanted))
+                .OfType<List<MobSpawnManager.MobMember>>()
+                .Select(members => members.Where(m => m.Ascended != null).ToList()).ToList();
+            return alike.Any(members => members.Count > 0) ? alike : [];
         }
     }
 }

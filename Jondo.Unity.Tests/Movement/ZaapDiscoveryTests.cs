@@ -46,7 +46,8 @@ public sealed class ZaapDiscoveryTests
             long origin = destinations[0], destination = destinations[1];
 
             settings.RequireZaapDiscovery = true;
-            Assert.Empty(ZaapDiscoveries.KnownMaps(character));
+            // Ascendia's island is known to everyone (AscendiaGrounds).
+            Assert.Empty(ZaapDiscoveries.KnownMaps(character).Where(map => Jondo.Unity.Server.Ascendia.AscendiaGrounds.Of(map) == null));
             await using var pipe = await ClientPipe.OpenAsync(character, character, origin);
             using var context = SessionContext.Push(pipe.Session);
             pipe.Session.State.Kamas = 10_000;
@@ -71,7 +72,7 @@ public sealed class ZaapDiscoveryTests
 
             settings.RequireZaapDiscovery = true;
             Assert.Contains(destination, ZaapDiscoveries.KnownMaps(character));
-            Assert.Empty(ZaapDiscoveries.KnownMaps(other));
+            Assert.Empty(ZaapDiscoveries.KnownMaps(other).Where(map => Jondo.Unity.Server.Ascendia.AscendiaGrounds.Of(map) == null));
             await pipe.DispatchAsync(travel, entry); // discovered since the original offer, still not offered
             Assert.Equal(origin, pipe.Session.MapId);
             Assert.Equal(10_000, pipe.Session.State.Kamas);

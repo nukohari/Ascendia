@@ -26,7 +26,7 @@ public sealed class AscendiaRatesTests : IDisposable
     private readonly ServerSettings _before = ServerSettings.Current;
     private readonly List<long> _characters = [];
 
-    private static ServerSettings Ascendia()
+    internal static ServerSettings Ascendia()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
         {
@@ -43,6 +43,18 @@ public sealed class AscendiaRatesTests : IDisposable
         ServerSettings.UseForTests(_before);
         GearDrops.UseForTests(null);
         foreach (long id in _characters) DatabaseManager.DeleteCharacter(id, Account);
+        ForgetLevels(Account);
+    }
+
+    /// <summary>An account's highest levels outlive its characters, so the next test would still earn with them.</summary>
+    internal static void ForgetLevels(long account)
+    {
+        using var db = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+        db.Open();
+        using var command = db.CreateCommand();
+        command.CommandText = "DELETE FROM AscendiaLevelHistory WHERE AccountId = $account;";
+        command.Parameters.AddWithValue("$account", account);
+        command.ExecuteNonQuery();
     }
 
     private long Create(string name, int level, long account = Account)

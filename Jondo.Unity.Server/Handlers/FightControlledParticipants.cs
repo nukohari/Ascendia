@@ -135,7 +135,7 @@ public static partial class FightHandler
                     if (reward.Xp > 0) GiveControlledParticipantExperience(reward.Xp);
                     if (reward.Kamas > 0) GameState.Kamas += reward.Kamas;
                     if (reward.Loot.Count > 0)
-                        EntregarBotin(GuildRaidManager.ForTheBag(fighter.Id, reward.Loot), out _, reward.Perfect);
+                        EntregarBotin(GuildRaidManager.ForTheBag(fighter.Id, reward.Loot), out _, reward.Perfect, fight);
                 }
                 AchievementWatcher.FightEnded(fight, fight.HaGanado(fighter.Id));
                 ChallengeWatcher.RecordDoneFor(fight, fighter.Id);

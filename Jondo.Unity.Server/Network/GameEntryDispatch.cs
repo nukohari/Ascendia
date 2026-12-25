@@ -23,7 +23,8 @@ internal static class GameEntryDispatch
         var ticket = SessionRegistry.Redeem(request.TicketKey);
         if (ticket == null) return false;
         // The launch owns the language, as it does in the Connection backend.
-        session.BindAccount(ticket.AccountId, ticket.ServerId, ticket.Language);
-        return true;
+        if (SessionRegistry.TryBindAccount(session, ticket)) return true;
+        Console.WriteLine($"[MonoAccount] Account {ticket.AccountId} refused: another account is connected from {session.State.ClientIp}.");
+        return false;
     }
 }

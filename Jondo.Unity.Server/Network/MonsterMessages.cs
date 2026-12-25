@@ -10,17 +10,21 @@ internal static class MonsterMessages
     private const int MaxGrade = 5;
     private const int MaxDeclaredGrade = 6;
 
-    internal static EntityLook Look(string look, bool hardcore)
+    /// <param name="percent">How much of its own size it is drawn at: an Ascended Monster's rarity.</param>
+    internal static EntityLook Look(string look, bool hardcore, int percent = 100)
     {
         var variants = string.IsNullOrEmpty(look) ? null : Npcs.Variantes(look);
         if (variants == null || variants.Count == 0)
-            return new([], LookKind, checked((int)BonesOf(look)), hardcore ? [ServerSettings.HardcoreScale] : [], [], []);
+            return new([], LookKind, checked((int)BonesOf(look)), Scaled(hardcore ? [ServerSettings.HardcoreScale] : [], percent), [], []);
 
         var first = variants[0];
         return new(first.Colors.Select(value => checked((int)value)).ToArray(), LookKind, checked((int)first.Bones),
-            hardcore ? [ServerSettings.HardcoreScale] : first.Scales.Select(value => checked((int)value)).ToArray(),
+            Scaled(hardcore ? [ServerSettings.HardcoreScale] : first.Scales.Select(value => checked((int)value)).ToArray(), percent),
             first.Skins.Select(value => checked((int)value)).ToArray(), CharacterLookBuilder.Attached(first));
     }
+
+    private static int[] Scaled(int[] scales, int percent)
+        => percent == 100 ? scales : scales.Length == 0 ? [percent] : scales.Select(scale => scale * percent / 100).ToArray();
 
     /// <summary>The rolled level, or the selected grade's level when none was rolled.</summary>
     internal static int LevelOf(MobSpawnManager.MobMember member)

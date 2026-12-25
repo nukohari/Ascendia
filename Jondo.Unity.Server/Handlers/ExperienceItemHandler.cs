@@ -75,6 +75,14 @@ namespace Jondo.Unity.Server.Handlers
             int energy = Energy.Of(character);
             var (life, gained) = recovery == null ? (0, 0) : RecoveryItemHandler.WouldGive(recovery, missing, energy, Random.Shared);
 
+            // Ascendia: past the last regular level a scroll gives nothing, so it is not used up.
+            if (life <= 0 && gained <= 0 && experience > 0
+                && Ascendia.AscensionLevels.Admit(me.Experience, experience, ascension: false) <= 0)
+            {
+                await session.SendAsync(InfoMessages.Notice("This gives no experience past level 200. Ascension experience comes from fights above Normal difficulty."));
+                return true;
+            }
+
             if (!await ItemUseHandler.SpendOneAsync(session, item.Uid, weigh: false)) return true;
 
             if (life > 0)

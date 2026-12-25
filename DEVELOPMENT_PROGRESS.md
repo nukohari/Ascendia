@@ -1,7 +1,13 @@
 # Ascendia: development progress
 
 Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 2026-12-23** (22:57 their time on
-2026-12-22). Phase 2 started the same day with faster progression, on `claude/project-thread-0irk7p`.
+2026-12-22). Phase 2 started the same day with faster progression, on `claude/project-thread-0irk7p`. The owner's master
+prompt then set twelve phases: [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md), [BALANCE_CONFIG.md](BALANCE_CONFIG.md),
+[TODO.md](TODO.md).
+
+**Stopping point:** phases 2 to 8 are built and tested on the server side. Phases 2 to 4 are on `claude/project-thread-6jo1n1`,
+which stacks on `claude/project-thread-0irk7p`; phases 5 to 8 are on `claude/ascendia-phase-5`, on top of them. Phases 2 to 7 are
+installed on the owner's PC and played there, and so is phase 8. Phases 9 to 11 are being built together for the tutorial.
 
 | | |
 |---|---|
@@ -32,7 +38,292 @@ Last updated 2026-12-23. Resume from this file. **The owner approved Phase 1 on 
 - Port 8888 refuses callers that are not on this computer (`ServerBinding.Admits`), unless `JONDO_PUBLIC_BIND` is set.
 - Nothing in combat, progression, spells, items or the protocol was changed.
 
-## Phase 2: progression
+## Phases 2 to 4 of the master prompt
+
+Ascendia's own code is in `Jondo.Unity.Server/Ascendia/` and its figures in `content/ascendia/balance.json`.
+
+| What | Where and how |
+|---|---|
+| One account per address | `MonoAccount.cs`, setting `AccountsPerAddress`. Checked at the launch, when the client picks the server, and when it presents its ticket. The last one decides, under the session registry's lock. There is no stored lock to go stale: the place is the live connection |
+| Vanished clients | TCP keep-alive on the game socket, about a minute |
+| Lasting catch-up level | `AscendiaStore.cs`. Database triggers keep the highest level each character ever reached |
+| Difficulties | `WorldDifficulty.cs`. The fight stores its difficulty and each monster what it was multiplied by, which is what prevents doing it twice |
+| Choosing one | `AscendiaCommands.cs`: `.difficulty` |
+| Ascension levels | `AscensionLevels.cs`, setting `AscensionLevels`. They are the game's levels past 200, kept in the character's own level and experience columns. The experience a fight above Normal pays is let through; everything else stops at 200. `.ascension` shows them |
+
+**Database change:** migration `20261223-ascendia-progress` adds the tables `CharacterAscendia` and `AscendiaLevelHistory` and two
+triggers on `Characters`. It changes no existing row, and the server backs the database up at each start. An older server does
+not use them and should run with them in place, which has not been tried. To remove them, with the server stopped:
+
+```sql
+DROP TRIGGER AscendiaLevelOnCreation; DROP TRIGGER AscendiaLevelOnChange;
+DROP TABLE AscendiaLevelHistory; DROP TABLE CharacterAscendia;
+DELETE FROM JondoMigrations WHERE Name = '20261223-ascendia-progress';
+```
+
+Automated results on Linux, 2026-12-23. **None of this has been seen in the real client.**
+
+| Suite | Result |
+|---|---|
+| Solution build | 0 errors |
+| `Jondo.Unity.Tests` | 9,718 passed, 54 of them new |
+| `Jondo.Unity.Server.Tests` | 1,329 passed |
+| Protocol (connection, game) and quest replay | 36, 254 and 3 passed |
+| Baseline run, `Ascendia.Smoke` | 31 passed, 6 of them new |
+
+The baseline run saw a second account refused at its launch and again by the server, let in after the first one left, and
+a won Exalted fight whose monster had twice its life. A level 200 character earned nothing on
+Normal and Ascension experience on Exalted. Its players connect from different local addresses (127.0.0.1 and
+127.0.0.2). Unit tests cover simultaneous logins, each difficulty's life, damage and experience, multiplying only once,
+summons, the party leader's choice, the refusal during a fight, and the choice surviving a restart.
+
+Found by the baseline run and fixed: JondoEmu checks itself at startup by opening two accounts from one address, so with
+the new limit the server refused to start.
+
+Known limits:
+
+- The Ascension curve and maximum are provisional: the game's own, awaiting the owner's approval.
+- Characters that already passed 200 keep their level and experience, which now count as Ascension.
+- The monster tooltip shows the experience of Normal.
+- Somebody who gets past the launcher is refused without an explanation in the game.
+- An administrator's `.level` also raises the stored highest level.
+- Waves, dungeon regrowth and adventure-mode fights use the same code as the tested cases, but were not played.
+- `Start-Server.ps1` now adds new settings to an existing file. That part ran on Linux in PowerShell 7.6 with a stand-in for the
+  server; it has not run on Windows.
+
+## Phase 5: Ascended Monsters
+
+| What | Where and how |
+|---|---|
+| Rarity of each monster | `AscendedMonsters.cs`, setting `AscendedMonsters`. Drawn once, when a group is first seen (`MobSpawnManager.SettleAscended`), and kept on the group's member |
+| Until defeated | Looking again, losing or leaving changes nothing. A group the server loads at each start is drawn from its number, a seed kept for this world and how often it was defeated, so a restart gives the same answer. Groups that appear while the server runs disappear with it, as in JondoEmu |
+| Strength | In the same step as the difficulty (`WorldDifficulty.cs`), so it cannot happen twice |
+| Modifiers | `Handlers/FightAscended.cs`. A heal is not damage, Vampiric has a limit, and a Volatile monster explodes once, so none can feed itself |
+| Shown before the fight | A larger size on the map, `.ascended`, and the group's tooltip in JondoFix |
+| Shown in the fight | A list as it starts, `.ascended`, and the game's own shield, heal, damage and invisibility effects |
+
+**Database change:** migration `20261224-ascended-monsters` adds the tables `AscendiaWorld` and `AscendedDefeats` and changes nothing
+else. To remove them, with the server stopped:
+
+```sql
+DROP TABLE AscendiaWorld; DROP TABLE AscendedDefeats;
+DELETE FROM JondoMigrations WHERE Name = '20261224-ascended-monsters';
+```
+
+Automated results on Linux, 2026-12-23. **None of this has been seen in the real client.**
+
+| Suite | Result |
+|---|---|
+| Solution build | 0 errors |
+| `Jondo.Unity.Tests` | 9,755 passed, 37 of them new |
+| `Jondo.Unity.Server.Tests` | 1,329 passed |
+| Protocol (connection, game) and quest replay | 36, 254 and 3 passed |
+| Baseline run, `Ascendia.Smoke` | 35 passed, 4 of them new |
+
+The unit tests draw a million monsters at each end of every level range and compare each rarity with the design's chance. They
+also cover the 1,000 x 5 x 4 example, each modifier, chained explosions, and a rarity surviving a restart and changing after a
+defeat. The baseline run gives every monster from level 21 the Legendary rarity in its temporary configuration, reads their size on
+the map and the tooltip's answer, wins a Legendary fight on Exalted whose monster had 8 times its life, and finds the same
+rarities and modifiers on a map after a restart.
+
+Known limits:
+
+- Phase 5 is installed on the owner's PC since 2026-12-23. In the owner's words on the second version, "The buttons work
+  perfectly". The message box at the top of the screen was removed at their request: the chat has the same texts.
+  The emblem shows too; it is now a third smaller, at their request, and they will send their own. If only the leader of a group has its aura, look at `ClientNames.Followers`.
+- Two groups with the same monsters on one map cannot be told apart by the tooltip, which then shows both.
+- Rarity and modifier names are in English, and so are the monsters' names, which are read from the installed client (`en.bin`). Without a client
+  they are in Spanish, as in the server's data.
+- Changing the chances or the modifiers redraws the groups at the next start.
+- Dungeon rooms, party fights and doubles use the same code as the tested cases, but were not played.
+
+### What the client mod draws
+
+| What | Where and how |
+|---|---|
+| Auras | `JondoFix/AscendedAuras.cs` asks `monsters/auras` and draws a glowing ring in the rarity's colour under each Ascended Monster, on the map and in fights. The server leaves out a monster that is invisible. On the map, an emblem in the colour of the rarest floats over the group |
+| Difficulty and Ascension buttons | `JondoFix/AscendiaHud.cs`, in a box attached to the game's menu, upright or lying. Each opens a window. They ask `ascendia/hud` and `ascendia/difficulty`; the rules are the chat commands' |
+| Windows | `JondoFix/AscendiaWindow.cs`: the client's own window frame, dragged by its title bar. Meant for the Spell Ascension window of phase 8 too |
+| Icons | `content/ascendia/icons`, by the owner. Replacing the files is enough |
+
+In the owner's game on 2026-12-23, with phases 2 to 4: on Mythic the monsters had three times the life they had on Normal, and
+at level 200 a win on Awakened gave experience and one on Normal gave none. The answers in the chat showed on one login and not on
+another, where the character had been changed without restarting the game.
+
+Later results on Linux, with the auras and buttons: `Ascendia.Smoke` 37 passed, `Jondo.Unity.Server.Tests` 1,329 passed,
+`Jondo.Unity.Tests` 9,758 passed.
+
+One earlier baseline run failed at the Legendary fight, because the automated player tried to walk further than its movement points
+after a monster took one. Another could not win it with starting equipment. The automated player now tries a shorter walk and spends
+its characteristic points first; the server was right both times.
+
+## Phase 6: Ascension Shards
+
+| What | Where and how |
+|---|---|
+| The five items | `content/ascendia/items.json`, read by the server (`AscendiaItems.cs`) and by JondoFix. The client can only show items it has a template for, so they take the place of five markers of a 2019 event (21829 to 21833) that nothing gives or asks for |
+| The reward | `AscensionShards.Roll`, with the rest of the loot, for each winner apart: one for each Ascended Monster, and the difficulty's extra |
+| Never twice | `AscensionShards.Pay`: one transaction, once per fight and character. If it fails nothing is written and it can be tried again |
+| Lost connection | Paid into the bag that is read at the next login |
+| Trading, 100 for 1 | With a character of `characters.json` (`"trades": "shards"`, Seva by the Astrub zaap), in the game's own window for bartering with an NPC (`ShardTrade.cs`). One transaction. Refused in a fight, an exchange or a workshop. Until 2026-12-24 it was a button of the Ascension window, which now shows only the Ascension |
+| Trade, bank, marketplace | The game's own: they are ordinary resources (type 15) |
+
+A shard with an effect on it, as a bound one will have, is never used for this, nor stacked with the others.
+
+**Database change:** migration `20261225-ascendia-items` adds the table `AscendiaReplacedItems`, which keeps what those five templates
+were. They are put back at each start before the file is applied, so a start with `AscendedMonsters` off restores them.
+To remove it afterwards, with the server stopped:
+
+```sql
+DROP TABLE AscendiaReplacedItems;
+DELETE FROM JondoMigrations WHERE Name = '20261225-ascendia-items';
+```
+
+Played by the owner on 2026-12-23: Ascended Monsters drop shards and combining them works. They found the costs too low.
+
+Automated results on Linux, 2026-12-23:
+
+| Suite | Result |
+|---|---|
+| `Jondo.Unity.Tests` | 9,788 passed, 29 of them for the shards |
+| `Jondo.Unity.Server.Tests` | 1,329 passed |
+| Baseline run, `Ascendia.Smoke` | 39 passed, 2 of them new |
+
+Known limits: a party fight was tested in the unit tests, not played. The pictures are placeholders drawn for Ascendia.
+
+## Phase 7: Spell Ascension, server side
+
+| What | Where and how |
+|---|---|
+| Costs and enhancements | `spellAscension` in `content/ascendia/balance.json`, checked at startup |
+| Slots, unlocking, moving | `Ascendia/SpellAscension.cs`. Shards and what they buy are written in one transaction, both or neither. Refused in a fight (placement too), an exchange or a workshop, and for a spell the character does not have |
+| Which spell takes which | `SpellAscension.Refusal`, from the spell's own data. No spell is named. The rules are in [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md) |
+| In a fight | The fighter gets them with its sheet (`Fighter.SpellEnhancements`) and `SpellModifiers` counts them with every other modifier |
+| The client | Told at the start of the fight and on coming back to it, with the message it is told of a dream's bonuses |
+| For now | `.spell` in the chat. The window is phase 8 |
+
+Of 836 class spells: 789 take -1 AP, 575 no line of sight, 475 each damage, 281 range, 241 cooldown, 222 a cast per target, 208 area,
+159 no linear restriction and 67 healing. Six classes have no spell for healing, two none for range, and 13 spells take nothing.
+
+**Database change:** migration `20261226-spell-ascension` adds `CharacterSpellSlots` and `CharacterSpellEnhancements`. They go with
+their character. To remove them, and everything unlocked with them, with the server stopped:
+
+```sql
+DROP TABLE CharacterSpellSlots;
+DROP TABLE CharacterSpellEnhancements;
+DELETE FROM JondoMigrations WHERE Name = '20261226-spell-ascension';
+```
+
+Automated results on Linux, 2026-12-23:
+
+| Suite | Result |
+|---|---|
+| `Jondo.Unity.Tests` | 9,832 passed, 38 of them for Spell Ascension, 11 of those real casts of class spells |
+| `Jondo.Unity.Server.Tests` | 1,329 passed |
+| Baseline run, `Ascendia.Smoke` | 40 passed, 1 of them new: a slot and -1 AP bought, worn, paid by the casts and there after a restart |
+
+Known limits:
+
+- The owner saw it work in the client on 2026-12-23. A spell with a shortened cooldown stayed lit after its cast: phase 8 tells the
+  caster its cooldowns at once.
+- The client's own preview does not know of the damage, healing and area.
+- Traps, glyphs and spells set off by another are not enhanced.
+
+## Phase 8: the Spell Ascension window and the damage lines
+
+| What | Where and how |
+|---|---|
+| The window | `JondoFix/AscendiaSpells.cs`, opened by a third button. It draws what `ascendia/spells` answers and sends what is pressed |
+| What it shows | `Ascendia/SpellAscensionWindow.cs`: every spell with its slots; of one, the figures before and after, costs, shards, enhancements and why one does not fit |
+| Damage lines | Five Epic enhancements of the effect `strike`. `FightHandler.StrikesAsync` deals them behind the spell's own lines, once per target and cast (`FightInstance.Strikes`). The rules are in [ASCENDIA_DESIGN.md](ASCENDIA_DESIGN.md) |
+| Greyed out after a cast | `CastAsync` tells the caster its cooldowns when an enhancement shortened the spell's |
+| Shard pictures | The owner's, cut out of their backgrounds |
+
+Of 836 class spells, 469 can take a damage line. No change to the database.
+
+Automated results on Linux, 2026-12-23. The window itself is only compiled so far:
+
+| Suite | Result |
+|---|---|
+| `Jondo.Unity.Tests` | 9,844 passed |
+| `Jondo.Unity.Server.Tests` | 1,329 passed |
+| Baseline run, `Ascendia.Smoke` | 42 passed, 2 of them new: what the window asks for, and a Flame Strike in a played fight |
+
+## Phases 9 and 10, begun for the tutorial: the Ascended Forge
+
+- `Ascendia/AscendedForge.cs`, from the figures of `forge` in balance.json: gifts given once, recipes, and ranks paid in shards.
+  Everything is taken and given in one transaction, and a repeated call changes nothing.
+- The Spark Dofus and its three materials take the place of four more unused templates (21834 to 21837).
+- Bound items carry the game's own mark (effect 981), which trades, the marketplace and the bank already refuse.
+- The tutorial pays one first slot, and one Common enhancement for 2 shards, spent in the Spell Ascension window, instead of 1,500 bound shards.
+- `CharacterAscendiaMarks` keeps what was given, made and is still free. Rolling back: drop the table and its migration's row.
+- Ascended gear (`Ascendia/GearForge.cs`): one piece and one rarity's shards on Dorrin's table become the piece with 5 to 30% more, once. It
+  stays the same item, with a line (effect 990) that names its rarity. Aguria, by the Astrub zaap, gives half the shards for it. AP, MP, range
+  and summons do not grow. What the characters trade is a `Counter`, all in the game's own barter window. 45 of 45 in the baseline run.
+- The forge itself is the anvil beside Dorrin, a character that only trades (`"trades": "forge"`), in the same window: the materials of any
+  recipe in balance.json become its Dofus there, bound ones too. The tutorial's Spark Dofus is made so. If the client will not move a
+  bound item onto the table, Dorrin lays them out when spoken to (`AscendiaTutorial.LayOutAsync`). **Not seen in the real client yet.**
+- No Infernal Dofus yet: its recipe and costs are the owner's to give.
+
+## The tutorial island
+
+| Part | How it works |
+| --- | --- |
+| Start | A character made in the client wakes up on the island and may not leave before the end, or before it skips. Only an account with another character past the tutorial may skip |
+| Progress | `CharacterTutorial`, one step at a time and never back. Each reward goes with its step, so a lost fight, a lost connection or a visit gives nothing twice |
+| Fights | Brannik's three, alone, on the game's board 153885958, whose one obstacle is where the fountain stands. The fountain, the zaap and the pillars (`stays` in characters.json) are drawn there too. Losing costs nothing |
+| Cells | The client's own map is walkable everywhere, so `JondoFix/AscendiaGrounds.cs` closes the cells off the ground in the client as the map arrives: its grid, its ways and its clicks follow `walk`. Before, a way through the fountain was refused by the server and nobody moved (owner, 2026-12-25). **Not seen in the real client yet** |
+| Zaap | In every character's list, free both ways. `grounds.json` says where it stands |
+| Home button | The fourth of Ascendia's menu buttons (`ascendia/home`, `AscendiaGrounds.HomeAsync`): to the island from anywhere, but not out of a fight, an exchange, a conquest war or jail. Back by the island's zaap. **Not seen in the real client yet** |
+| Words | The owner's script, `content/ascendia/tutorial.json` (`TutorialWords.cs`). The server sends them as the question's parameters and `AscendiaTalk.cs` puts them in the client's talk window, as the statues' already were |
+| In the client | `AscendiaGuide.cs`: the quest's box with the objective, tips in the first fight, a golden marker over whoever is next, the menu's button lit up when it is needed, the completion window, and "Skip tutorial", which asks first |
+
+`AscendiaTutorialTests` plays all of it against the server code: creation, every line and answer, a lost fight, the three wins, the
+enhancement, the craft, staying and leaving, a return, and the enhancement lesson for every class. `Ascendia.Smoke` talks to
+Vaelor over the network, from his first line to the end.
+
+**Second visit by the owner, 2026-12-24** (84af3ce): the words show as written, and the client's log agrees. Changed after it: the quest box's lines
+overlapped; the shards were given after the fight and not shown on its end screen; the first unlock costs 2 Common shards and
+Spell Ascension opens on a spell the gift is for (it opened on one that asked for 1,500 shards); and the screen goes grey but
+for the button to click. **None of these four has been seen in the real client yet.**
+
+**First visit by the owner, 2026-12-24** (ec21672): both fights, the shard and the gift worked, but the client showed its own words in
+every talk, so nothing could be followed. **Not verified in the real client:** the forge and the completion window.
+
+## The pet every character starts with
+
+| Part | How it works |
+| --- | --- |
+| The pet | The Friendrake (16122), one of the game's own, which Jb chose. It is named in `content/ascendia/starter_pet.json`, which the client draws and moves as any pet. The starter's copy gives 1 AP and nothing else, is bound to its character, and does not eat or grow. The same pet from elsewhere is as the game made it |
+| Given | `Ascendia/StarterPet.cs`, once in a character's life (`gift:starter-pet` in `CharacterAscendiaMarks`): at creation, apart from JondoEmu's starting set, and at the server's next start to those from before. Worn at once, or in the bag when another pet or mount is worn |
+| Level | The game's pets ask for level 20. That one's is 1, on the server (`DatabaseManager.ItemLevelRequirement`) and in the client (`JondoFix/AscendiaItems.cs`), so that a new character can put it on again. This holds for every Friendrake |
+| Tooltip | The client adds a grey line for each effect a pet's template lists and the item lacks (two emotes, AP reduction and lock). `JondoFix/AscendiaItems.cs` empties that list, so only 1 AP and the link to the character are left. Another Friendrake still shows the effects it has itself |
+| Before it | Snaggleflame, the owner's own drawing, was taken out on 2026-12-25: its movement was turned down three times. At the next start each one becomes the new pet where it is |
+
+Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, its 1 AP, and level 1 in its tooltip. **Not verified there:** the tooltip without the grey lines, and the pet following its owner.
+
+## The game's panels on another screen
+
+The fifth button of the Ascendia menu opens a window of Windows' own, which can stand on any screen. The player picks what goes
+in it: the minimap, the chat, the action bar, the other fixed panels and any game window that is open. Each is moved by the
+strip over it and sent back with its button; closing the window sends everything back. The choice and the places are kept in
+`UserData/AscendiaCapsule.json` in the client folder and taken up again at the next login.
+
+| What | Where and how |
+|---|---|
+| The panels | `JondoFix/AscendiaCapsule.cs`. The client's own element is moved to a second interface, drawn into a picture. It is not a copy |
+| The window | `JondoFix/CapsuleHost.cs`, on a thread of its own. It never takes the keyboard: a press on it brings the game forward |
+| The mouse | Handed to the Input System as the game's own mouse. The game is told it is over the interface, so nobody walks |
+| When it fails | After five errors it sends the panels back, closes, and writes why to the log |
+
+The mod compiles against client 3.6.10.11 with no warnings. The window alone was run under Wine: it opened, was dragged and
+resized, and reported left and right presses and the wheel. **Nothing of it has been seen in the real client.** To check there: that the
+panels are drawn and the right way up, clicks and the wheel in them, typing in the chat, the minimap's own dragging, tooltips and
+menus, a fight, a change of character, and the milliseconds a picture takes, which the log says once ("Panels on another screen").
+
+Known limits: an item cannot be dragged between the two screens, and the window has no button in the taskbar.
+
+## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are
 still JondoEmu's, so the inherited tests keep measuring its behaviour.
@@ -40,7 +331,7 @@ still JondoEmu's, so the inherited tests keep measuring its behaviour.
 | Rate | Where |
 |---|---|
 | 3x experience, drops, kamas | JondoEmu's own settings. Quest, achievement, raid and Koliseo kamas, and Koliseo experience, now follow them too |
-| 5x for additional characters | `Managers/AccountCatchUp.cs`. In place of the 3x, judged when experience is paid, against the account's highest other character |
+| 5x for additional characters | `Managers/AccountCatchUp.cs`. In place of the 3x, judged when experience is paid, against the highest level another character of the account ever reached |
 | Professions at 200 | `StartingJobLevel`, applied when professions are read. Nothing is written, so lowering it gives back what was earned |
 | Gear from monsters | `Managers/GearDrops.cs`: 3,442 pieces (equipment, weapons, trophies, dofus, prysmaradites, pets). Not cosmetics, bred mounts or quest tools |
 | Client display | The client multiplies its tooltips by a figure the server sends, which now includes the server's rate (315% or 525%) |
@@ -61,6 +352,20 @@ character, and answered "That worked". They did not report the checks one by one
 
 Not verified in the real client: the tooltip figure, the drop chances as measured rates, and the end of the 5x when a character
 catches up. The client works out quest and achievement kamas by itself, so its windows should show them without the 3x.
+
+## JondoEmu's additions, taken out
+
+The owner's wish of 2026-12-24: Ascendia keeps the original game and its own features, not what JondoEmu added.
+
+- `JondoAdditions` (off in `ascendia/server_settings.example.json`) covers the Jondo Coins monsters pay, the vendors and the
+  dimension portals of the Amakna village square, the Koliseo's card against a bot, hero mode and the head hunters. The code
+  stays, so JondoEmu's updates still merge, and `true` brings them back.
+- The starting kit (kamas, scrolled characteristics, Adventurer's Set), the haven bag machine's overpowered equipment, the
+  simulated players and the other optional extras are JondoEmu's own settings, now off.
+- `Start-Server.ps1` switches all of these off once in a settings file from before.
+- F10 no longer opens the admin window (`JondoFix/AdminWindowKeys.cs`). Staff chat commands still work.
+- Not changed: characters made before keep their kamas, points, gear and coins. The game's own shop still takes coins or ogrines.
+- What JondoEmu had to fill in for the original game (dialogues, quest objectives, positions, monster groups) stays.
 
 ## Test results
 
@@ -159,5 +464,7 @@ The log showed no error that affected play. The client's one unrecognized reques
 ## Next steps
 
 1. The owner decides about the music and artwork in issue 3.
-2. The later phases follow the owner's own design and build on this branch.
-3. `ascendia/phase-1` has not been merged into `main`.
+2. Install with the next version: the smaller emblem, the English monster names and no message box.
+3. Find out why the chat stops showing messages after "change character".
+4. See phase 8 in the client, then phase 9, in the order of [TODO.md](TODO.md).
+5. `ascendia/phase-1` has not been merged into `main`.

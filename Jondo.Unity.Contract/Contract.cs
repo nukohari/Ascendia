@@ -63,6 +63,9 @@ namespace Jondo.Unity.Launcher
         public const string MotivoCuentaYaAbierta = "cuenta-ya-abierta";
         public const string MotivoTopeDeClientes = "tope-de-clientes";
 
+        /// <summary>Another account is already playing from this address (ServerSettings.AccountsPerAddress).</summary>
+        public const string ReasonOtherAccountAtAddress = "other-account-at-address";
+
         // ─── One of each, and only one ──────────────────────────────────────────────────────
         //
         // There was no instance guard: two servers fought over 8888 and over the

@@ -88,6 +88,16 @@ namespace Jondo.Unity.Server.Network
                 if (ByAccount.ContainsKey(accountId))
                     throw new InvalidOperationException(Contract.MotivoCuentaYaAbierta);
 
+                // Ascendia: another account of this address that is playing, or whose client was opened a
+                // moment ago, takes the place. One quiet at its title screen does not, nor one that died
+                // before its launcher could say so: the game's own entry decides between them.
+                int allowed = Ascendia.MonoAccount.Limit;
+                if (allowed > 0 && ByAccount.Values.Count(otro =>
+                        Ascendia.MonoAccount.Normalize(otro.Ip) == Ascendia.MonoAccount.Normalize(deDonde)
+                        && (SessionRegistry.HasConnected(otro.AccountId)
+                            || DateTime.UtcNow - otro.LastSeenUtc < Ascendia.MonoAccount.OpeningTime)) >= allowed)
+                    throw new InvalidOperationException(Contract.ReasonOtherAccountAtAddress);
+
                 // The cap of eight is PER ADDRESS, not for the whole server.
                 //
                 // It counted ByAccount.Count, that is all the clients of everybody: with the
@@ -348,8 +358,9 @@ namespace Jondo.Unity.Server.Network
         {
             string hashA = Guid.NewGuid().ToString("N");
             string hashB = Guid.NewGuid().ToString("N");
-            var launchA = Register(101, "", hashA, "fr");
-            var launchB = Register(202, "", hashB, "en");
+            // From two addresses, which may be all that lets two accounts in (ServerSettings.AccountsPerAddress).
+            var launchA = Register(101, "", hashA, "fr", "10.0.0.8");
+            var launchB = Register(202, "", hashB, "en", "10.0.0.9");
             try
             {
                 if (!TryConnect(launchA.InstanceId, hashA, out string sessionA) ||
@@ -376,13 +387,15 @@ namespace Jondo.Unity.Server.Network
             {
                 // The eight from the SAME address, which is what groups one person.
                 const string mismaCasa = "10.0.0.7";
-                for (int i = 0; i < Contract.ClientesPorIp; i++)
+                // Or as many as the operator allows, when that is fewer.
+                int most = Ascendia.MonoAccount.Limit is > 0 and var limit ? Math.Min(limit, Contract.ClientesPorIp) : Contract.ClientesPorIp;
+                for (int i = 0; i < most; i++)
                     launches.Add(Register(1000 + i, "", Guid.NewGuid().ToString("N"), "fr", mismaCasa));
 
                 bool rejected = false;
                 try { Register(9999, "", Guid.NewGuid().ToString("N"), "fr", mismaCasa); }
                 catch (InvalidOperationException) { rejected = true; }
-                if (!rejected) throw new InvalidOperationException("The ninth game client was not rejected.");
+                if (!rejected) throw new InvalidOperationException($"Game client {most + 1} of one address was not rejected.");
 
                 // But from ANOTHER address it does get in: the cap belongs to a person, not to the server.
                 // When they were the same constant, this ninth client was rejected too, and with

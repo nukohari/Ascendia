@@ -91,6 +91,15 @@ namespace Jondo.Unity.Server.Network
                         return ConSesion(cuerpo, cuenta => FinDeLanzamiento(cuerpo, cuenta));
                     // JondoFix's monster group tooltip: its loot and achievements (ControlApiMonsterTooltip.cs).
                     case Prefijo + "monsters/tooltip": return ConSesion(cuerpo, cuenta => MonsterTooltip(cuerpo, cuenta));
+                    // JondoFix's auras under the Ascended Monsters (ControlApiAscendedAuras.cs).
+                    case Prefijo + "monsters/auras": return ConSesion(cuerpo, AscendedAuras);
+                    // JondoFix's difficulty and Ascension buttons (ControlApiAscendiaHud.cs).
+                    case Prefijo + "ascendia/hud": return ConSesion(cuerpo, AscendiaHud);
+                    case Prefijo + "ascendia/enter": return ConSesion(cuerpo, EnterAscendia);
+                    case Prefijo + "ascendia/skip": return ConSesion(cuerpo, SkipTutorial);
+                    case Prefijo + "ascendia/home": return ConSesion(cuerpo, GoHome);
+                    case Prefijo + "ascendia/spells": return ConSesion(cuerpo, cuenta => AscendSpells(cuerpo, cuenta));
+                    case Prefijo + "ascendia/difficulty": return ConSesion(cuerpo, cuenta => ChooseDifficulty(cuerpo, cuenta));
                     case Prefijo + "palette/save": return ConSesion(cuerpo, cuenta => SavePalette(cuerpo, cuenta));
                     case Prefijo + "account-services/state": return AccountServicesApi.Live.Respond("state", metodo, cuerpo);
                     case Prefijo + "account-services/quote": return AccountServicesApi.Live.Respond("quote", metodo, cuerpo);

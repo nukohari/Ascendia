@@ -100,6 +100,9 @@ namespace Jondo.Unity.Server
                         _floors[level] = xp;
                     }
                 }
+                if (Ascendia.AscensionLevels.Enabled)
+                    Ascendia.AscensionLevels.Shape(_floors, Ascendia.AscendiaBalance.Current.MaximumRegularLevel,
+                                                   Ascendia.AscendiaBalance.Current.Ascension);
                 _maxLevel = _floors.Count > 0 ? _floors.Keys.Max() : 1;
                 Console.WriteLine($"[ExperienceTable] Experience table loaded: {_floors.Count} levels (up to {_maxLevel}).");
             }

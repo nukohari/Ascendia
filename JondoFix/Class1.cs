@@ -95,6 +95,14 @@ namespace JondoFix
         /// </summary>
         public static readonly Dictionary<int, string> NameByTextKey = BuildNameKeys();
 
+        /// <summary>Adds an item of the server's own (AscendiaItems).</summary>
+        public static void Add(int item, Rename rename)
+        {
+            ById[item] = rename;
+            AddName(rename.NameId, rename.Name);
+            ByDescriptionKey[rename.DescriptionId] = rename;
+        }
+
         /// <summary>Adds a name by text key. The sellers' loading uses it.</summary>
         public static void AddName(int textKey, string name)
         {
@@ -591,17 +599,17 @@ namespace JondoFix
         /// namespace NpcData lives, and a typeof() that does not resolve does not compile. If it is not
         /// found, a warning is given and it carries on with the accessor, which is probably already enough.
         /// </summary>
-        private void PatchNpcName()
+        private void PatchName(string type)
         {
             try
             {
                 Type npcData = System.AppDomain.CurrentDomain.GetAssemblies()
                     .SelectMany(a => { try { return a.GetTypes(); } catch { return new Type[0]; } })
-                    .FirstOrDefault(t => t.Name == "NpcData");
+                    .FirstOrDefault(t => t.Name == type);
 
                 if (npcData == null)
                 {
-                    LoggerInstance.Msg("[JondoFix] NpcData was not found; the vendors' names " +
+                    LoggerInstance.Msg($"[JondoFix] {type} was not found; its names " +
                                        "only go through the texts accessor.");
                     return;
                 }
@@ -610,7 +618,7 @@ namespace JondoFix
                     System.Reflection.BindingFlags.Public | System.Reflection.BindingFlags.Instance);
                 if (getter == null)
                 {
-                    LoggerInstance.Msg("[JondoFix] NpcData has no get_name; the names only go " +
+                    LoggerInstance.Msg($"[JondoFix] {type} has no get_name; the names only go " +
                                        "through the texts accessor.");
                     return;
                 }
@@ -619,11 +627,11 @@ namespace JondoFix
                     .GetMethod("Postfix", System.Reflection.BindingFlags.Public
                                         | System.Reflection.BindingFlags.Static));
                 new HarmonyLib.Harmony("com.jondo.fix.npcname").Patch(getter, postfix: postfix);
-                LoggerInstance.Msg("[JondoFix] NpcData.get_name patched.");
+                LoggerInstance.Msg($"[JondoFix] {type}.get_name patched.");
             }
             catch (Exception ex)
             {
-                LoggerInstance.Warning($"[JondoFix] Could not patch the NPCs' name: {ex.Message}");
+                LoggerInstance.Warning($"[JondoFix] Could not patch the name of {type}: {ex.Message}");
             }
         }
 
@@ -633,7 +641,9 @@ namespace JondoFix
 
             LoggerInstance.Msg("[JondoFix] Late initialization starting...");
             PatchUnDiacriticalName();
-            PatchNpcName();
+            PatchName("NpcData");
+            // The list of zaaps names each by its subarea (AscendiaGrounds).
+            PatchName("SubAreaData");
             try
             {
                 var harmony = new HarmonyLib.Harmony("com.jondo.fix.late");
@@ -746,9 +756,16 @@ namespace JondoFix
         {
             try { ContributorStatues.Tick(); }
             catch (Exception ex) { if (_statueErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Statues: {ex.Message}"); }
+            AscendiaCharacters.Tick();
+            AscendiaTalk.Tick();
+            AscendiaGrounds.Tick();
+            try { AscendedAuras.Tick(); }
+            catch (Exception ex) { if (_auraErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Auras: {ex.Message}"); }
         }
 
         private static int _statueErrors;
+        private static int _auraErrors;
+        private static int _hudErrors;
 
         public override void OnUpdate()
         {
@@ -758,6 +775,12 @@ namespace JondoFix
 
             // The monster group tooltip's loot and achievements, as the server answers them.
             MonsterGroupTooltip.Tick();
+            try { AscendiaItems.Tick(); }
+            catch (Exception ex) { if (UnityEngine.Time.frameCount % 3600 == 0) MelonLogger.Warning($"[JondoFix] Ascendia items: {ex.Message}"); }
+            try { AscendiaHud.Tick(); }
+            catch (Exception ex) { if (_hudErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Ascendia buttons: {ex.Message}"); }
+            AscendiaCapsule.Tick();
+            MapMouse.Tick();
             MapInfoRefresh.Tick();
             InitialHudViewportGuard.Tick();
 
@@ -1455,7 +1478,7 @@ namespace JondoFix
     }
 
     /// <summary>
-    /// An NPC's name. It is hooked by hand from JondoFixMod.PatchNpcName; see there for why.
+    /// An NPC's name, or a subarea's. It is hooked by hand from JondoFixMod.PatchName; see there for why.
     ///
     /// It looks up by the NPC's nameId and not by its id, because it is the same text key table
     /// everything else uses and that way a second one is not needed.
@@ -1484,7 +1507,7 @@ namespace JondoFix
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[JondoFix] Error in NpcData.name Postfix: {ex.Message}");
+                MelonLogger.Error($"[JondoFix] Error in {__instance?.GetType().Name}.name Postfix: {ex.Message}");
             }
         }
     }

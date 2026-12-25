@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Net;
 using System.Net.Sockets;
 using Jondo.Unity.Protocol.Connection.Wire;
 using Jondo.Unity.Protocol.Game;
@@ -8,8 +9,9 @@ using C = Jondo.Unity.Protocol.Connection;
 namespace Ascendia.Smoke;
 
 /// <summary>One player with no Dofus client: the same frames over the same socket, and what came back.</summary>
-internal sealed class Player : IDisposable
+internal sealed class Player(IPAddress? from = null) : IDisposable
 {
+    private readonly IPEndPoint _from = new(from ?? Host.Home, 0);
     private static readonly GameCodec Codec = new();
     private static readonly TimeSpan Patience = TimeSpan.FromSeconds(20);
     private readonly ConcurrentQueue<GamePayload> _seen = new();
@@ -27,6 +29,8 @@ internal sealed class Player : IDisposable
     public ConcurrentDictionary<int, (int Gid, int Position)> Bag { get; } = new();
     public ConcurrentDictionary<long, int> Fighters { get; } = new();
     public ConcurrentDictionary<long, byte> Dead { get; } = new();
+    /// <summary>The monsters of the last fight: which one, its grade, and the whole life the client was told.</summary>
+    public ConcurrentDictionary<long, (int Gid, int Grade, long Life)> Monsters { get; } = new();
     public long Kamas { get; private set; }
     public long Experience { get; private set; }
     public bool Ended => _ended;
@@ -35,7 +39,7 @@ internal sealed class Player : IDisposable
     public async Task<IReadOnlyList<Character>> ConnectAsync(string login, string token)
     {
         string ticket = await TicketAsync(login, token);
-        _tcp = new TcpClient { NoDelay = true };
+        _tcp = new TcpClient(_from) { NoDelay = true };
         await _tcp.ConnectAsync("127.0.0.1", 5555);
         _ = ReadAsync(_tcp.GetStream());
         await SendAsync(new IdentificationRequest(ticket, "en"));
@@ -46,7 +50,7 @@ internal sealed class Player : IDisposable
 
     private async Task<string> TicketAsync(string login, string token)
     {
-        using var tcp = new TcpClient { NoDelay = true };
+        using var tcp = new TcpClient(_from) { NoDelay = true };
         await tcp.ConnectAsync("127.0.0.1", 5555);
         var codec = new ConnectionCodec();
         async Task<T> Ask<T>(string id, C.RequestContent content) where T : class
@@ -112,6 +116,15 @@ internal sealed class Player : IDisposable
     public bool SawDamage(int from)
         => _seen.Skip(from).OfType<GameActionFightEvent>().Any(a => a.SourceId == Id && a.Payload is FightActionCaseLifePointsLost l && l.Value.TargetId != Id);
 
+    /// <summary>What each of its casts since that mark took from its action points.</summary>
+    public List<int> Spent(int from)
+        => _seen.Skip(from).OfType<GameActionFightEvent>().Where(a => a.SourceId == Id && a.ActionType == 102)
+            .Select(a => a.Payload).OfType<FightActionCasePointsVariation>().Where(v => v.Value.TargetId == Id).Select(v => -v.Value.Delta).ToList();
+
+    /// <summary>How many blows of one of the damage effects it has dealt since that mark.</summary>
+    public int Blows(int from, int effect)
+        => _seen.Skip(from).OfType<GameActionFightEvent>().Count(a => a.SourceId == Id && a.ActionType == effect && a.Payload is FightActionCaseLifePointsLost);
+
     public static async Task UntilAsync(Func<bool> done, string what, int seconds = 20)
     {
         for (var end = DateTime.UtcNow.AddSeconds(seconds); DateTime.UtcNow < end; await Task.Delay(50)) if (done()) return;
@@ -159,7 +172,9 @@ internal sealed class Player : IDisposable
     {
         switch (content)
         {
-            case ContextCreationEvent c: _fightMap = c.Context == GameContext.Fight; Fighters.Clear(); Dead.Clear(); break;
+            case ContextCreationEvent c: _fightMap = c.Context == GameContext.Fight; Fighters.Clear(); Dead.Clear();
+                if (_fightMap) Monsters.Clear();
+                break;
             case MapCurrentEvent m:
                 Actors.Clear();
                 Map = m.MapId;
@@ -201,7 +216,20 @@ internal sealed class Player : IDisposable
         if (a.ActorId == Id && a.Disposition.CellId is int cell) Cell = cell;
     }
 
-    private void Stand(ActorPositionInformation a) { if (a.Disposition?.CellId is int cell) Fighters[a.ActorId] = cell; }
+    private void Stand(ActorPositionInformation a)
+    {
+        if (a.Disposition?.CellId is int cell) Fighters[a.ActorId] = cell;
+        if (a.ActorInformation?.ActorCase is ActorInformationCaseFightActor { Value: { FightCharacteristics: { } sheet,
+                FighterCase: FightFighterInformationCaseAiFighter { Value.FighterCase: FightAIFighterInformationCaseMonster { Value: var monster } } } })
+            Monsters[a.ActorId] = (monster.MonsterGid, monster.CreatureGrade, sheet.Characteristics.Where(c => c.CharacteristicId is 0 or 11).Sum(Whole));
+    }
+
+    private static long Whole(CharacterCharacteristic c) => c.CharacteristicCase switch
+    {
+        CharacterCharacteristicCaseValue v => v.Value.Total,
+        CharacterCharacteristicCaseDetailed d => (long)d.Value.Base + d.Value.Additional + d.Value.Equipment + d.Value.Context,
+        _ => 0,
+    };
 
     private static async Task WriteAsync(Stream stream, byte[] payload)
     {

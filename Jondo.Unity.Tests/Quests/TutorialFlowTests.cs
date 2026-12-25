@@ -76,6 +76,9 @@ public sealed class TutorialFlowTests
             var created = await Act(new CharacterCreationRequest(new(name, 0, [-1], null, 0, Gender.Male, 11)));
             character = Assert.Single(DatabaseManager.GetCharactersByAccountId(account, session.ServerId)).Id;
             Assert.Contains(new CharacterCreationResultEvent(NameCompliance.NameOk, CharacterCreationResult.CreateOk), created);
+            // A new one begins on Ascendia's island; the game's own tutorial is still there for who stands on its map.
+            DatabaseManager.SetPlaceOffline(character, Island, CharacterCreationHandler.TutorialCell);
+            Jondo.Unity.Server.Ascendia.AscendiaTutorial.Release(character);
             await Act(new CharacterFirstSelectionRequest(true, character));
             Assert.Equal(Island, session.MapId);
             Assert.Contains(new MapCurrentEvent(Island), await Act(new SequenceNumberRequest(1)));

@@ -45,6 +45,8 @@ namespace Jondo.Unity.Server.Handlers
             public long Xp { get; set; }
             public long Kamas { get; set; }
             public Dictionary<int, int> Loot { get; set; } = new();
+            /// <summary>What the end screen shows besides, and somebody else gives: the tutorial's.</summary>
+            public List<(int Item, int Count)> Shown { get; init; } = new();
             public bool SoulCaptureSettled { get; set; }
             public int? CapturedSoulStone { get; set; }
 
@@ -153,6 +155,7 @@ namespace Jondo.Unity.Server.Handlers
             if (dream is { Souvenir: true }) return;
 
             var winners = new List<(Fighter Fighter, GameSession Session)>();
+            var absent = new List<long>();
             foreach (var fighter in fight.Azul.Concat(fight.Rojo))
             {
                 if (fighter.IsMonster || fighter.EsInvocado || fighter.EsIlusion) continue;
@@ -161,7 +164,9 @@ namespace Jondo.Unity.Server.Handlers
                 if (!fight.HaGanado(fighter.Id) && dream?.Finished != true) continue;
                 var session = SessionToPay(fighter);
                 if (session != null) winners.Add((fighter, session));
+                else absent.Add(fighter.Id);
             }
+            foreach (long away in absent) Ascendia.AscensionShards.PayAbsent(fight, away, TirarPorcentaje);
             if (winners.Count == 0) return;
 
             var paying = PayingMonsters(fight).ToList();
@@ -189,6 +194,8 @@ namespace Jondo.Unity.Server.Handlers
                 var own = new Dictionary<int, int>();
                 if (dream != null) using (SessionContext.Push(session)) loot = DreamLootOf(fight, dream);
                 else using (SessionContext.Push(session)) loot = RollLoot(fight, extra, perfect, own);
+                foreach (var (shard, count) in Ascendia.AscensionShards.Roll(fight, TirarPorcentaje))
+                    loot[shard] = loot.GetValueOrDefault(shard) + count;
 
                 // A dream pays its own, the same to everyone. Elsewhere the group is the players of
                 // his side who are still in the fight -- standing or not --, not who walked out.
@@ -228,6 +235,8 @@ namespace Jondo.Unity.Server.Handlers
                 // left out of it was the Dofus de la Fuente paying nothing in the Infinite Dream.
                 else if (dream != null)
                     xp = DreamExperienceFor(xp, dream.Difficulty, session.State);
+                xp = Ascendia.WorldDifficulty.Experience(fight, xp);
+                xp = Ascendia.AscensionLevels.Admit(session.State.Experience, xp, Ascendia.AscensionLevels.GivesExperience(fight));
                 // And last, as the client cuts its tooltip: the limit he set on what he earns.
                 xp = ExperienceLimit.ApplyFor(fighter.Id, xp);
                 plan[fighter.Id] = new Reward
@@ -237,6 +246,7 @@ namespace Jondo.Unity.Server.Handlers
                     Loot = loot,
                     Perfect = perfect,
                     Own = own,
+                    Shown = Ascendia.AscendiaTutorial.Shown(fight, session).ToList(),
                 };
             }
             if (dream == null) RouteSharedLoot(plan);
@@ -358,6 +368,7 @@ namespace Jondo.Unity.Server.Handlers
                         Almanax.WithBonus(Almanax.BonusType.KoliseoExperience,
                             ServerSettings.WithBonus(KoliseoRewards.Experiencia(session.State.CharacterLevel),
                                 AccountCatchUp.ExperienceBonusPercent(session.State)), anywhere));
+                    xp = Ascendia.AscensionLevels.Admit(session.State.Experience, xp, ascension: false);
                     loot[KoliseoRewards.Kolicha] = (int)Almanax.WithBonus(Almanax.BonusType.KoliseoTokens,
                         loot[KoliseoRewards.Kolicha], anywhere);
                 }
@@ -480,6 +491,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             var spoils = new FightProtocol.Spoils { Kamas = reward.Kamas };
             foreach (var kv in reward.Loot) spoils.Items.Add((kv.Value, kv.Key));
+            foreach (var (item, count) in reward.Shown) spoils.Items.Add((count, item));
             if (reward.CapturedSoulStone is { } stone && !reward.Loot.ContainsKey(stone))
                 spoils.Items.Add((1, stone));
             return spoils;

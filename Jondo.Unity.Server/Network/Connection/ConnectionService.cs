@@ -7,6 +7,8 @@ internal interface IConnectionBackend
     long ResolveAccount(string token);
     IdentificationSuccess Identify(long accountId);
     bool IsServerJoinable(int serverId);
+    /// <summary>False while another account is connected from the same address (Ascendia.MonoAccount).</summary>
+    bool MayPlay(long accountId) => true;
     SelectServerSuccess IssueTicket(long accountId, int serverId);
 }
 
@@ -44,7 +46,7 @@ internal sealed class ConnectionService(IConnectionBackend backend)
             case SelectServerRequest selection:
                 if (_accountId <= 0) return new ConnectionAction.Close();
                 // Refused in words: a bare close sends the client back to its title screen unexplained.
-                if (!backend.IsServerJoinable(selection.ServerId))
+                if (!backend.IsServerJoinable(selection.ServerId) || !backend.MayPlay(_accountId))
                     return Reply(new SelectServerResponse(new SelectServerError(SelectServerErrorReason.Refused)), close: true);
                 return Reply(new SelectServerResponse(backend.IssueTicket(_accountId, selection.ServerId)), close: true);
             default:

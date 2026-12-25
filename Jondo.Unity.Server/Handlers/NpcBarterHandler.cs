@@ -39,6 +39,10 @@ namespace Jondo.Unity.Server.Handlers
         {
             public int NpcId { get; init; }
             public long ActorId { get; init; }
+
+            /// <summary>What one of Ascendia's characters trades, which has no recipes in the file; null for the game's own.</summary>
+            public Ascendia.Counter? Counter { get; init; }
+
             public List<(long Uid, int Quantity)> Laid { get; } = new();
             public List<(int Item, int Count)> Offer { get; set; } = new();
         }
@@ -100,6 +104,11 @@ namespace Jondo.Unity.Server.Handlers
             if (barter == null) return false;
 
             var item = session.State.EquipmentItems.GetValueOrDefault(uid);
+            if (item != null && barter.Counter?.Refuses(item) is { } why)
+            {
+                await Ascendia.Counter.SayAsync(session, why);
+                return true;
+            }
             int index = barter.Laid.FindIndex(o => o.Uid == uid);
             int had = index >= 0 ? barter.Laid[index].Quantity : 0;
             int now = item == null || item.Position != Equipment.Bag ? 0 : (int)Math.Clamp((long)had + delta, 0, item.Quantity);
@@ -112,9 +121,18 @@ namespace Jondo.Unity.Server.Handlers
             }
             else
             {
-                if (index >= 0) barter.Laid[index] = (uid, now);
-                else barter.Laid.Add((uid, now));
-                await session.SendAsync(WorkshopMessages.Added(WorkshopMessages.Stack(item!, now)));
+                var stack = WorkshopMessages.Stack(item!, now);
+                if (index >= 0)
+                {
+                    // Told as added, the client drew it as a second stack beside the first.
+                    barter.Laid[index] = (uid, now);
+                    await session.SendAsync(new Game.ExchangeObjectsModifiedEvent([stack], false));
+                }
+                else
+                {
+                    barter.Laid.Add((uid, now));
+                    await session.SendAsync(WorkshopMessages.Added(stack));
+                }
             }
             await OfferAsync(session, barter);
             return true;
@@ -127,13 +145,31 @@ namespace Jondo.Unity.Server.Handlers
                 await session.SendAsync(WorkshopMessages.Removed(OfferUid + i, remote: true));
 
             barter.Offer = Answer(session, barter);
+            var shown = barter.Counter?.Shown(OnTable(session, barter));
             for (int i = 0; i < barter.Offer.Count; i++)
             {
                 var (gid, count) = barter.Offer[i];
                 if (!DatabaseManager.TryGetItemTemplateEffects(gid, out string effects)) continue;
-                var item = InventoryMessages.FromCatalogue.Item(gid, Equipment.ParseEffects(effects), count, OfferUid + i);
+                var item = InventoryMessages.FromCatalogue.Item(gid, shown ?? Equipment.ParseEffects(effects), count, OfferUid + i);
                 await session.SendAsync(WorkshopMessages.Added(new(Equipment.Bag, false, item), remote: true));
             }
+        }
+
+        /// <summary>What lies on the table and is still in the bag, stack by stack.</summary>
+        private static List<(Equipment.Item Item, int Quantity)> OnTable(GameSession session, Barter barter)
+            => barter.Laid.Where(l => session.State.EquipmentItems.ContainsKey(l.Uid)).Select(l => (session.State.EquipmentItems[l.Uid], l.Quantity)).ToList();
+
+        /// <summary>What lies on the table, by item.</summary>
+        private static Dictionary<int, int> LaidOf(GameSession session, Barter barter)
+        {
+            var laid = new Dictionary<int, int>();
+            foreach (var (uid, quantity) in barter.Laid)
+            {
+                var item = session.State.EquipmentItems.GetValueOrDefault(uid);
+                if (item == null) continue;
+                laid[item.Template] = laid.GetValueOrDefault(item.Template) + quantity;
+            }
+            return laid;
         }
 
         /// <summary>
@@ -143,13 +179,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         private static List<(int Item, int Count)> Answer(GameSession session, Barter barter)
         {
-            var laid = new Dictionary<int, int>();
-            foreach (var (uid, quantity) in barter.Laid)
-            {
-                var item = session.State.EquipmentItems.GetValueOrDefault(uid);
-                if (item == null) continue;
-                laid[item.Template] = laid.GetValueOrDefault(item.Template) + quantity;
-            }
+            if (barter.Counter != null) return barter.Counter.Offer(OnTable(session, barter));
+            var laid = LaidOf(session, barter);
             if (laid.Count == 0 || !Recipes.TryGetValue(barter.NpcId, out var recipes)) return new();
 
             int Times(Recipe r)
@@ -185,7 +216,8 @@ namespace Jondo.Unity.Server.Handlers
             // stack was laid, and a stack can leave the bag since without a kcr -- traded away,
             // sold, used, banked -- or the character walk off. The NPC then gave for nothing.
             var laid = barter.Laid.Select(l => (session.State.EquipmentItems.GetValueOrDefault(l.Uid), l.Quantity)).ToList();
-            bool here = Npcs.Find(session.MapId, barter.ActorId) != null;
+            bool here = barter.Counter != null ? Ascendia.AscendiaCharacters.Find(session.MapId, barter.ActorId)?.Trades == barter.Counter.Key
+                                      : Npcs.Find(session.MapId, barter.ActorId) != null;
             bool whole = laid.All(l => l.Item1 != null && l.Item1.Position == Equipment.Bag && l.Item1.Quantity >= l.Quantity);
             var offer = here && whole ? Answer(session, barter) : new List<(int Item, int Count)>();
             if (offer.Count == 0)
@@ -195,6 +227,15 @@ namespace Jondo.Unity.Server.Handlers
                 return true;
             }
             barter.Offer = offer;
+
+            if (barter.Counter != null)
+            {
+                var said = await barter.Counter.MakeAsync(session, OnTable(session, barter));
+                await Ascendia.Counter.SayAsync(session, said ?? "Your bag changed meanwhile. Try again.");
+                session.State.Barter = null;
+                await session.SendAsync(new Game.ExchangeLeaveEvent(said != null, Game.DialogType.DialogExchange));
+                return true;
+            }
 
             foreach (var (item, quantity) in laid)
             {

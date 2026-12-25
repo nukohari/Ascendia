@@ -21,6 +21,14 @@ namespace Jondo.Unity.Server.Managers
         /// <summary>A copy of the row, for changing what firing or arming it reads -- its delay, its mask.</summary>
         internal SpellEffect Copia() => (SpellEffect)MemberwiseClone();
 
+        /// <summary>The same row with a zone of another size.</summary>
+        internal SpellEffect WithSize(int size)
+        {
+            var copy = Copia();
+            copy.Tamano = size;
+            return copy;
+        }
+
         /// <summary>
         /// The same row under another effect number, everything else kept: a share of a blow
         /// goes out as the one of its family in the blow's element (1223 as 1227).
@@ -85,7 +93,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public int Delay { get; set; }
 
-        public int Element { get; init; }
+        public int Element { get; internal set; }
 
         /// <summary>Whether it can be dispelled. It goes to the client minus one, which is how it was measured.</summary>
         public int Dispellable { get; init; }
@@ -122,7 +130,7 @@ namespace Jondo.Unity.Server.Managers
         /// to the second.
         /// </summary>
         public int Forma { get; init; } = 'P';
-        public int Tamano { get; init; } = 1;
+        public int Tamano { get; internal set; } = 1;
 
         /// <summary>
         /// The zone's inner edge (<c>param2</c>): cells nearer than this to the centre are left

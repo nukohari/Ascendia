@@ -2337,21 +2337,20 @@ namespace Jondo.Unity.Server.Managers
             return true;
         }
 
-        public static async Task LeaveTutorialAsync(GameSession session)
+        /// <summary>
+        /// Closes the game's own tutorial for a character that did Ascendia's instead (AscendiaTutorial), so that what
+        /// asks for its quests is open to it. No set and no trip: only the quests.
+        /// </summary>
+        internal static async Task CloseTutorialAsync(GameSession session)
         {
             using var context = SessionContext.Push(session);
-            var stream = session.Stream;
-            var log = Log;
-            var tutorial = TutorialContent.Load();
-            if (log == null || tutorial == null) return;
-            if (tutorial.Quests.TrueForAll(log.Finished)) return;
-            if (!InTheTutorial(log, tutorial))
-            {
-                Console.WriteLine($"[Quests] {SessionContext.State.CharacterName} is not in the tutorial: " +
-                                  "its «Abandonar el tutorial» is ignored.");
-                return;
-            }
+            if (Log is not { } log || TutorialContent.Load() is not { } tutorial || tutorial.Quests.TrueForAll(log.Finished)) return;
+            await FinishTutorialQuestsAsync(session, log, tutorial);
+            foreach (int questId in tutorial.Quests) await Achievements.AfterQuestAsync(session, questId);
+        }
 
+        private static async Task FinishTutorialQuestsAsync(GameSession session, QuestLog log, TutorialContent tutorial)
+        {
             foreach (int questId in tutorial.Quests)
             {
                 if (log.Finished(questId)) continue;
@@ -2364,6 +2363,23 @@ namespace Jondo.Unity.Server.Managers
                 FollowedQuests.Unfollow(SessionContext.State.CharacterId, questId);
             }
             await SendJournalAsync(session);
+        }
+
+        public static async Task LeaveTutorialAsync(GameSession session)
+        {
+            using var context = SessionContext.Push(session);
+            var log = Log;
+            var tutorial = TutorialContent.Load();
+            if (log == null || tutorial == null) return;
+            if (tutorial.Quests.TrueForAll(log.Finished)) return;
+            if (!InTheTutorial(log, tutorial))
+            {
+                Console.WriteLine($"[Quests] {SessionContext.State.CharacterName} is not in the tutorial: " +
+                                  "its «Abandonar el tutorial» is ignored.");
+                return;
+            }
+
+            await FinishTutorialQuestsAsync(session, log, tutorial);
 
             foreach (int item in tutorial.Items)
             {

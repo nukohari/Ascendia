@@ -51,7 +51,7 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public const int HighestBandedLevel = 225;
 
-        /// <summary>How many coins a monster of that level pays.</summary>
+        /// <summary>How many coins a monster of that level pays; none without <see cref="ServerSettings.JondoAdditions"/>.</summary>
         ///
         /// <remarks>
         /// Level 1 to 25 one, 26 to 50 two, 51 to 75 three, and so on. A zero or negative level —which
@@ -60,6 +60,7 @@ namespace Jondo.Unity.Server.Managers
         /// </remarks>
         public static int RewardFor(int monsterLevel)
         {
+            if (!ServerSettings.Current.JondoAdditions) return 0;
             int nivel = Math.Clamp(monsterLevel, 1, HighestBandedLevel);
             return 1 + (nivel - 1) / LevelsPerBand;
         }

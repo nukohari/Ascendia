@@ -326,6 +326,7 @@ namespace Jondo.Unity.Launcher
             Contract.MotivoSesionCaducada => UI.LauncherPreferences.Textos.SessionExpiredError,
             Contract.MotivoCuentaYaAbierta => UI.LauncherPreferences.Textos.AccountAlreadyRunning,
             Contract.MotivoTopeDeClientes => UI.LauncherPreferences.Textos.MaxClientsError,
+            Contract.ReasonOtherAccountAtAddress => UI.LauncherPreferences.Textos.OtherAccountError,
             _ => codigo.Length > 0 ? codigo : UI.LauncherPreferences.Textos.GenericError,
         };
 

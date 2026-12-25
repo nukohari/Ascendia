@@ -42,6 +42,30 @@ namespace JondoFix
         /// <summary>The map's manager, for the guards of CartographyManager; empty when this client does not need them.</summary>
         internal const string Cartography = "eud";
 
+        /// <summary>What InteractiveCellManager does with the cell under the pointer, each frame; empty: MapMouse leaves clicks alone.</summary>
+        internal const string CellUnderPointer = nameof(Il2CppCore.World.InteractiveCellManager.psu);
+
+        /// <summary>What draws the mark on the cell clicked to walk to, once the client has made it; null before.</summary>
+        internal static UnityEngine.MeshRenderer ClickMark() => Il2CppCore.Engine.Sequencing.Steps.ClickMarkerStep.dwwy?.dgdc?.dgqu;
+
+        private static System.Action<long, Il2CppSystem.Collections.Generic.List<Il2CppEditor.AleCore.Data.ClientCellData>> _mapArrives;
+
+        /// <summary>
+        /// Shows a map's cells as it arrives, before the client makes its grid, its ways and what can be clicked from them.
+        /// Whichever of the two that are told of it comes first. False for a client where they are not known.
+        /// </summary>
+        internal static bool HookMapCells(HarmonyLib.Harmony harmony, System.Action<long, Il2CppSystem.Collections.Generic.List<Il2CppEditor.AleCore.Data.ClientCellData>> arrives)
+        {
+            _mapArrives = arrives;
+            var prefix = new HarmonyLib.HarmonyMethod(typeof(ClientNames).GetMethod(nameof(MapArrives), BindingFlags.NonPublic | BindingFlags.Static));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.World.InteractiveCellManager), nameof(Il2CppCore.World.InteractiveCellManager.psn)), prefix: prefix);
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.Features.Roleplay.World.GridGenerator.CustomGridGenerator),
+                nameof(Il2CppCore.Features.Roleplay.World.GridGenerator.CustomGridGenerator.bkqu)), prefix: prefix);
+            return true;
+        }
+
+        private static void MapArrives(Il2Cpp.csr __0) => _mapArrives(__0?.dhgj ?? 0, __0?.dhgi?.mapData?.cellsData);
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bgrt);
         internal const string MenuShopPressed = nameof(BannerMenu.bgtp);
@@ -72,6 +96,15 @@ namespace JondoFix
         internal static Il2CppSystem.Collections.Generic.List<MonsterOfGroup> Underlings(this MonsterGroup group) => group.dnmu;
         internal static int MonsterId(this MonsterOfGroup monster) => monster.dbjj;
         internal static int Grade(this MonsterOfGroup monster) => monster.dbjk;
+
+        /// <summary>The monsters drawn behind their group's leader, in the client's order; empty for any other actor.</summary>
+        internal static System.Collections.Generic.List<UnityEngine.GameObject> Followers(UnityEngine.GameObject actor)
+        {
+            var found = new System.Collections.Generic.List<UnityEngine.GameObject>();
+            var followers = actor.GetComponentInChildren<Il2CppCore.Rendering.Entity.Sprites.EntitySprite>()?.dghn?.dgdd?.dgox;
+            for (int i = 0; followers != null && i < followers.Count; i++) found.Add(followers[i]?.dgpf?.dgda?.gameObject);
+            return found;
+        }
 
         // The shop.
         internal static Il2CppCore.UILogic.Web.Shop.Data.ShopArticleData Article(this ShopPurchase purchase) => purchase.dibw;

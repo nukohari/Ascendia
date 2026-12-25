@@ -300,6 +300,9 @@ namespace Jondo.Unity.Server.Handlers
             TaxCollectorHandler.OnFightCreated(fight);
             PrismHandler.OnFightCreated(fight);
 
+            // Ascendia's world difficulty, over the life everything above has settled.
+            Ascendia.WorldDifficulty.OnFightCreated(fight, GameState.CharacterId);
+
             // All refusals precede the debit. Save on the roleplay map, before entering the arena.
             if (wagerKamas != 0)
             {
@@ -379,6 +382,8 @@ namespace Jondo.Unity.Server.Handlers
             // And now the rest of the world: his side and theirs before his board, the swords for
             // the map, the ilh for his party and the members who follow him in. See FightJoin.cs.
             await OpenFightOnMapAsync(fight, mobGroup, casillaDeRol);
+            await Ascendia.WorldDifficulty.TellAsync(SessionContext.Current, fight);
+            await Ascendia.AscendedMonsters.TellAsync(SessionContext.Current, fight);
         }
 
         /// <summary>Starts a fight's placement deadline.</summary>
@@ -885,6 +890,7 @@ namespace Jondo.Unity.Server.Handlers
             playerFighter.BasePoints[14] = (GameState.StatAgility, GameState.ScrolledAgility);
             playerFighter.BasePoints[15] = (GameState.StatIntelligence, GameState.ScrolledIntelligence);
             RellenarLaFicha(playerFighter);
+            Ascendia.SpellAscension.Enhance(playerFighter);
             return playerFighter;
         }
 
@@ -1595,6 +1601,7 @@ namespace Jondo.Unity.Server.Handlers
                 monsterFighter.Agility *= factor;
                 monsterFighter.Initiative *= factor;
             }
+            monsterFighter.Ascended = Ascendia.AscendedMonsters.InFight(member);
             monsterFighter.CurrentHP = monsterFighter.MaxHP;
             monsterFighter.Otras[Fighter.CaracteristicaDeErosion] = Fighter.ErosionBase;
             monsterFighter.CurrentAP = monsterFighter.MaxAP;
@@ -3499,7 +3506,7 @@ namespace Jondo.Unity.Server.Handlers
             FightInstance fight, Fighter who, IEnumerable<int> spells)
         {
             var aspects = who.EverySpell.Where(m => m.Value != 0).Select(m => m.Key).ToList();
-            if (aspects.Count == 0) yield break;
+            if (aspects.Count == 0 && who.SpellEnhancements.Count == 0) yield break;
             var list = spells.Where(s => s != 0).Distinct().ToList();
             foreach (var aspect in aspects)
             {
@@ -3507,6 +3514,11 @@ namespace Jondo.Unity.Server.Handlers
                 foreach (int spell in list)
                     yield return (wire.Kind, wire.Action, spell, Managers.SpellModifiers.Total(who, spell, aspect, fight.RoundNumber));
             }
+            // And the enhancements of single spells, where the total above has not told them already.
+            foreach (var (spell, aspect) in who.SpellEnhancements.Keys)
+                if (list.Contains(spell) && Ascendia.SpellAscension.OnTheWire(aspect) is { } own
+                    && !(aspects.Contains(aspect) && Managers.SpellModifiers.OnTheWire(aspect) != null))
+                    yield return (own.Kind, own.Action, spell, Managers.SpellModifiers.Total(who, spell, aspect, fight.RoundNumber));
         }
 
         /// <summary>
@@ -4041,6 +4053,7 @@ namespace Jondo.Unity.Server.Handlers
             // has been hit since his previous turn.
             await TurnStartHooksAsync(stream, fight, fighter, statesThatFellNow);
             await DispararAsync(stream, fight, fighter, Managers.EffectEngine.AfterTheTurnBegan);
+            await AscendedTurnStartAsync(fight, fighter);
 
             // A poison can kill here, at the start of its victim's turn -- a JondoBot Sram's
             // Arsénico does. Nothing looked: the dead player was handed his turn and the fight
@@ -5758,7 +5771,8 @@ namespace Jondo.Unity.Server.Handlers
             // And along its lines, when its level asks for them (CastInLine, CastInDiagonal): the
             // client offers no other cell, but a jwh asking for one went through -- Rayo Oscuro,
             // Tañido and Congelación were cast off their line from any diagonal cell.
-            if (spell != 0 && !Managers.SpellLevelFlags.OnItsLines(limites.Flags, caster.CellId, cell))
+            if (spell != 0 && !Managers.SpellModifiers.Holds(caster, spell, Jondo.Unity.World.Fights.SpellAspect.LinearOff, fight.RoundNumber)
+                && !Managers.SpellLevelFlags.OnItsLines(limites.Flags, caster.CellId, cell))
             {
                 Program.LogDebug($"[Fight] Spell {spell}: cell {cell} is off its lines from {caster.CellId}.");
                 return;
@@ -5916,7 +5930,10 @@ namespace Jondo.Unity.Server.Handlers
             // that element's characteristic, out of the same throw of the dice. Drawn before the
             // capacity is weighed: Invocación de Arakne summons the Arakne (80%) OR the Arakne
             // Mayor (20%), and counted both, one summon of capacity 1 was refused with none out.
-            var tirada = spell != 0 ? Managers.EffectEngine.EfectosSorteados(spell, grade, critico) : null;
+            var tirada = spell != 0
+                ? Ascendia.SpellAscension.Widened(Managers.EffectEngine.EfectosSorteados(spell, grade, critico),
+                                                  caster.Enhancement(spell, Jondo.Unity.World.Fights.SpellAspect.AreaUp))
+                : null;
 
             // The capacity refusal and AP mutation stay in one tested operation. Previously the
             // capacity guard ran much later, when the effect was applied and AP was already gone.
@@ -5996,6 +6013,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.PortalBonusPercent = proyeccion is { } porElPortal ? Jondo.Unity.World.Fights.PortalNetwork.BonusPercent(porElPortal.Chain) : 0;
             fight.ProjectedFrom = proyeccion is { } throughThePortals ? throughThePortals.Chain[throughThePortals.Chain.Count - 1].Cell : -1;
             fight.CastLanded = spell != 0 ? new FightInstance.CastSnapshot(caster.Id, spell, CellsOfEverybody(fight)) : null;
+            fight.Strikes = Ascendia.SpellAscension.StrikesOf(caster, spell);
             try
             {
                 if (Managers.ForgelanceCombat.Is(caster) && spell != 0)
@@ -6018,6 +6036,7 @@ namespace Jondo.Unity.Server.Handlers
                 fight.PortalBonusPercent = 0;
                 fight.ProjectedFrom = -1;
                 fight.CastLanded = null;
+                fight.Strikes = null;
             }
 
             await GivenAwayAsync(fight, caster, castFrom, unseenBefore);
@@ -6037,6 +6056,12 @@ namespace Jondo.Unity.Server.Handlers
 
             int cierre = fight.SiguienteAccion();
             await ATodosAsync(fight, new Game.SequenceEndEvent(cierre, caster.Id));
+
+            // A wait that an enhancement shortened: the client greys a spell out by its own data, which left the
+            // spell looking ready while the server refused it. Told what is left, it greys it out.
+            if (caster.Enhancement(spell, Jondo.Unity.World.Fights.SpellAspect.CastIntervalDown) > 0
+                && caster.Recarga.GetValueOrDefault(spell) > 0)
+                await SessionContext.Current.SendAsync(SpellCooldowns(caster.Id, caster));
 
             Program.LogDebug($"[Fight] Casts spell {spell} (grade {grade}, level row {spellLevel}) at cell " +
                              $"{cell} for {cost} AP; {caster.CurrentAP} left.");
@@ -9770,6 +9795,8 @@ namespace Jondo.Unity.Server.Handlers
                         c.CriticalDamage, c.DamageSpellBonus,
                         fromTurnTrigger: disparador != Managers.EffectEngine.AlLanzar,
                         turnTrigger: disparador, ignoreReappliedShield: c.IgnoreReappliedShield);
+                    if (orderedForgelance)
+                        await StrikesAsync(stream, fight, c.Caster ?? quienLanza, c.HechizoOrigen, c.Efecto, c.Sobre, c.DamageDistance, c.CriticalDamage);
                     if (c.Sobre.IsAlive && c.Sobre.CurrentHP != lifeBefore)
                         await RefrescarLaVidaAsync(stream, fight, c.Sobre, quienLanza);
                     continue;
@@ -11317,11 +11344,33 @@ namespace Jondo.Unity.Server.Handlers
                                                                    StringComparison.OrdinalIgnoreCase),
                                    turnTrigger: disparador);
             }
+            if (string.Equals(disparador, Managers.EffectEngine.AlLanzar, StringComparison.OrdinalIgnoreCase))
+                foreach (var (row, _, who, away) in golpes)
+                    await StrikesAsync(stream, fight, caster, spell, row, who, away, critico);
 
             foreach (var estado in vidasAntes.Values)
             {
                 if (estado.Fighter.CurrentHP != estado.Vida)
                     await RefrescarLaVidaAsync(stream, fight, estado.Fighter, caster);
+            }
+        }
+
+        /// <summary>
+        /// The damage lines Ascendia added to the spell being cast (<see cref="FightInstance.Strikes"/>), on somebody a line
+        /// of its own has just hit. Each falls once on each target of the cast, whatever hits him again meanwhile.
+        /// </summary>
+        /// <param name="line">The spell's line that hit him: the added ones reach and fall off as it does.</param>
+        private static async Task StrikesAsync(NetworkStream stream, FightInstance fight, Fighter caster, int spell,
+                                               Managers.SpellEffect line, Fighter target, int away, bool critical)
+        {
+            if (fight.Strikes is not { } strikes || strikes.Caster != caster.Id || strikes.Spell != spell
+                || !Managers.EffectEngine.GrowsWithTheCaster(line.EffectId) || !target.IsAlive || !strikes.Struck.Add(target.Id)) return;
+            foreach (var (added, drawn) in strikes.Lines)
+            {
+                if (!target.IsAlive) return;
+                // No bonus of the spell's own goes on it: its base is its die.
+                await UnGolpeAsync(stream, fight, caster, spell, Ascendia.SpellAscension.RowOf(added, line), added.Element, target,
+                                   drawn, away, critical, capturedSpellBonus: 0, addedLine: true);
             }
         }
 
@@ -11524,7 +11573,8 @@ namespace Jondo.Unity.Server.Handlers
                                                Fighter target, int sacadoDelDado, int lejosDelCentro,
                                                bool critical, int? capturedSpellBonus = null,
                                                bool fulmina = false, bool fromTurnTrigger = false,
-                                               string turnTrigger = null, bool ignoreReappliedShield = false)
+                                               string turnTrigger = null, bool ignoreReappliedShield = false,
+                                               bool addedLine = false)
         {
             Fighter selectedTarget = target;
             // A copy goes at the first point of damage and takes none; a poison, which arrives
@@ -11648,6 +11698,11 @@ namespace Jondo.Unity.Server.Handlers
                 Program.LogDebug($"[Fight] Effect {efecto.EffectId} hits {sacadoDelDado}% of " +
                                  $"the {deQuien.VidaErosionada} eroded of {deQuien.Id}: {baseDamage}.");
             }
+
+            // Ascendia's "+5% base damage", on the die like a better spell's: neither a fixed amount
+            // nor a share of a life grows with it.
+            if (spell != 0 && !deSuVida && !addedLine)
+                baseDamage = Ascendia.SpellAscension.Grown(baseDamage, caster.Enhancement(spell, Jondo.Unity.World.Fights.SpellAspect.BaseDamagePercent));
 
             // And whatever has been added to THAT spell by a buff: effect 293, "+#3 basic damage".
             // Flecha Helada puts it on itself, so the second time it is cast it hits harder than
@@ -11814,6 +11869,22 @@ namespace Jondo.Unity.Server.Handlers
                 damage = Math.Max(0, (int)Math.Round(damage * Math.Max(0, porcentajeDelGolpe) / 100.0));
                 Program.LogDebug($"[Fight] {caster.Id} deals {porcentajeDelGolpe}% damage: " +
                                  $"{antesDelPorcentaje} becomes {damage}.");
+            }
+
+            // Ascendia's world difficulty, on what a monster deals the other side. A share of its own life
+            // is already of the multiplied life, and a share of the target's is not the monster's.
+            if (!fulmina)
+            {
+                bool eroded = Managers.EffectEngine.PegaSegunLoErosionado(efecto.EffectId);
+                damage = Ascendia.WorldDifficulty.Blow(caster, target, damage, Managers.EffectEngine.ModoDe(efecto.EffectId) switch
+                {
+                    _ when eroded => efecto.EffectId is >= 1118 and <= 1122
+                        ? Ascendia.WorldDifficulty.BlowFrom.AttackerLife : Ascendia.WorldDifficulty.BlowFrom.Target,
+                    Managers.EffectEngine.ModoDeDano.VidaDelLanzador => Ascendia.WorldDifficulty.BlowFrom.AttackerLife,
+                    Managers.EffectEngine.ModoDeDano.VidaDelObjetivo or Managers.EffectEngine.ModoDeDano.DanoSufrido
+                        => Ascendia.WorldDifficulty.BlowFrom.Target,
+                    _ => Ascendia.WorldDifficulty.BlowFrom.Attacker,
+                }, fight);
             }
 
             // THE KINDS OF THIS BLOW, for the rows that name one: "D" any, "DM"/"DCAC" from
@@ -12032,6 +12103,8 @@ namespace Jondo.Unity.Server.Handlers
                 }
             }
 
+            await AscendedLeechAsync(fight, caster, target, aplicado);
+
             // HurtAsync will send the life sheet only once, after all the spell's lines.
             // Here only this individual component is applied and announced.
 
@@ -12141,6 +12214,7 @@ namespace Jondo.Unity.Server.Handlers
         private static async Task AlMatarAsync(NetworkStream stream, FightInstance fight, Fighter killer, Fighter dead)
         {
             await RefreshPortalsAsync(fight);
+            await AscendedExplosionAsync(stream, fight, dead);
             if (killer == null || !killer.IsAlive || killer == dead) return;
             var antes = fight.TriggeringAttacker;
             fight.TriggeringAttacker = dead;
@@ -12265,6 +12339,7 @@ namespace Jondo.Unity.Server.Handlers
             await ChallengeWatcher.DamagedAsync(fight, quien, aplicado, caster, elemento,
                                                 shieldLoss: absorcion.ShieldLoss);
             await ATodosAsync(fight, CombatActions.Damage(caster.Id, efecto, quien.Id, aplicado, elemento, erosionado, absorcion.ShieldLoss));
+            await AscendedLeechAsync(fight, caster, quien, aplicado);
             await RefrescarLaVidaAsync(stream, fight, quien, caster);
             if (quien.IsAlive) return;
 
@@ -12323,6 +12398,7 @@ namespace Jondo.Unity.Server.Handlers
                                                    Fighter crashedInto = null)
         {
             if (quien == null || !quien.IsAlive || dano <= 0) return;
+            dano = Ascendia.WorldDifficulty.Blow(quienEmpuja, quien, dano, fight: fight);
 
             // The collision is a trigger whatever it costs: PD on the one pushed, and PMD too when he
             // crashed into a fighter; PPD on the one he was pushed into. Klim and Obsidiantre are
@@ -12387,6 +12463,7 @@ namespace Jondo.Unity.Server.Handlers
                                                 shieldLoss: absorcion.ShieldLoss);
 
             await ATodosAsync(fight, CombatActions.PushDamage(quienEmpuja.Id, quien.Id, aplicado, erosionado, absorcion.ShieldLoss));
+            await AscendedLeechAsync(fight, quienEmpuja, quien, aplicado);
 
             if (aplicado > 0 && quienEmpuja.TeamId != quien.TeamId) quien.LeHanPegado = true;
 
@@ -13866,6 +13943,9 @@ namespace Jondo.Unity.Server.Handlers
 
                 var monster = BuildMonsterFighter(member, fight.SiguienteIdDeInvocado(), cell);
                 shape(monster);
+                // A later wave is drawn again from the group whose Ascended Monsters came first: they are not met twice.
+                monster.Ascended = null;
+                Ascendia.WorldDifficulty.ScaleArrival(fight, monster);
                 monster.Wave = wave;
                 fight.Join(monster);
                 arrivals.Add(monster);
@@ -14343,6 +14423,9 @@ namespace Jondo.Unity.Server.Handlers
             // the map if he won; a lost fight ends the chain.
             ScriptedFightHandler.FightEnded(GameState.CharacterId, fight.FightId, won);
 
+            // And the lesson of Ascendia's tutorial it was.
+            await Ascendia.AscendiaTutorial.FightEndedAsync(session, fight, won);
+
             // And what the achievements count, set aside until the character is back on the map.
             AchievementWatcher.FightEnded(fight, won);
 
@@ -14402,7 +14485,7 @@ namespace Jondo.Unity.Server.Handlers
                 xpGained = suyo.Xp;
                 kamas = suyo.Kamas;
                 loot = suyo.Loot;
-                EntregarBotin(Managers.GuildRaidManager.ForTheBag(GameState.CharacterId, loot), out caidos, suyo.Perfect);
+                EntregarBotin(Managers.GuildRaidManager.ForTheBag(GameState.CharacterId, loot), out caidos, suyo.Perfect, fight);
             }
             else
             {
@@ -14846,7 +14929,7 @@ namespace Jondo.Unity.Server.Handlers
         /// rounds of interval at its grade one to two at grades two and three, and with the cache keyed
         /// only by spell the first character to cast set the number for all the others.
         /// </summary>
-        private static LimitesDelHechizo LimitesDe(int spellId, int level)
+        internal static LimitesDelHechizo LimitesDe(int spellId, int level)
         {
             if (spellId == 0) return new LimitesDelHechizo(DefaultCastCost, 0, 1, 0, 0, 0, 0, 0);
 
@@ -15090,6 +15173,9 @@ namespace Jondo.Unity.Server.Handlers
             await EngancheAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
             await NonPlayingSummonsAnswerAsync(stream, fight, ending, Managers.EffectEngine.AlAcabarElTurno);
 
+            // An Ascended Phantom hides now, still in its own turn: the row then falls as its next one starts.
+            await AscendedTurnEndAsync(fight, ending);
+
             // And the turn-end glyphs under him (402). His turn is over by then: what a glyph makes
             // him cast is put outside it and lives through his next turn.
             fight.CloseTheTurn();
@@ -15325,8 +15411,11 @@ namespace Jondo.Unity.Server.Handlers
                 // the monster's table, it is what the fight pays. The quantity comes from the level, in
                 // steps of 25 (see Managers.JondoCoin).
                 int monedas = Managers.JondoCoin.RewardFor(monster.Level);
-                loot.TryGetValue(Managers.JondoCoin.TemplateId, out int llevadas);
-                loot[Managers.JondoCoin.TemplateId] = llevadas + monedas;
+                if (monedas > 0)
+                {
+                    loot.TryGetValue(Managers.JondoCoin.TemplateId, out int llevadas);
+                    loot[Managers.JondoCoin.TemplateId] = llevadas + monedas;
+                }
 
                 // Today's Almanax raises the chances where its day says so (type 16): this monster,
                 // this place, what he wears.
@@ -15550,8 +15639,17 @@ namespace Jondo.Unity.Server.Handlers
         /// whether the item was already there, so five different items were five reads.
         /// </remarks>
         private static void EntregarBotin(Dictionary<int, int> loot, out List<PlayerItem> caidos,
-                                          IReadOnlyList<Managers.RandomLoot.Drop> perfect = null)
+                                          IReadOnlyList<Managers.RandomLoot.Drop> perfect = null, FightInstance fight = null)
         {
+            // Ascendia's shards go apart: all of them or none, and once per fight and character.
+            var shards = loot.Where(kv => Ascendia.AscensionShards.IsShard(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+            var paid = new List<PlayerItem>();
+            if (fight != null && shards.Count > 0)
+            {
+                loot = loot.Where(kv => !shards.ContainsKey(kv.Key)).ToDictionary(kv => kv.Key, kv => kv.Value);
+                paid = Ascendia.AscensionShards.PayLoot(fight, GameState.CharacterId, shards);
+            }
+
             // What is worn -- equipment, a dofus, a pet, a cosmetic -- drops as pieces of its own,
             // each with its effects rolled as a crafted one is (Forgemagic.Roll), or at its best with
             // an exo for the random loot's perfect pieces. Stacked with no effects, as it went
@@ -15607,6 +15705,7 @@ namespace Jondo.Unity.Server.Handlers
             }
             caidos = DatabaseManager.AddItemsToInventory(GameState.CharacterId, stacked);
             caidos.AddRange(pieces);
+            caidos.AddRange(paid);
             // Only what reached the bag: an item the base refused is not «added», and said so.
             var llegaron = caidos.GroupBy(p => p.ItemId).ToDictionary(g => g.Key, g => g.Count());
             foreach (var kv in loot)
@@ -15621,7 +15720,7 @@ namespace Jondo.Unity.Server.Handlers
                                       $"of {GameState.CharacterId}.");
             }
 
-            if (loot.Count == 0) return;
+            if (loot.Count == 0 && paid.Count == 0) return;
 
             var session = SessionContext.Current;
             session.State.SetInventory(DatabaseManager.LoadInventory(session.CharacterId));

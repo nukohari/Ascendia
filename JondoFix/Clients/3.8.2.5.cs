@@ -40,6 +40,15 @@ namespace JondoFix
         /// <summary>The map's manager, for the guards of CartographyManager; empty when this client does not need them.</summary>
         internal const string Cartography = "";
 
+        /// <summary>What InteractiveCellManager does with the cell under the pointer; empty: MapMouse leaves clicks alone.</summary>
+        internal const string CellUnderPointer = "";
+
+        /// <summary>What draws the mark on the cell clicked to walk to: not looked for in this client.</summary>
+        internal static UnityEngine.MeshRenderer ClickMark() => null;
+
+        /// <summary>Not known in this client: it keeps every cell of its own map.</summary>
+        internal static bool HookMapCells(HarmonyLib.Harmony harmony, System.Action<long, Il2CppSystem.Collections.Generic.List<Il2CppEditor.AleCore.Data.ClientCellData>> arrives) => false;
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bjwr);
         internal const string MenuShopPressed = nameof(BannerMenu.bjyn);
@@ -70,6 +79,10 @@ namespace JondoFix
         internal static Il2CppSystem.Collections.Generic.List<MonsterOfGroup> Underlings(this MonsterGroup group) => group.dsur;
         internal static int MonsterId(this MonsterOfGroup monster) => monster.ddvr;
         internal static int Grade(this MonsterOfGroup monster) => monster.ddvs;
+
+        /// <summary>The monsters drawn behind their group's leader: where this client keeps them is not known yet.</summary>
+        internal static System.Collections.Generic.List<UnityEngine.GameObject> Followers(UnityEngine.GameObject actor)
+            => new System.Collections.Generic.List<UnityEngine.GameObject>();
 
         // The shop.
         internal static Il2CppCore.UILogic.Web.Shop.Data.ShopArticleData Article(this ShopPurchase purchase) => purchase.dkjv;

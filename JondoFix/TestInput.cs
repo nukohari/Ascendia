@@ -442,7 +442,26 @@ namespace JondoFix
 
         private static unsafe void Queue() => InputSystem.QueueEvent(new InputEventPtr((InputEvent*)_buffer));
 
-        /// <summary>A MouseState sent as a state event: position (bottom-left origin), delta, scroll, buttons, clicks.</summary>
+        /// <summary>A mouse's whole state sent as an event of its own: position (bottom-left origin), delta, scroll, buttons, clicks and screen.</summary>
+        internal static void QueueMouse(Mouse mouse, Vector2 position, Vector2 delta, float scroll, ushort buttons, ushort clicks, ushort screen)
+        {
+            if (_buffer == IntPtr.Zero) _buffer = Marshal.AllocHGlobal(256);
+            const int stateSize = 30, size = 24 + stateSize;
+            Header("STAT", size, mouse.deviceId);
+            Marshal.WriteInt32(_buffer, 20, FourCC("MOUS"));
+            WriteFloat(24, position.x);
+            WriteFloat(28, position.y);
+            WriteFloat(32, delta.x);
+            WriteFloat(36, delta.y);
+            WriteFloat(40, 0f);
+            WriteFloat(44, scroll);
+            Marshal.WriteInt16(_buffer, 48, (short)buttons);
+            Marshal.WriteInt16(_buffer, 50, (short)screen);
+            Marshal.WriteInt16(_buffer, 52, (short)clicks);
+            Queue();
+        }
+
+        /// <summary>The harness's own mouse, moved and pressed.</summary>
         private static void Pointer(int x, int y, ushort buttons, bool press = false, float scroll = 0f)
         {
             if (_mouse == null) return;
@@ -452,19 +471,7 @@ namespace JondoFix
                 _clickCount = (ushort)(Time.unscaledTime - _lastPress < 0.4f ? _clickCount + 1 : 1);
                 _lastPress = Time.unscaledTime;
             }
-            const int stateSize = 30, size = 24 + stateSize;
-            Header("STAT", size, _mouse.deviceId);
-            Marshal.WriteInt32(_buffer, 20, FourCC("MOUS"));
-            WriteFloat(24, position.x);
-            WriteFloat(28, position.y);
-            WriteFloat(32, position.x - _position.x);
-            WriteFloat(36, position.y - _position.y);
-            WriteFloat(40, 0f);
-            WriteFloat(44, scroll);
-            Marshal.WriteInt16(_buffer, 48, (short)buttons);
-            Marshal.WriteInt16(_buffer, 50, 0);
-            Marshal.WriteInt16(_buffer, 52, (short)_clickCount);
-            Queue();
+            QueueMouse(_mouse, position, position - _position, scroll, buttons, _clickCount, 0);
             _position = position;
             _buttons = buttons;
         }

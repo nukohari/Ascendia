@@ -56,7 +56,7 @@ With the server stopped:
 .\ascendia\Test-Baseline.ps1
 ```
 
-It plays the server on a temporary copy of the data and should end with `25 passed, 0 failed, 0 not run`. Your own
+It plays the server on a temporary copy of the data and should end with `42 passed, 0 failed, 0 not run`. Your own
 accounts and characters are not touched.
 
 ## 4. Prepare the game client
@@ -104,8 +104,60 @@ the server cannot change it. Everything outside the game says Ascendia.
 | Gear | One roll per monster beaten, for a random piece within ten levels of it. Level 1-20: 25%, 21-50: 15%, 51-100: 10%, 101-150: 5%, 151-200: 2%. The 3x does not apply; prospecting, challenges and the Almanax do |
 
 Change them on the **Settings** page of the server window, then save and restart. Bonuses are percentages on top, so 200%
-is 3x. After an update from Phase 1, `Start-Server.ps1` adds these rates to `config\server_settings.json` once and keeps the
-old file beside it as `server_settings.json.before-rates`.
+is 3x. After an update, `Start-Server.ps1` adds the settings that are new to `config\server_settings.json` once and keeps the
+old file beside it, with the date in its name.
+
+## World difficulty
+
+Press the shield button in the grey box attached to the game's menu and choose one. In the chat, `.difficulty` shows yours and `.difficulty Mythic`
+changes it. The choices are Normal, Awakened,
+Exalted, Mythic, Ascendant and Transcendent. It is remembered, and cannot be changed during a fight. In a party the leader's
+choice counts. [BALANCE_CONFIG.md](../../BALANCE_CONFIG.md) has the figures and how to change them.
+
+## Ascended Monsters
+
+Some monsters are Ascended: Common, Uncommon, Rare, Epic or Legendary. They stand larger, on a
+glowing ring in the colour of their rarity. Hover over their group, or
+type `.ascended` in the chat, to see which they are and what their modifiers do. The fight's first messages list them, and
+`.ascended` works during it too.
+
+Each one you beat gives everybody who won a shard of its rarity. They are in your bag, and `.shards`
+in the chat counts them. A hundred of one are worth one of the next: click Seva by the Astrub zaap, choose to trade or talk to her first, lay your shards on
+the table and accept. What is over a whole hundred stays yours.
+
+## Spell Ascension
+
+Shards open up to three slots on a spell and unlock enhancements for it, and both stay for good. Change what is in the slots
+whenever you are not in a fight.
+
+Press the button with three crystals in the grey box attached to the game's menu. On the left are your spells, each with its
+three slots: dark is closed, an outline is open and empty, a colour is what is in it. Click a spell to see its figures before
+and after, open its next slot, and unlock enhancements, put them in and take them out. What costs shards asks "Sure?" first.
+
+The same from the chat:
+
+| Type | To |
+|---|---|
+| `.spell` | see your spells that have a slot |
+| `.spell Pressure` | see what that spell has, what it can take and the costs |
+| `.spell Pressure slot` | open its next slot |
+| `.spell Pressure unlock ap` | unlock an enhancement for it |
+| `.spell Pressure equip ap 1` | put it in slot 1 |
+| `.spell Pressure remove 1` | empty slot 1 |
+
+## Ascension levels
+
+Past level 200, fights above Normal difficulty give Ascension experience. The crystal button in the grey box attached to the menu, or
+`.ascension` in the chat, shows your level and what is left to the next.
+
+Every picture of Ascendia's (buttons, windows, emblem, rings) can be replaced with a PNG in `content\ascendia\icons`: the
+[list there](../../content/ascendia/icons/README.md) has the names and sizes.
+
+## One account at a time
+
+Only one account can play from an IP address at once. The launcher says so when a second one tries. If a game has just
+crashed, wait up to two minutes. To test two accounts on one computer, set `AccountsPerAddress` to 2 in
+`config\server_settings.json` and restart the server.
 
 ## If something goes wrong
 

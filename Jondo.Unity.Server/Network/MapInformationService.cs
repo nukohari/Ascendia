@@ -139,8 +139,11 @@ internal sealed class MapInformationService(IMapInformationBackend backend)
         // The next fight of a written chain, back on the map after winning the one before (the
         // Xelorium chest's second ambush), or an ambush on the way in: started during the map
         // reply, as the titan's.
-        public Task StartEntryFightAsync(GameSession session)
-            => ScriptedFightHandler.OnMapLoadedAsync(session);
+        public async Task StartEntryFightAsync(GameSession session)
+        {
+            await ScriptedFightHandler.OnMapLoadedAsync(session);
+            await Ascendia.AscendiaTutorial.OnMapLoadedAsync(session);
+        }
         // The guild's hall, and the guild a house of one's own is shared with.
         public async Task RestoreGuildHallAsync(GameSession session)
         {

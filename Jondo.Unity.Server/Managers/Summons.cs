@@ -247,6 +247,9 @@ namespace Jondo.Unity.Server.Managers
             }
 
             if (receta.Raza == OsamodasRace) InheritFromOsamodas(invocado, receta, quienInvoca);
+
+            // Ascendia: a monster's summons fight at the world difficulty it does.
+            Ascendia.WorldDifficulty.InheritFrom(quienInvoca, invocado);
         }
 
         /// <summary>The race of the Osamodas' creatures, 8070 to 8083: Tofus, Bouftous, Crapauds, Dragons and the rest.</summary>
