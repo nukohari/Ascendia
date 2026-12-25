@@ -36,12 +36,14 @@ namespace JondoFix
         }
 
         private static List<Own> _items;
-        private static bool _pictures = true, _told;
+        private static bool _pictures = true, _told, _petPlaced;
 
         /// <summary>From the mod's OnUpdate.</summary>
         internal static void Tick()
         {
-            if (Time.frameCount % 30 != 0 || _items != null && _items.Count == 0) return;
+            if (Time.frameCount % 30 != 0) return;
+            if (!_petPlaced) PlaceStarterPet();
+            if (_items != null && _items.Count == 0) return;
             _items ??= Read();
             foreach (var own in _items) if (own.Item == null) Place(own);
             if (_pictures && _items.Count > 0 && _items.All(o => o.Item != null)) KeepPictures();
@@ -63,6 +65,22 @@ namespace JondoFix
                     Name = item.GetProperty("name").GetString(), Description = item.GetProperty("description").GetString(), Picture = item.GetProperty("picture").GetString(),
                 });
             return items;
+        }
+
+        /// <summary>
+        /// The pet every character starts with (content/ascendia/starter_pet.json) is one of the game's own, and stays so but
+        /// for the level it asks: a new character that took it off could not put it on again.
+        /// </summary>
+        private static void PlaceStarterPet()
+        {
+            string file = JondoFixMod.DataFile(Path.Combine("content", "ascendia", "starter_pet.json"));
+            if (!File.Exists(file)) { _petPlaced = true; return; }
+            if (Il2CppCore.DataCenter.DataCenterModule.itemsDataRoot == null) return;
+            using var doc = JsonDocument.Parse(File.ReadAllText(file));
+            var item = ItemData.GetItemById(doc.RootElement.GetProperty("item").GetInt32());
+            if (item == null) return;
+            item.level = (byte)doc.RootElement.GetProperty("level").GetInt32();
+            _petPlaced = true;
         }
 
         /// <summary>The template made into ours, once the client has its items.</summary>

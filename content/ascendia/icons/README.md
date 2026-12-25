@@ -30,8 +30,6 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `divider.png` | 1200 x 24, transparent | The line between two parts of a window |
 | `shard_common.png`, `shard_uncommon.png`, `shard_rare.png`, `shard_epic.png`, `shard_legendary.png` | 256 x 256, transparent | The Ascension Shards, by the owner, in the bag and in every window that shows an item |
 | `spark_fragment.png`, `awakened_core.png`, `dormant_egg.png`, `spark_dofus.png` | 256 x 256, transparent | The three materials of the Spark Dofus and the Dofus itself, by the owner |
-| `snaggleflame.png` | 256 x 256, transparent | Snaggleflame, the pet every character starts with, by the owner |
-| `snaggleflame_hover.png`, `snaggleflame_fly.png` | 2592 x 1332 and 2592 x 1776, transparent | Snaggleflame hovering (72 frames) and flying on (4 poses of 24), each of 216 x 222 with its shadow, facing right, from the owner's flying drawing cut into parts that turn on their joints. `pet` in `../items.json` says how they are played |
 | `emblem.png` | 256 x 211, transparent, no empty margin | Over groups with an Ascended Monster whose rarity has no emblem of its own. Draw it in greys: it is tinted |
 | `aura.png` | 512 x 256, transparent | The ring under an Ascended Monster. In greys too |
 | `seva_face.png`, `aguria_face.png`, `dorrin_face.png` | 256 x 256, transparent | Their faces in the trade window, cut from their pictures. `face` in `../characters.json` names them |

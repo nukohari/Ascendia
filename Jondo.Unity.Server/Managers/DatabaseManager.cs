@@ -3509,6 +3509,7 @@ namespace Jondo.Unity.Server
         public static int ItemLevelRequirement(int gid)
         {
             if (gid <= 0) return 0;
+            if (Ascendia.StarterPet.Current is { } pet && pet.Item == gid) return pet.Level;
 
             try
             {

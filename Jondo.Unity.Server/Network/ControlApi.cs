@@ -93,8 +93,6 @@ namespace Jondo.Unity.Server.Network
                     case Prefijo + "monsters/tooltip": return ConSesion(cuerpo, cuenta => MonsterTooltip(cuerpo, cuenta));
                     // JondoFix's auras under the Ascended Monsters (ControlApiAscendedAuras.cs).
                     case Prefijo + "monsters/auras": return ConSesion(cuerpo, AscendedAuras);
-                    // JondoFix's pets of Ascendia's own beside their owners (ControlApiAscendiaPets.cs).
-                    case Prefijo + "ascendia/pets": return ConSesion(cuerpo, AscendiaPets);
                     // JondoFix's difficulty and Ascension buttons (ControlApiAscendiaHud.cs).
                     case Prefijo + "ascendia/hud": return ConSesion(cuerpo, AscendiaHud);
                     case Prefijo + "ascendia/enter": return ConSesion(cuerpo, EnterAscendia);

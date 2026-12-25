@@ -285,17 +285,16 @@ for the button to click. **None of these four has been seen in the real client y
 **First visit by the owner, 2026-12-24** (ec21672): both fights, the shard and the gift worked, but the client showed its own words in
 every talk, so nothing could be followed. **Not verified in the real client:** the forge and the completion window.
 
-## Snaggleflame, the pet every character starts with
+## The pet every character starts with
 
 | Part | How it works |
 | --- | --- |
-| The item | `content/ascendia/items.json`, over the unused template 21838: a pet of level 1 that gives 1 AP (`gives`), bound to its character. It does not eat or grow |
+| The pet | The Friendrake (16122), one of the game's own, which Jb chose. It is named in `content/ascendia/starter_pet.json`, which the client draws and moves as any pet. The starter's copy gives 1 AP and nothing else, is bound to its character, and does not eat or grow. The same pet from elsewhere is as the game made it |
 | Given | `Ascendia/StarterPet.cs`, once in a character's life (`gift:starter-pet` in `CharacterAscendiaMarks`): at creation, apart from JondoEmu's starting set, and at the server's next start to those from before. Worn at once, or in the bag when another pet or mount is worn |
-| On the map | `JondoFix/AscendiaPets.cs` draws it beside whoever the server names (`ascendia/pets`): worn, on foot, out of fights, with no other pet in the appearance window. `PetSteps.cs` flies it beside them, over to the other side when they turn round, and the tests fly the same code. Its frames are the owner's flying drawing cut into parts; the first version, which trotted behind, was turned down, and so was the second in the game: it swerved at each turn, was walked through and ran into its owner. Real walks last about a second and turn once or twice, so the third was made on walks taken from the server's log |
-| Its frames | Bent from the owner's one drawing: 24 standing, 16 walking, turned round to go left. It has no back, so it walks up the map as it walks across it |
+| Level | The game's pets ask for level 20. That one's is 1, on the server (`DatabaseManager.ItemLevelRequirement`) and in the client (`JondoFix/AscendiaItems.cs`), so that a new character can put it on again. This holds for every Friendrake |
+| Before it | Snaggleflame, the owner's own drawing, was taken out on 2026-12-25: its movement was turned down three times. At the next start each one becomes the new pet where it is |
 
-The owner asked for the Dragoone's animations. The client plays those with the Dragoone's own cut-up drawing, which one flat picture
-cannot take the place of. **Not verified in the real client:** its size, its distance and its pace there, and the pet's tooltip.
+**Not verified in the real client:** the pet beside its owner, its tooltip and the lowered level.
 
 ## Earlier answers: rates, professions and gear
 
