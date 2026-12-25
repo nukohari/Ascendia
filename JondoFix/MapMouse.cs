@@ -20,11 +20,11 @@ namespace JondoFix
     {
         /// <summary>For how long after a right click a left one is taken for the same press, in seconds.</summary>
         private const float SamePress = 0.25f;
-        private const int LoggedClicks = 60;
+        private const int LoggedClicks = 200;
 
-        private static bool _patched, _markHidden;
+        private static bool _patched, _markHidden, _markFailed;
         private static float _rightAt = -10f;
-        private static int _logged;
+        private static int _logged, _leftLogged;
 
         internal static void Tick()
         {
@@ -32,20 +32,27 @@ namespace JondoFix
 
             try
             {
+                // Put out of the scene rather than made invisible: Renderer.forceRenderingOff is not in this client.
                 var mark = ClientNames.ClickMark();
-                if (mark != null && !mark.forceRenderingOff)
+                if (mark != null && mark.gameObject.activeSelf)
                 {
-                    mark.forceRenderingOff = true;
+                    mark.gameObject.SetActive(false);
                     if (!_markHidden) MelonLogger.Msg("[JondoFix] Map: the mark on the cell walked to is hidden.");
                     _markHidden = true;
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                if (!_markFailed) MelonLogger.Warning($"[JondoFix] Map: the mark on the cell walked to is not hidden: {ex.Message}");
+                _markFailed = true;
+            }
 
             var mouse = Mouse.current;
             if (mouse == null) return;
             if (mouse.rightButton.isPressed || mouse.rightButton.wasReleasedThisFrame) _rightAt = Time.unscaledTime;
-            if (mouse.leftButton.wasReleasedThisFrame || mouse.rightButton.wasReleasedThisFrame)
+            // Left clicks alone are many: a few of them are enough, and they leave room for the right ones.
+            bool rightLetGo = mouse.rightButton.wasReleasedThisFrame;
+            if (rightLetGo || mouse.leftButton.wasReleasedThisFrame && _leftLogged++ < 40)
                 Log($"let go: left {mouse.leftButton.wasReleasedThisFrame}, right {mouse.rightButton.wasReleasedThisFrame}, by {mouse.name}");
         }
 
