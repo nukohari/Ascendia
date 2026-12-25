@@ -151,6 +151,19 @@ namespace JondoFix
             Save();
         }
 
+        /// <summary>
+        /// The game is closing: only the window is taken away, so that it does not stay on its screen should the game be
+        /// slow to go. The interface is left alone, and it opens again at the next login.
+        /// </summary>
+        internal static void Quit()
+        {
+            _off = true;
+            var host = _host;
+            _host = null;
+            try { host?.Close(); }
+            catch { }
+        }
+
         /// <summary>From the mod's OnUpdate, every frame.</summary>
         internal static void Tick()
         {

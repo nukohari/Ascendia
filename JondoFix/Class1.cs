@@ -767,6 +767,8 @@ namespace JondoFix
         private static int _auraErrors;
         private static int _hudErrors;
 
+        public override void OnApplicationQuit() => AscendiaCapsule.Quit();
+
         public override void OnUpdate()
         {
             // The test harness's pointer and keyboard, when the client was started for it.
