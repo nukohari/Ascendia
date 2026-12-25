@@ -11,6 +11,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `ascension.png` | 256 x 256, transparent | The Ascension button, also shown large in its window |
 | `spells.png` | 256 x 256, transparent | The Spell Ascension button |
 | `home.png` | 256 x 256, transparent | The home button, which leads to the tutorial island. Drawn for Ascendia |
+| `screens.png` | 256 x 256, transparent | The button that moves the game's panels to another screen. Drawn for Ascendia |
 | `menu_box.png` | 66 x 204 | The box behind the buttons, with the menu upright |
 | `menu_box_lying.png` | 204 x 66 | The same with the menu lying |
 | `menu_tile.png` | 64 x 64 | The square behind each button |

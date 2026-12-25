@@ -301,6 +301,27 @@ every talk, so nothing could be followed. **Not verified in the real client:** t
 
 Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, its 1 AP, and level 1 in its tooltip. **Not verified there:** the tooltip without the grey lines, and the pet following its owner.
 
+## The game's panels on another screen
+
+The fifth button of the Ascendia menu opens a window of Windows' own, which can stand on any screen. The player picks what goes
+in it: the minimap, the chat, the action bar, the other fixed panels and any game window that is open. Each is moved by the
+strip over it and sent back with its button; closing the window sends everything back. The choice and the places are kept in
+`UserData/AscendiaCapsule.json` in the client folder and taken up again at the next login.
+
+| What | Where and how |
+|---|---|
+| The panels | `JondoFix/AscendiaCapsule.cs`. The client's own element is moved to a second interface, drawn into a picture. It is not a copy |
+| The window | `JondoFix/CapsuleHost.cs`, on a thread of its own. It never takes the keyboard: a press on it brings the game forward |
+| The mouse | Handed to the Input System as the game's own mouse. The game is told it is over the interface, so nobody walks |
+| When it fails | After five errors it sends the panels back, closes, and writes why to the log |
+
+The mod compiles against client 3.6.10.11 with no warnings. The window alone was run under Wine: it opened, was dragged and
+resized, and reported left and right presses and the wheel. **Nothing of it has been seen in the real client.** To check there: that the
+panels are drawn and the right way up, clicks and the wheel in them, typing in the chat, the minimap's own dragging, tooltips and
+menus, a fight, a change of character, and the milliseconds a picture takes, which the log says once ("Panels on another screen").
+
+Known limits: an item cannot be dragged between the two screens, and the window has no button in the taskbar.
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are
