@@ -108,15 +108,28 @@ namespace Jondo.Unity.Server.Ascendia
             if (missing.Count > 0) return new(false, $"For the {dofus.Name} you still need " + string.Join(", ", missing.Select(m => $"{m.Count} {NameOf(m.Item)}")) + ".");
 
             var moves = recipe.Needs.SelectMany(n => BoundFirst(session, n.Item, n.Count)).ToList();
-            var gives = Effects(dofus.Ranks[0]);
-            if (recipe.Bound) gives.Add(Bound);
-            moves.Add(new(dofus.Item, 1, Forgemagic.Serialize(gives), Apart: true));
+            moves.Add(new(dofus.Item, 1, Forgemagic.Serialize(Made(recipe)), Apart: true));
 
             var stacks = AscensionShards.Change(session.CharacterId, moves, transaction => !recipe.Once || Put(transaction, session.CharacterId, MadeMark + id, 0));
             if (stacks == null) return new(recipe.Once && HasMade(session.CharacterId, id), "Your bag changed meanwhile. Try again.");
             await AscensionShards.ShowAsync(session, stacks);
             return new(true, $"You made the {dofus.Name}.");
         }
+
+        /// <summary>The effects of what a recipe makes: its first rank's, and its owner's if it is bound.</summary>
+        internal static List<Equipment.ItemEffect> Made(ForgeRecipe recipe)
+        {
+            var gives = Effects(Figures.DofusOf(recipe.Makes)!.Ranks[0]);
+            if (recipe.Bound) gives.Add(Bound);
+            return gives;
+        }
+
+        /// <summary>Whether an item of the bag can go into a recipe: one it asks for, plain or bound to the character.</summary>
+        internal static bool IsIngredient(Equipment.Item item)
+            => item.Position == Equipment.Bag && Figures.Recipes.Any(r => r.Needs.Any(n => n.Item == item.Template)) && Forgemagic.Serialize(item.Effects) is var effects && (effects == "[]" || effects == BoundOnly);
+
+        /// <summary>What a recipe takes, in words.</summary>
+        internal static string Describe(ForgeRecipe recipe) => string.Join(", ", recipe.Needs.Select(n => $"{n.Count} {NameOf(n.Item)}{(n.Count > 1 ? "s" : "")}"));
 
         // ─── Raising ────────────────────────────────────────────────────────────────────
 
@@ -184,7 +197,7 @@ namespace Jondo.Unity.Server.Ascendia
         private static int Held(GameSession session, int item, string effects)
             => Equipment.All(session).Where(i => i.Template == item && i.Position == Equipment.Bag && Forgemagic.Serialize(i.Effects) == effects).Sum(i => i.Quantity);
 
-        private static string NameOf(int item) => AscendiaItems.NameOf(item) ?? $"item {item}";
+        internal static string NameOf(int item) => AscendiaItems.NameOf(item) ?? $"item {item}";
 
         private static string? Hindrance(GameSession session) => !Enabled ? "The Ascended Forge is off on this server." : AscensionShards.Hindrance(session);
 

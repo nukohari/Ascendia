@@ -66,20 +66,36 @@ namespace Jondo.Unity.Server.Ascendia
 
         // ─── Forging ────────────────────────────────────────────────────────────────────
 
-        /// <summary>One piece and enough shards of one rarity become that piece Ascended.</summary>
+        /// <summary>One piece and enough shards of one rarity become that piece Ascended, and the materials of a recipe its Ascended Dofus.</summary>
         internal sealed class Anvil : Counter
         {
             public override string Key => "forge";
 
-            internal override string? Closed(GameSession session) => Shut();
+            internal override string? Closed(GameSession session) => Shut() ?? AscendiaTutorial.ForgeNotice(session);
 
-            internal override string Greeting(AscendiaCharacter who)
-                => $"Lay down one piece of gear and the shards of one rarity: {string.Join(", ", Tiers.Select(t => $"{t.Cost} {Rarities.Rarity(t.Rarity)!.Name} for +{t.Percent}%"))}. "
+            internal override string Greeting(GameSession session, AscendiaCharacter who)
+                => Next(session) is { } recipe
+                 ? $"To make the {AscendedForge.NameOf(recipe.Makes)}, lay down {AscendedForge.Describe(recipe)}, then confirm."
+                 : $"Lay down one piece of gear and the shards of one rarity: {string.Join(", ", Tiers.Select(t => $"{t.Cost} {Rarities.Rarity(t.Rarity)!.Name} for +{t.Percent}%"))}. "
                  + "AP, MP, range and summons stay as they are, and a piece is forged only once.";
 
             internal override string? Refuses(Equipment.Item item)
-                => AscensionShards.IsPlain(item) || Fits(item) ? null
-                 : TierOf(item.Effects) != null ? "This piece is already Ascended." : "Only gear with figures that can grow, and Ascension Shards.";
+                => AscensionShards.IsPlain(item) || Fits(item) || AscendedForge.IsIngredient(item) ? null
+                 : TierOf(item.Effects) != null ? "This piece is already Ascended." : "Only gear with figures that can grow, Ascension Shards and the materials of an Ascended Dofus.";
+
+            /// <summary>The first recipe a character has everything for and may still make; null for none.</summary>
+            internal static ForgeRecipe? Next(GameSession session)
+                => AscendiaBalance.Current.Forge.Recipes.FirstOrDefault(r => !(r.Once && AscendedForge.HasMade(session.CharacterId, r.Id))
+                    && r.Needs.All(n => AscendedForge.HeldForGift(session, n.Item) >= n.Count));
+
+            /// <summary>The recipe whose materials lie there, all of them and nothing else; more of one than it takes stays with its owner.</summary>
+            private static ForgeRecipe? Dofus(IReadOnlyList<(Equipment.Item Item, int Quantity)> laid)
+            {
+                if (!AscendedForge.Enabled || laid.Any(l => !AscendedForge.IsIngredient(l.Item))) return null;
+                var by = laid.GroupBy(l => l.Item.Template).ToDictionary(g => g.Key, g => g.Sum(l => l.Quantity));
+                // Of two with the same materials, the dearer one that is paid for.
+                return AscendiaBalance.Current.Forge.Recipes.OrderByDescending(r => r.Needs.Sum(n => n.Count)).FirstOrDefault(r => r.Needs.Count == by.Count && r.Needs.All(n => by.GetValueOrDefault(n.Item) >= n.Count));
+            }
 
             private static (Equipment.Item Piece, GearTier Tier)? Work(IReadOnlyList<(Equipment.Item Item, int Quantity)> laid)
             {
@@ -91,14 +107,23 @@ namespace Jondo.Unity.Server.Ascendia
             }
 
             internal override List<(int Item, int Count)> Offer(IReadOnlyList<(Equipment.Item Item, int Quantity)> laid)
-                => Work(laid) is { } work ? [(work.Piece.Template, 1)] : [];
+                => Work(laid) is { } work ? [(work.Piece.Template, 1)] : Dofus(laid) is { } recipe ? [(recipe.Makes, 1)] : [];
 
             internal override IReadOnlyList<Equipment.ItemEffect>? Shown(IReadOnlyList<(Equipment.Item Item, int Quantity)> laid)
-                => Work(laid) is { } work ? Forged(work.Piece.Effects, work.Tier) : null;
+                => Work(laid) is { } work ? Forged(work.Piece.Effects, work.Tier) : Dofus(laid) is { } recipe ? AscendedForge.Made(recipe) : null;
 
             internal override async Task<string?> MakeAsync(GameSession session, IReadOnlyList<(Equipment.Item Item, int Quantity)> laid)
             {
-                if (!Enabled || session.State.IsInFight || Work(laid) is not { } work) return null;
+                if (!Enabled || session.State.IsInFight) return null;
+                if (Dofus(laid) is { } recipe)
+                {
+                    // The forge makes nothing while an exchange is open, and this one is over.
+                    session.State.Barter = null;
+                    var result = await AscendedForge.CraftAsync(session, recipe.Id);
+                    if (result.Done) await AscendiaTutorial.MadeAsync(session, recipe.Id);
+                    return result.Said;
+                }
+                if (Work(laid) is not { } work) return null;
                 var stacks = AscensionShards.Change(session.CharacterId,
                 [
                     Taken(work.Piece, 1),
@@ -120,7 +145,7 @@ namespace Jondo.Unity.Server.Ascendia
 
             internal override string? Closed(GameSession session) => Shut();
 
-            internal override string Greeting(AscendiaCharacter who)
+            internal override string Greeting(GameSession session, AscendiaCharacter who)
                 => $"{who.Name} buys Ascended gear: {string.Join(", ", Tiers.Select(t => $"{t.Refund} {Rarities.Rarity(t.Rarity)!.Name}"))} shards for a piece of that rarity.";
 
             internal override string? Refuses(Equipment.Item item) => TierOf(item.Effects) != null ? null : "Only Ascended gear is bought here.";

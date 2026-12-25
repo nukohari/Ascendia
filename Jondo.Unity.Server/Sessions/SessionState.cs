@@ -512,9 +512,6 @@ namespace Jondo.Unity.Server
         /// <summary>Where it is in the tutorial's talks (Ascendia.AscendiaTutorial), or was when the window was closed.</summary>
         internal Ascendia.TutorialPlace? Tutorial { get; set; }
 
-        /// <summary>How many times Dorrin has asked for the tutorial's forge to be opened: JondoFix opens it when this goes up.</summary>
-        internal int TutorialForge { get; set; }
-
         /// <summary>The prism whose crystal window is open (PrismHandler.CrystalWindowAsync), or zero.</summary>
         public long OpenPrismCrystals { get; set; }
 

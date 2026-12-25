@@ -260,6 +260,9 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 - Ascended gear (`Ascendia/GearForge.cs`): one piece and one rarity's shards on Dorrin's table become the piece with 5 to 30% more, once. It
   stays the same item, with a line (effect 990) that names its rarity. Aguria, by the Astrub zaap, gives half the shards for it. AP, MP, range
   and summons do not grow. What the characters trade is a `Counter`, all in the game's own barter window. 45 of 45 in the baseline run.
+- The forge itself is the anvil beside Dorrin, a character that only trades (`"trades": "forge"`), in the same window: the materials of any
+  recipe in balance.json become its Dofus there, bound ones too. The tutorial's Spark Dofus is made so. If the client will not move a
+  bound item onto the table, Dorrin lays them out when spoken to (`AscendiaTutorial.LayOutAsync`). **Not seen in the real client yet.**
 - No Infernal Dofus yet: its recipe and costs are the owner's to give.
 
 ## The tutorial island
@@ -270,8 +273,9 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 | Progress | `CharacterTutorial`, one step at a time and never back. Each reward goes with its step, so a lost fight, a lost connection or a visit gives nothing twice |
 | Fights | Brannik's three, alone, on the board of Incarnam's zaap. Losing costs nothing |
 | Zaap | In every character's list, free both ways. `grounds.json` says where it stands |
+| Home button | The fourth of Ascendia's menu buttons (`ascendia/home`, `AscendiaGrounds.HomeAsync`): to the island from anywhere, but not out of a fight, an exchange, a conquest war or jail. Back by the island's zaap. **Not seen in the real client yet** |
 | Words | The owner's script, `content/ascendia/tutorial.json` (`TutorialWords.cs`). The server sends them as the question's parameters and `AscendiaTalk.cs` puts them in the client's talk window, as the statues' already were |
-| In the client | `AscendiaGuide.cs`: the quest's box with the objective, tips in the first fight, a golden marker over whoever is next, the menu's button lit up when it is needed, the forge's window, the completion window, and "Skip tutorial", which asks first |
+| In the client | `AscendiaGuide.cs`: the quest's box with the objective, tips in the first fight, a golden marker over whoever is next, the menu's button lit up when it is needed, the completion window, and "Skip tutorial", which asks first |
 
 `AscendiaTutorialTests` plays all of it against the server code: creation, every line and answer, a lost fight, the three wins, the
 enhancement, the craft, staying and leaving, a return, and the enhancement lesson for every class. `Ascendia.Smoke` talks to

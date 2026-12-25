@@ -10,7 +10,8 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `difficulty.png` | 256 x 256, transparent | The difficulty button |
 | `ascension.png` | 256 x 256, transparent | The Ascension button, also shown large in its window |
 | `spells.png` | 256 x 256, transparent | The Spell Ascension button |
-| `menu_box.png` | 66 x 204 | The box behind the three buttons, with the menu upright |
+| `home.png` | 256 x 256, transparent | The home button, which leads to the tutorial island. Drawn for Ascendia |
+| `menu_box.png` | 66 x 204 | The box behind the buttons, with the menu upright |
 | `menu_box_lying.png` | 204 x 66 | The same with the menu lying |
 | `menu_tile.png` | 64 x 64 | The square behind each button |
 | `menu_tile_open.png`, `menu_tile_hover.png` | 64 x 64 | The same while its window is open, and under the mouse |
@@ -40,7 +41,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `guide_marker.png` | 144 x 176, transparent | The golden marker over whoever the tutorial leads to next. Drawn for Ascendia |
 | `island.png` | 16:9, 3840 x 2160 at best, no transparency | The ground of the tutorial island, by the owner. `../grounds.json` says where it goes and which cells can be walked on. The present one was enlarged from 1344 x 756 |
 | `zaap.png` | 553 x 584, transparent | The zaap of the tutorial island, by the owner. It stands there as a character does (`../characters.json`) and a click on it opens the list of zaaps |
-| `anvil.png` | 512 x 426, transparent | Dorrin's anvil on the tutorial island, by the owner. It stands there as a character does too |
+| `anvil.png` | 512 x 426, transparent | The forge beside Dorrin on the tutorial island, by the owner. It stands there as a character does too, and a click on it opens the forge's window |
 | `fountain.png`, `paving.png` | 717 x 693, transparent | The Ascension Altar in the middle of the tutorial island, a fountain by the owner, and the loose stones round it. They are cut from one picture and have to stay the same size: the stones lie on the ground (`../grounds.json`), the fountain stands on it (`../characters.json`) |
 | `altar_loop.png` | 3840 x 1856, transparent | The altar with its water moving: 32 frames of 480 x 464, made from `fountain.png`. Take it away and the altar stands still |
 | `dummy.png`, `dummy_flipped.png` | 394 x 571, transparent | The training dummy, by the owner, and the same turned round |
