@@ -3,26 +3,33 @@ using System;
 namespace JondoFix
 {
     /// <summary>
-    /// How a pet of Ascendia's own flies beside its owner, in the map's units: abreast of it at whatever pace it goes, over
-    /// to its other side when it turns round, and hovering there when it stands.
+    /// How a pet of Ascendia's own flies beside its owner, in the map's units: at its side, setting off and slowing down
+    /// softly, and hovering there when it stands. When its owner turns back it lets them pass and comes after them.
     /// </summary>
-    /// <remarks>Without anything of the client's, so that the tests fly it too.</remarks>
+    /// <remarks>
+    /// Without anything of the client's, so that the tests fly it too. Most walks last about a second, turn once or twice
+    /// and start and stop at once: what it does must be calm for those, not for a long straight run.
+    /// </remarks>
     internal sealed class PetSteps
     {
-        /// <summary>How far to its owner's side it keeps: about half a cell, and closer by the second while they go straight across.</summary>
-        internal const float Aside = 60f, Closer = 16f;
+        /// <summary>How far to its owner's side it keeps: about three quarters of a cell, so that its nose is clear of them.</summary>
+        internal const float Aside = 70f;
         /// <summary>Farther than this its owner did not walk there: it is put beside it.</summary>
         internal const float Lost = 420f;
         /// <summary>Its beats of the wings to one loop of hovering, and the poses between hovering and full speed.</summary>
-        internal const int Beats = 3, Leans = 3;
-        /// <summary>The map's cells are twice as wide as high, so across its owner's way is this much up or down.</summary>
-        private const float Across = 22f;
-        /// <summary>It flies nearer the viewer than its owner by this, and behind its owner's back when it changes sides.</summary>
-        private const float Nearer = 8f, Round = 34f;
-        private const float Pull = 9f, Swing = 5f, Moving = 20f, FullSpeed = 240f, Slice = 1 / 90f;
+        internal const int Beats = 3, Leans = 4;
+        /// <summary>It changes sides once its owner has gone back this far: more than one step of a zigzag, which is 43.</summary>
+        private const float Back = 50f;
+        /// <summary>It flies lower on the map than its owner by this, and higher while they pass each other.</summary>
+        private const float Nearer = 8f, Over = 26f;
+        /// <summary>How firmly it is drawn to its place, and how much of its owner's pace it takes on: less than all, so that it slows down into its place and not past it.</summary>
+        private const float Pull = 8f, Along = 0.55f;
+        private const float FullSpeed = 260f, Turning = 0.24f, Slice = 1 / 90f;
 
         internal float X { get; private set; }
         internal float Y { get; private set; }
+        /// <summary>How wide it is drawn: 1 facing right, -1 facing left, and in between while it turns round.</summary>
+        internal float Turn { get; private set; }
         internal bool FacesLeft { get; private set; }
         /// <summary>From 0, hovering, to 1, flying at full speed.</summary>
         internal float Lean { get; private set; }
@@ -30,18 +37,19 @@ namespace JondoFix
         internal float Phase { get; private set; }
 
         private bool _placed;
-        private float _ownerX, _ownerY, _paceX, _paceY, _speedX, _speedY, _sideX, _sideY, _toX, _toY;
+        private int _pose;
+        private float _ownerX, _ownerY, _paceX, _paceY, _speedX, _speedY, _farthest;
 
         /// <summary>Beside its owner at once, on its left.</summary>
         internal void Place(float ownerX, float ownerY)
         {
-            _sideX = _toX = -Aside;
-            _sideY = _toY = -Nearer;
-            X = ownerX + _sideX;
-            Y = ownerY + _sideY;
-            _ownerX = ownerX;
+            X = ownerX - Aside;
+            Y = ownerY - Nearer;
+            _ownerX = _farthest = ownerX;
             _ownerY = ownerY;
             _paceX = _paceY = _speedX = _speedY = Lean = 0f;
+            _pose = 0;
+            Turn = 1f;
             FacesLeft = false;
             _placed = true;
         }
@@ -64,56 +72,42 @@ namespace JondoFix
             }
             _ownerX = ownerX;
             _ownerY = ownerY;
+            // A pose is left only when well into the next one, so that it does not flicker between two.
+            if (Math.Abs(Lean * Leans - _pose) > 0.65f) _pose = (int)Math.Round(Lean * Leans);
             float beat = hoverSeconds / Beats + (flySeconds - hoverSeconds / Beats) * Lean;
             Phase = (Phase + seconds / (beat * Beats)) % 1f;
         }
 
         private void Fly(float paceX, float paceY, float seconds)
         {
-            // Its owner's pace, without the unevenness of single frames.
-            float ease = Ease(12f, seconds);
+            float ease = Ease(20f, seconds);
             _paceX += (paceX - _paceX) * ease;
             _paceY += (paceY - _paceY) * ease;
-            float pace = (float)Math.Sqrt(_paceX * _paceX + _paceY * _paceY);
-            if (pace > Moving)
+
+            // The side away from where its owner goes. How far they went decides it, so the steps of a zigzag do not.
+            _farthest = FacesLeft ? Math.Min(_farthest, _ownerX) : Math.Max(_farthest, _ownerX);
+            if (Math.Abs(_ownerX - _farthest) > Back)
             {
-                float alongX = _paceX / pace, alongY = _paceY / pace;
-                // Straight up or down it keeps the side it is on and looks where it looked.
-                if (Math.Abs(alongX) > 0.25f)
-                {
-                    FacesLeft = alongX < 0f;
-                    float aside = Aside - Closer * Math.Clamp((Math.Abs(alongX) - 0.9f) * 10f, 0f, 1f);
-                    _toX = FacesLeft ? aside : -aside;
-                }
-                _toY = Across * Math.Clamp(alongX * alongX * alongY / 0.36f, -1f, 1f) - Nearer;
+                FacesLeft = !FacesLeft;
+                _farthest = _ownerX;
             }
-            else
-            {
-                _toX = _toX < 0f ? -Aside : Aside;
-                _toY = -Nearer;
-            }
-            ease = Ease(Swing, seconds);
-            float beforeX = _sideX, beforeY = Height();
-            _sideX += (_toX - _sideX) * ease;
-            _sideY += (_toY - _sideY) * ease;
-            // Drawn to its place, and going as its place goes, so that it does not fall behind.
-            float wantX = _paceX + (_sideX - beforeX) / seconds, wantY = _paceY + (Height() - beforeY) / seconds;
-            _speedX += (Pull * Pull * (_ownerX + _sideX - X) + 2 * Pull * (wantX - _speedX)) * seconds;
-            _speedY += (Pull * Pull * (_ownerY + Height() - Y) + 2 * Pull * (wantY - _speedY)) * seconds;
+            Turn = FacesLeft ? Math.Max(-1f, Turn - 2f * seconds / Turning) : Math.Min(1f, Turn + 2f * seconds / Turning);
+
+            float aside = (X - _ownerX) / Aside, toX = _ownerX + (FacesLeft ? Aside : -Aside);
+            float toY = _ownerY - Nearer + (Nearer + Over) * Math.Max(0f, 1f - aside * aside * 1.6f);
+            _speedX += (Pull * Pull * (toX - X) + 2 * Pull * (Along * _paceX - _speedX)) * seconds;
+            _speedY += (Pull * Pull * (toY - Y) + 2 * Pull * (Along * _paceY - _speedY)) * seconds;
             X += _speedX * seconds;
             Y += _speedY * seconds;
-            Lean += (Math.Min(1f, Distance(_speedX, _speedY) / FullSpeed) - Lean) * Ease(7f, seconds);
+            Lean += (Math.Min(1f, Distance(_speedX, _speedY) / FullSpeed) - Lean) * Ease(5f, seconds);
         }
 
-        private float Height() => _sideY + Round * Math.Max(0f, 1f - _sideX * _sideX / (Aside * Aside));
-
-        /// <summary>Which frame to show: of hovering, or of flying, whose frames are one beat for each of the leans in turn.</summary>
+        /// <summary>Which frame to show: of hovering, or of flying, whose frames are one beat for each of the poses in turn.</summary>
         internal (bool Flies, int Frame) Shows(int hoverFrames, int flyFrames)
         {
-            int lean = (int)Math.Round(Lean * Leans);
-            if (lean == 0) return (false, Math.Min((int)(Phase * hoverFrames), hoverFrames - 1));
+            if (_pose == 0) return (false, Math.Min((int)(Phase * hoverFrames), hoverFrames - 1));
             int beat = flyFrames / Leans;
-            return (true, (lean - 1) * beat + Math.Min((int)(Phase * Beats % 1f * beat), beat - 1));
+            return (true, (_pose - 1) * beat + Math.Min((int)(Phase * Beats % 1f * beat), beat - 1));
         }
 
         private static float Ease(float rate, float seconds) => 1f - (float)Math.Exp(-rate * seconds);

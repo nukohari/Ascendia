@@ -164,15 +164,17 @@ namespace JondoFix
             if (kind.Hover.Sprites.Length == 0 || kind.Fly.Sprites.Length == 0) return;
             var (flies, frame) = steps.Shows(kind.Hover.Sprites.Length, kind.Fly.Sprites.Length);
             drawn.Figure.sprite = (flies ? kind.Fly : kind.Hover).Sprites[frame];
-            drawn.Figure.flipX = steps.FacesLeft;
             drawn.Holder.transform.position = new Vector3(steps.X, steps.Y, at.z);
+            // It turns round as a sheet of paper does, never quite edge on.
+            float width = Math.Max(0.12f, Math.Abs(steps.Turn));
+            drawn.Holder.transform.localScale = new Vector3(steps.Turn < 0f ? -width : width, 1f, 1f);
 
             if (drawn.Figure.sortingLayerID != drawn.Model.sortingLayerID) drawn.Figure.sortingLayerID = drawn.Model.sortingLayerID;
             if (drawn.Figure.sortingOrder != drawn.Model.sortingOrder) drawn.Figure.sortingOrder = drawn.Model.sortingOrder;
             var material = drawn.Model.sharedMaterial;
             if (material == null || material.renderQueue <= 0) return;
-            // Lower on the map is in front.
-            int queue = material.renderQueue + (steps.Y > at.y ? -1 : 1);
+            // Behind its owner always: it never covers them, and where they do not touch it makes no difference.
+            int queue = material.renderQueue - 1;
             if (drawn.Figure.material.renderQueue != queue) drawn.Figure.material.renderQueue = queue;
         }
 
