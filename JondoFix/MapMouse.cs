@@ -76,9 +76,10 @@ namespace JondoFix
             catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Map: menus not followed: {ex.Message}"); }
         }
 
-        /// <summary>Whether the client may look at the cell under the pointer this frame: not when a right click is let go as a left one.</summary>
+        /// <summary>Whether the client may look at the cell under the pointer this frame: not when a right click is let go as a left one, nor while the mouse is on the window of another screen.</summary>
         public static bool BeforeCell()
         {
+            if (AscendiaCapsule.PointerOver) return false;
             try
             {
                 var mouse = Mouse.current;

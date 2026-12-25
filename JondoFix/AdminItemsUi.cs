@@ -711,7 +711,8 @@ namespace JondoFix
             {
                 var document = documents[i]?.TryCast<UIDocument>();
                 var root = document?.rootVisualElement;
-                if (root == null) continue;
+                // A window of the game's that stands on another screen is no guide to where one opens here.
+                if (root == null || AscendiaCapsule.Owns(document)) continue;
 
                 if (!_layersLogged)
                 {
@@ -1272,7 +1273,7 @@ namespace JondoFix
 
         public static void SayOverUi(ref bool __result)
         {
-            if (!PointerOver && !AscendiaWindow.PointerOver) return;
+            if (!PointerOver && !AscendiaWindow.PointerOver && !AscendiaCapsule.PointerOver) return;
             __result = true;
             if (_overUiAsked) return;
             _overUiAsked = true;
@@ -1281,7 +1282,7 @@ namespace JondoFix
 
         public static void SayNoButton(ref bool __result)
         {
-            if (!PointerOver && !AscendiaWindow.PointerOver) return;
+            if (!PointerOver && !AscendiaWindow.PointerOver && !AscendiaCapsule.PointerOver) return;
             bool was = __result;
             __result = false;
             if (!was || _buttonAsked) return;
