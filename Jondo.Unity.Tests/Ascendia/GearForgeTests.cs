@@ -46,6 +46,35 @@ public sealed class GearForgeTests : IDisposable
     }
 
     [Fact]
+    public async Task Any_recipe_of_the_balance_file_is_made_there_from_plain_materials()
+    {
+        var before = AscendiaBalance.Current;
+        var spark = before.Forge.Recipes.Single();
+        AscendiaBalance.UseForTests(new AscendiaBalance
+        {
+            AscendedMonsters = before.AscendedMonsters,
+            Forge = new ForgeFigures { Dofus = before.Forge.Dofus, Gear = before.Forge.Gear, Recipes = [spark, new ForgeRecipe("later", spark.Makes, [new(Resource, 4), new(Rare, 10)])] },
+        });
+        try
+        {
+            var me = Playing();
+            Give(me, Rare, 25);
+            Give(me, Resource, 9);
+            for (int made = 1; made <= 2; made++)
+            {
+                await Counter.Of("forge")!.OpenAsync(me, Smith);
+                await NpcBarterHandler.MoveAsync(me, 4, Uid(me, Resource));
+                Assert.Empty(me.State.Barter!.Offer);
+                await NpcBarterHandler.MoveAsync(me, 10, Uid(me, Rare));
+                Assert.Equal([(spark.Makes, 1)], me.State.Barter.Offer);
+                await NpcBarterHandler.ReadyAsync(me, true);
+                Assert.Equal((made, 9 - 4 * made, 25 - 10 * made), (Equipment.HowMany(me, spark.Makes), Equipment.HowMany(me, Resource), Equipment.HowMany(me, Rare)));
+            }
+        }
+        finally { AscendiaBalance.UseForTests(before); }
+    }
+
+    [Fact]
     public async Task A_piece_and_its_shards_become_the_piece_Ascended_as_the_table_showed_it()
     {
         var me = Playing();

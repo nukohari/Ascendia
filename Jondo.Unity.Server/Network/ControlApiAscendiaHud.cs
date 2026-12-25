@@ -55,16 +55,16 @@ namespace Jondo.Unity.Server.Network
         }
 
         /// <summary>The "Begin Your Adventure" of the tutorial's last screen (JondoFix's AscendiaGuide.cs).</summary>
-        private static Respuesta EnterAscendia(long account) => InTheTutorial(account, async me => await AscendiaTutorial.EnterAsync(me) ? "" : null);
+        private static Respuesta EnterAscendia(long account) => InItsTurn(account, async me => await AscendiaTutorial.EnterAsync(me) ? "" : null);
 
         /// <summary>The "Skip tutorial" of its box, already confirmed there.</summary>
-        private static Respuesta SkipTutorial(long account) => InTheTutorial(account, async me => await AscendiaTutorial.SkipAsync(me) ? "" : null);
+        private static Respuesta SkipTutorial(long account) => InItsTurn(account, async me => await AscendiaTutorial.SkipAsync(me) ? "" : null);
 
-        /// <summary>The "Craft" of its forge.</summary>
-        private static Respuesta CraftInTutorial(long account) => InTheTutorial(account, AscendiaTutorial.CraftAsync);
+        /// <summary>The home button. Why it did not is told in the chat, as the button has no window.</summary>
+        private static Respuesta GoHome(long account) => InItsTurn(account, async me => await AscendiaGrounds.HomeAsync(me));
 
         /// <param name="act">What to tell the player once done; null when it is not the moment for it.</param>
-        private static Respuesta InTheTutorial(long account, Func<GameSession, Task<string?>> act)
+        private static Respuesta InItsTurn(long account, Func<GameSession, Task<string?>> act)
         {
             if (InTheWorld(account) is not { } me) return Mal(409, "world");
             if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");

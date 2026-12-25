@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
+using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
@@ -61,6 +62,35 @@ namespace Jondo.Unity.Server.Ascendia
             int landed = TeleportHandler.ToMapAsync(me, there ? Zaap : island.Map, there ? BesideZaap : island.Arrive).GetAwaiter().GetResult();
             if (landed < 0) return "The map could not be loaded.";
             return there ? "" : "Write .island again to go back to the Astrub zaap.";
+        }
+
+        /// <summary>
+        /// The home button: to the island from wherever the character is. It goes back out by the island's zaap, which is free.
+        /// Not out of a fight, an exchange or a conquest war, nor for a prisoner; why is told in the chat.
+        /// </summary>
+        /// <returns>What to tell the player as well; empty when there is nothing.</returns>
+        internal static async Task<string> HomeAsync(GameSession me)
+        {
+            using var scope = SessionContext.Push(me);
+            var island = WithZaap.FirstOrDefault();
+            string? why = island == null ? "There is no island on this server."
+                : me.State.IsInFight || me.State.FightId != 0 || me.State.SpectatingFightId != 0 ? "You cannot leave during a fight."
+                : me.State.MapId == island.Map ? AscendiaTutorial.HoldNotice(me) ?? "You are on the island. Its zaap takes you back out into the world, for free."
+                : AscensionShards.Hindrance(me);
+            if (why != null)
+            {
+                await Counter.SayAsync(me, why);
+                return why;
+            }
+            if (await ConquestHandler.HoldsInAsync(me, ConquestHandler.NoTeleportInAWar)) return "";
+            if (me.State.OpenActorDialogue != 0 || me.State.LastNpcReplies.Count > 0)
+            {
+                me.State.OpenActorDialogue = 0;
+                me.State.LastNpcReplies = [];
+                await NpcHandler.CloseAsync(me);
+            }
+            await TeleportHandler.ToMapAsync(me, island!.Map, island.Arrive);
+            return "";
         }
 
         /// <summary>The file as it is now; none without it, and the last good ones while it cannot be read.</summary>

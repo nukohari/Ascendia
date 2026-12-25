@@ -103,7 +103,7 @@ Under `forge`. Items are those of [items.json](content/ascendia/items.json).
 
 | Name | What it does |
 |---|---|
-| `recipes` | What the forge makes: `makes` a Dofus of the list below at its first rank, from `needs`. `bound` ties it to its maker, `once` lets each character make one |
+| `recipes` | What the forge makes: `makes` a Dofus of the list below at its first rank, from `needs`. `bound` ties it to its maker, `once` lets each character make one. Another one added here can be made at the island's forge without any code; of two with the same materials, the dearer one that is paid for is made |
 | `dofus` | Each rank `gives` its whole figures (vitality, strength, intelligence, chance, agility, wisdom, prospecting) and `cost`s shards. The Spark Dofus' figures are the design's; 200 Common and 200 Uncommon **await the owner's word** |
 | `gifts` | What the tutorial gives a character once: bound `items`, free first `slots` and `unlocks` at the price of `firstUnlock`. Items lost before the recipe `until` is made are given again, and those `forUnlock` until that first enhancement is unlocked |
 | `gear` | Ascended gear, the owner's figures: `percent` more on a normal piece's figures and weapon damage for `cost` shards of its rarity, once. Aguria gives `refund` back, which has to be less. AP, MP, range and summons stay as they are |

@@ -296,10 +296,9 @@ namespace Jondo.Unity.Server.Ascendia
                 case ("materials", Materials):
                     if (!await GiveWonAsync(session)) break;
                     await NextAsync(session, step);
-                    session.State.TutorialForge++;
                     break;
                 case ("craft", Craft):
-                    if (await GiveWonAsync(session)) session.State.TutorialForge++;
+                    if (await GiveWonAsync(session)) return () => LayOutAsync(session, who);
                     break;
                 // Made, and the step lost with the connection.
                 case ("crafted", Craft) when AscendedForge.HasMade(me, Recipe):
@@ -383,24 +382,53 @@ namespace Jondo.Unity.Server.Ascendia
 
         // ─── The forge ──────────────────────────────────────────────────────────────────
 
-        /// <summary>The "Craft" of the forge's window (JondoFix's AscendiaGuide.cs). What to tell the player; null when it is not the moment for it.</summary>
-        internal static async Task<string?> CraftAsync(GameSession session)
+        /// <summary>Why the forge does nothing for a player yet; null once Dorrin has shown it, and for whoever only visits.</summary>
+        internal static string? ForgeNotice(GameSession session)
+            => session.CharacterId > 0 && Of(session.CharacterId) is { Required: true, Step: < Craft } ? "Dorrin will show you the forge when it is time. Follow the golden marker." : null;
+
+        /// <summary>Something came off the forge.</summary>
+        internal static async Task MadeAsync(GameSession session, string recipe)
         {
-            using var scope = SessionContext.Push(session);
-            if (session.State.IsInFight || session.MapId != Island?.Map || Of(session.CharacterId).Step != Craft) return null;
-            if (!await GiveWonAsync(session)) return "Make some room in your inventory first.";
-            var result = await AscendedForge.CraftAsync(session, Recipe);
-            if (result.Done) await NextAsync(session, Craft);
-            return result.Said;
+            if (recipe == Recipe && Of(session.CharacterId).Step == Craft) await NextAsync(session, Craft);
         }
 
-        private static object? RecipeOf(GameSession session)
-            => AscendiaBalance.Current.Forge.Recipe(Recipe) is not { } spark ? null : new
+        /// <summary>How long the client's window takes to be there for what is laid in it.</summary>
+        private const int WindowOpens = 600;
+
+        /// <summary>Dorrin's own table, with the materials laid out on it: for whoever does not know how, or cannot move them there.</summary>
+        private static async Task LayOutAsync(GameSession session, AscendiaCharacter who)
+        {
+            if (Counter.Of(who.Trades) is not { } counter || AscendiaBalance.Current.Forge.Recipe(Recipe) is not { } recipe) return;
+            await counter.OpenAsync(session, who);
+            if (session.State.Barter?.Counter != counter) return;
+            await Task.Delay(WindowOpens);
+            foreach (var need in recipe.Needs)
             {
-                makes = spark.Makes,
-                name = AscendiaItems.NameOf(spark.Makes),
-                needs = spark.Needs.Select(n => new { item = n.Item, name = AscendiaItems.NameOf(n.Item), have = Math.Min(n.Count, Equipment.HowMany(session, n.Item)), need = n.Count }),
-            };
+                int left = need.Count;
+                // Those bound to the character first, as the forge takes them.
+                foreach (var item in Equipment.All(session).Where(i => i.Template == need.Item && AscendedForge.IsIngredient(i)).OrderByDescending(i => i.Effects.Count).ToList())
+                {
+                    int now = Math.Min(left, item.Quantity);
+                    if (now == 0) break;
+                    await NpcBarterHandler.MoveAsync(session, now, item.Uid);
+                    left -= now;
+                }
+            }
+        }
+
+        /// <summary>The craft step by step, as far as it is.</summary>
+        private static (string Text, bool Done)[] CraftSteps(GameSession session)
+        {
+            if (AscendiaBalance.Current.Forge.Recipe(Recipe) is not { } recipe) return [];
+            bool made = AscendedForge.HasMade(session.CharacterId, Recipe);
+            var table = session.State.Barter is { Counter.Key: "forge" } open ? open : null;
+            return
+            [
+                ("Click the forge beside Dorrin.", made || table != null),
+                ($"Lay down {AscendedForge.Describe(recipe)}.", made || table?.Offer.Any(o => o.Item == recipe.Makes) == true),
+                ("Confirm to make the Spark Dofus.", made),
+            ];
+        }
 
         // ─── The fights ─────────────────────────────────────────────────────────────────
 
@@ -480,7 +508,7 @@ namespace Jondo.Unity.Server.Ascendia
         ];
 
         /// <summary>
-        /// What JondoFix shows of it: the quest's box, whom the marker is over, the menu button to light up, the forge and the
+        /// What JondoFix shows of it: the quest's box, whom the marker is over, the menu button to light up and the
         /// last screen; in the first fight, how to fight. Null off the island and for whoever is only visiting.
         /// </summary>
         internal static object? Hud(GameSession session)
@@ -504,19 +532,18 @@ namespace Jondo.Unity.Server.Ascendia
                 ],
                 Equip => [("In Spell Ascension, equip the enhancement you unlocked.", SpellAscension.WearsAny(me))],
                 AwakenedFight => [("Open World Difficulty and choose Awakened.", AwakenedChosen(session))],
-                Craft => [("Open the forge and craft the Spark Dofus.", AscendedForge.HasMade(me, Recipe))],
+                Craft => CraftSteps(session),
                 Wear => [("Open your inventory and put on the Spark Dofus.", WearsSpark(session))],
                 _ => Array.Empty<(string Text, bool Done)>(),
             };
             bool ready = steps.All(s => s.Done);
             return Box(now.Chapter, ready ? now.Goal : now.First!,
                 steps: steps,
-                // Nobody has anything to say before it is done, but for Dorrin, who opens the forge again.
-                target: ready || step == Craft ? AscendiaCharacters.OnMap(session.MapId).FirstOrDefault(c => c.Role == now.Who)?.ContextId ?? 0 : 0,
+                tips: step == Craft && !ready ? ["Need a hand? Speak to Dorrin, who lays the materials out for you."] : null,
+                // Nobody has anything to say before it is done; what Dorrin asks for is done at the forge.
+                target: AscendiaCharacters.OnMap(session.MapId).FirstOrDefault(c => ready ? c.Role == now.Who : step == Craft && c.Role == null && c.Trades == "forge")?.ContextId ?? 0,
                 highlight: ready ? "" : step switch { Unlock or Equip => "spells", AwakenedFight => "difficulty", _ => "" },
                 skip: step < Finished && MaySkip(session),
-                forge: session.State.TutorialForge,
-                recipe: step == Craft && !ready ? RecipeOf(session) : null,
                 finished: step >= Finished,
                 done: step < Finished ? null :
                 [
@@ -529,7 +556,7 @@ namespace Jondo.Unity.Server.Ascendia
         }
 
         private static object Box(int chapter, string goal, (string Text, bool Done)[]? steps = null, string[]? tips = null, long target = 0, string highlight = "",
-            bool skip = false, int forge = 0, object? recipe = null, bool finished = false, string[]? done = null) => new
+            bool skip = false, bool finished = false, string[]? done = null) => new
             {
                 quest = Quest,
                 chapter,
@@ -540,8 +567,6 @@ namespace Jondo.Unity.Server.Ascendia
                 target,
                 highlight,
                 skip,
-                forge,
-                recipe,
                 finished,
                 done = done ?? [],
             };

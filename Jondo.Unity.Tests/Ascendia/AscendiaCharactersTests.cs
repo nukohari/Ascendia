@@ -55,6 +55,12 @@ public sealed class AscendiaCharactersTests
                 Assert.Equal((c.Messages.Count, c.Replies!.Count), (c.Messages.Distinct().Count(), c.Replies.Distinct().Count()));
                 return;
             }
+            if (c.Talk == null && c.Role == null && c.Trades != null)
+            {
+                // Only the click that opens its trade.
+                Assert.Equal([Npcs.Talk], template.RootElement.GetProperty("actions").GetProperty("Array").EnumerateArray().Select(a => a.GetInt32()));
+                return;
+            }
             if (c.Talk == null && c.Role == null)
             {
                 Assert.Equal((0, 0, 0), (Length("actions"), Length("dialogMessages"), Length("dialogReplies")));

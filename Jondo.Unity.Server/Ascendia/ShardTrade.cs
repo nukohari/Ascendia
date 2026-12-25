@@ -32,7 +32,7 @@ namespace Jondo.Unity.Server.Ascendia
 
             internal override string? Closed(GameSession session) => AscensionShards.Enabled ? null : "Ascension Shards are off on this server.";
 
-            internal override string Greeting(AscendiaCharacter who) => $"{who.Name} gives 1 Ascension Shard of the next rarity for {Figures.ShardsForNext} of one.";
+            internal override string Greeting(GameSession session, AscendiaCharacter who) => $"{who.Name} gives 1 Ascension Shard of the next rarity for {Figures.ShardsForNext} of one.";
 
             internal override string? Refuses(Equipment.Item item) => AscensionShards.IsPlain(item) ? null : "Only Ascension Shards can be traded here.";
 

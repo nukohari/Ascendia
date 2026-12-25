@@ -120,17 +120,39 @@ public sealed class AscendiaTutorialTests : IDisposable
         AscendiaTutorial.ForgetCache();
         for (int i = 0; i < 3; i++) await AscendiaTutorial.OnMapLoadedAsync(session);
         Assert.Equal((AscendiaTutorial.AfterAwakened, 3, 1), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Fragment), Equipment.HowMany(session, Common)));
-        Assert.Null(await AscendiaTutorial.CraftAsync(session));
+        // The materials are there, but Dorrin has not shown the forge yet.
+        var forge = AscendiaCharacters.OnMap(Island.Map).Single(c => c.Name == "Forge");
+        await AscendiaCharacters.InteractAsync(session, forge, Npcs.Talk);
+        Assert.Null(session.State.Barter);
         await HearAsync(session, "brannik", "damned");
 
         await HearAsync(session, "dorrin", "materials", "Brannik sent me.", "What are we making?", "How do we make it?");
-        Assert.Contains("\"forge\":1", Shown(session));
-        Assert.Contains("\"have\":3,\"need\":3", Shown(session));
-        // Closed without crafting: he opens it again.
+        // The marker is over the forge, whose click opens the game's own window.
+        Assert.Contains($"\"target\":{forge.ContextId}", Shown(session));
+        string laying = $"Lay down {AscendedForge.Describe(AscendiaBalance.Current.Forge.Recipe("spark")!)}.\",\"done\":";
+        Assert.Contains(laying + "false", Shown(session));
+        await AscendiaCharacters.InteractAsync(session, forge, Npcs.Talk);
+        Assert.Equal(forge.ContextId, session.State.Barter!.ActorId);
+        Assert.Contains("Click the forge beside Dorrin.\",\"done\":true", Shown(session));
+        // Everything but one fragment is not enough, and nothing is lost by closing it.
+        int[] parts = AscendiaBalance.Current.Forge.Recipe("spark")!.Needs.Select(n => n.Item).ToArray();
+        foreach (int part in parts) await NpcBarterHandler.MoveAsync(session, part == Fragment ? 2 : 1, Equipment.All(session).Single(i => i.Template == part).Uid);
+        Assert.Empty(session.State.Barter.Offer);
+        await NpcBarterHandler.ReadyAsync(session, true);
+        Assert.Equal(AscendiaTutorial.Craft, AscendiaTutorial.Of(id).Step);
+        await NpcBarterHandler.CloseAsync(session);
+        Assert.Equal(3, Equipment.HowMany(session, Fragment));
+        // Dorrin lays all of it out.
         await HearAsync(session, "dorrin", "craft");
-        Assert.Contains("\"forge\":2", Shown(session));
-        Assert.Equal("You made the Spark Dofus.", await AscendiaTutorial.CraftAsync(session));
-        Assert.Null(await AscendiaTutorial.CraftAsync(session));
+        Assert.Equal([(Spark, 1)], session.State.Barter!.Offer);
+        Assert.Contains(laying + "true", Shown(session));
+        await NpcBarterHandler.CloseAsync(session);
+        // And by hand.
+        await AscendiaCharacters.InteractAsync(session, forge, Npcs.Talk);
+        foreach (int part in parts) await NpcBarterHandler.MoveAsync(session, part == Fragment ? 3 : 1, Equipment.All(session).Single(i => i.Template == part).Uid);
+        Assert.Equal([(Spark, 1)], session.State.Barter!.Offer);
+        await NpcBarterHandler.ReadyAsync(session, true);
+        Assert.Null(session.State.Barter);
         Assert.Equal((AscendiaTutorial.Crafted, 1, 0), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Spark), Equipment.HowMany(session, Fragment)));
         await HearAsync(session, "dorrin", "crafted");
         await HearAsync(session, "dorrin", "wear", "Goodbye.");
@@ -143,6 +165,8 @@ public sealed class AscendiaTutorialTests : IDisposable
         Assert.Equal(AscendiaTutorial.Staying, AscendiaTutorial.Of(id).Step);
         await Leave(session);
         Assert.Equal(Island.Map, session.MapId);
+        // The home button does nothing on the island.
+        Assert.NotEqual("", await AscendiaGrounds.HomeAsync(session));
         await HearAsync(session, "vaelor", "leave", "I'm ready to begin my adventure.");
         Assert.Contains("\"finished\":true", Shown(session));
         Assert.Contains("Crafted and equipped the Spark Dofus.", Shown(session));
@@ -156,8 +180,19 @@ public sealed class AscendiaTutorialTests : IDisposable
         using (SessionContext.Push(session)) Assert.All(Jondo.Unity.Server.Managers.Quests.TutorialContent.Load()!.Quests, q => Assert.True(Jondo.Unity.Server.Managers.Quests.Log!.Finished(q)));
         Assert.False(await AscendiaTutorial.EnterAsync(session));
 
-        // Back by the zaap: Vaelor tells it all again, and nothing is given again.
-        await TeleportHandler.ToMapAsync(session, Island.Map, Island.Arrive);
+        // The home button brings it back, but not out of an exchange or a fight.
+        session.State.Barter = new();
+        Assert.Equal("Finish your exchange first.", await AscendiaGrounds.HomeAsync(session));
+        session.State.Barter = null;
+        session.State.IsInFight = true;
+        Assert.Equal("You cannot leave during a fight.", await AscendiaGrounds.HomeAsync(session));
+        session.State.IsInFight = false;
+        Assert.Equal(AstrubZaap, session.MapId);
+        Assert.Equal("", await AscendiaGrounds.HomeAsync(session));
+        Assert.Equal((Island.Map, Island.Arrive), (session.MapId, session.State.CellId));
+        Assert.Equal(0, ZaapTravelHandler.CostBetween(Island.Map, AstrubZaap));
+
+        // There again: Vaelor tells it all again, and nothing is given again.
         await HearAsync(session, "vaelor", "spells", "The Ascended Forge", "Spell Ascension", "Goodbye.");
         await HearAsync(session, "dorrin", "after", "Goodbye.");
         // His forge for ordinary gear, in the game's own window.

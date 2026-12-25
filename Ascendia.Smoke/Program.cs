@@ -560,6 +560,20 @@ await Step("tutorial: Vaelor's words reach the client, line after line, and lead
     Failure.Unless(step == 1, $"the tutorial is at step {step}");
     return $"{lines} lines, and the next is Brannik";
 });
+await Step("home button: it leads to the island, where a click on the forge opens it", async () =>
+{
+    long left = ana.Map;
+    Failure.Unless(left != TutorialIsland, "the first player is on the island already");
+    var (status, _) = await Host.PostAsync("ascendia/home", new { token = anaToken });
+    Failure.Unless(status == HttpStatusCode.OK, $"the button was answered {status}");
+    using var cast = JsonDocument.Parse(File.ReadAllText(Path.Combine(host.Root, "content", "ascendia", "characters.json")));
+    int forge = -960001 - cast.RootElement.GetProperty("characters").EnumerateArray().ToList().FindIndex(r => r.GetProperty("name").GetString() == "Forge");
+    await Player.UntilAsync(() => ana.Map == TutorialIsland && ana.Actors.ContainsKey(forge), "the island with its forge");
+    int mark = ana.Mark;
+    await ana.SendAsync(new NpcGenericActionRequest(3, TutorialIsland, forge));
+    await ana.ExpectAsync<ExchangeNpcTradeStartedEvent>(e => e.NpcId == forge, mark);
+    return $"from map {left}";
+});
 await Step("one account per address: the place is free once the first player leaves", async () =>
 {
     ana.Dispose();

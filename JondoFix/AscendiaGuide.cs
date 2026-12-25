@@ -9,7 +9,7 @@ namespace JondoFix
 {
     /// <summary>
     /// The tutorial island's guide: a small box with the quest's chapter and objective, a marker over whoever is waiting for
-    /// the player (AscendiaCharacters), the menu's button lit up when it is needed, the forge, and the last screen with its
+    /// the player (AscendiaCharacters), the menu's button lit up when it is needed, and the last screen with its
     /// "Begin Your Adventure". In the first fight the box says how to fight.
     /// </summary>
     /// <remarks>The server says all of it, with the buttons' <c>ascendia/hud</c>; without a lesson there is nothing.</remarks>
@@ -22,37 +22,25 @@ namespace JondoFix
             /// <summary>All of it as it was written, to know when it changed.</summary>
             public string Text = "";
             public string Quest = "", Title = "", Goal = "", Highlight = "";
-            public int Chapter, Forge;
+            public int Chapter;
             public long Target;
             public bool Finished, Skip;
             public List<(string Text, bool Done)> Steps = new List<(string, bool)>();
             public List<string> Tips = new List<string>(), Done = new List<string>();
-            public Recipe Recipe;
-        }
-
-        private sealed class Recipe
-        {
-            public int Makes;
-            public string Name = "";
-            public List<(int Item, string Name, int Have, int Need)> Needs = new List<(int, string, int, int)>();
         }
 
         private static VisualElement _guide;
-        private static string _guideShown = "", _forgeShown = "";
+        private static string _guideShown = "";
         /// <summary>Whether the last screen has opened by itself, which it does once.</summary>
         private static bool _ended;
-        /// <summary>The last time Dorrin asked for the forge that was answered.</summary>
-        private static int _forgeSeen;
         private static float _skipAskedAt = -SkipFor;
         private static readonly Dictionary<string, VisualElement> Glows = new Dictionary<string, VisualElement>();
         private static readonly AscendiaWindow Ending = new AscendiaWindow("JondoAscendiaEnding", "Tutorial Complete", 560f, 600f);
-        private static readonly AscendiaWindow Forge = new AscendiaWindow("JondoAscendiaForge", "Dorrin's Forge", 460f, 560f);
 
         private static Guide GuideOf(JsonElement root)
         {
             if (!root.TryGetProperty("tutorial", out var said) || said.ValueKind != JsonValueKind.Object) return null;
             List<string> All(string name) => said.GetProperty(name).EnumerateArray().Select(one => one.GetString()).ToList();
-            var recipe = said.GetProperty("recipe");
             return new Guide
             {
                 Text = said.GetRawText(),
@@ -62,19 +50,11 @@ namespace JondoFix
                 Chapter = said.GetProperty("chapter").GetInt32(),
                 Target = said.GetProperty("target").GetInt64(),
                 Highlight = said.GetProperty("highlight").GetString(),
-                Forge = said.GetProperty("forge").GetInt32(),
                 Finished = said.GetProperty("finished").GetBoolean(),
                 Skip = said.GetProperty("skip").GetBoolean(),
                 Steps = said.GetProperty("steps").EnumerateArray().Select(s => (s.GetProperty("text").GetString(), s.GetProperty("done").GetBoolean())).ToList(),
                 Tips = All("tips"),
                 Done = All("done"),
-                Recipe = recipe.ValueKind != JsonValueKind.Object ? null : new Recipe
-                {
-                    Makes = recipe.GetProperty("makes").GetInt32(),
-                    Name = recipe.GetProperty("name").GetString(),
-                    Needs = recipe.GetProperty("needs").EnumerateArray().Select(n => (n.GetProperty("item").GetInt32(), n.GetProperty("name").GetString(),
-                        n.GetProperty("have").GetInt32(), n.GetProperty("need").GetInt32())).ToList(),
-                },
             };
         }
 
@@ -90,14 +70,11 @@ namespace JondoFix
             }
             if (guide == null)
             {
-                if (Forge.IsOpen) Forge.Close();
                 _guide?.RemoveFromHierarchy();
                 _guide = null;
                 return;
             }
             if (guide.Finished && !_ended) _ended = OpenEnding(guide);
-            if (guide.Forge < _forgeSeen) _forgeSeen = guide.Forge;
-            if (guide.Forge > _forgeSeen && (guide.Recipe == null || OpenForge())) _forgeSeen = guide.Forge;
 
             var layer = Layer();
             bool asking = guide.Skip && Time.realtimeSinceStartup - _skipAskedAt < SkipFor;
@@ -132,7 +109,6 @@ namespace JondoFix
                 _guide.Add(button);
             }
             if (guide.Finished) Button("Begin Your Adventure", Enter);
-            if (guide.Recipe != null) Button("Open the forge", () => OpenForge());
             if (guide.Skip && !asking) Button("Skip tutorial", () => _skipAskedAt = Time.realtimeSinceStartup);
             if (asking)
             {
@@ -205,9 +181,9 @@ namespace JondoFix
         {
             string button = shown ? _state?.Guide?.Highlight : null;
             // Not over a talk that is still on the screen, nor over a window of ours.
-            bool on = !string.IsNullOrEmpty(button) && Windows.TryGetValue(button, out var opens) && !opens.IsOpen && !Ending.IsOpen && !Forge.IsOpen
+            bool on = !string.IsNullOrEmpty(button) && Windows.TryGetValue(button, out var opens) && !opens.IsOpen && !Ending.IsOpen
                       && _bar?.panel != null && Tiles.ContainsKey(button);
-            foreach (var pair in Tiles) pair.Value.style.opacity = new StyleFloat(on && pair.Key != button ? 0.3f : 1f);
+            foreach (var pair in Tiles) pair.Value.style.opacity = new StyleFloat(on && pair.Key != button ? 0.3f : pair.Key == Home && _state?.Fighting == true ? 0.4f : 1f);
             if (!on)
             {
                 _dim?.RemoveFromHierarchy();
@@ -273,69 +249,6 @@ namespace JondoFix
             Round(ring, 4f);
             on.Add(ring);
             return ring;
-        }
-
-        // ─── The forge ──────────────────────────────────────────────────────────────────
-
-        private static bool OpenForge()
-        {
-            if (Forge.IsOpen) return true;
-            if (_state?.Guide?.Recipe == null || !Forge.Open()) return false;
-            _forgeShown = "";
-            _state.Said = "";
-            DrawForge();
-            return true;
-        }
-
-        /// <summary>The recipe with what the player has of it, and once it is made, what to do with it.</summary>
-        private static void DrawForge()
-        {
-            if (!Forge.IsOpen || _state?.Guide == null) return;
-            var recipe = _state.Guide.Recipe;
-            string said = SaidIn("forge"), now = $"{AscendiaArt.Version}|{said}|{(recipe == null ? "" : _state.Guide.Text)}";
-            if (now == _forgeShown) return;
-            _forgeShown = now;
-            var into = Forge.Body;
-            into.Clear();
-            Ground(into, "forge");
-            var middle = new VisualElement();
-            middle.style.alignItems = new StyleEnum<Align>(Align.Center);
-            middle.style.flexShrink = new StyleFloat(0f);
-            into.Add(middle);
-            AscendiaArt.Back(Picture(middle, 110f), "spark_dofus", Color.clear);
-            if (recipe == null)
-            {
-                Centred(into, said, 20f, Good, true);
-                Centred(into, "Now open your inventory and put it on.", 16f, Color.white);
-                var close = Press("Close", true, Forge.Close);
-                close.style.marginTop = new StyleLength(14f);
-                close.style.marginRight = new StyleLength(0f);
-                into.Add(close);
-                return;
-            }
-            Centred(middle, recipe.Name, 24f, Gold, true);
-            Divider(into);
-            bool all = true;
-            foreach (var (item, name, have, need) in recipe.Needs)
-            {
-                all &= have >= need;
-                var line = Box(into, 48f);
-                line.style.marginBottom = new StyleLength(6f);
-                AscendiaArt.Back(line, "row", Tile);
-                AscendiaArt.Back(Picture(line, 38f), AscendiaItems.PictureOf(item) ?? "", Color.clear);
-                var called = Write(line, name, 17f, Color.white);
-                called.style.marginLeft = new StyleLength(10f);
-                called.style.flexGrow = new StyleFloat(1f);
-                Write(line, $"{have} / {need}", 17f, have >= need ? Good : Gold, true).style.marginRight = new StyleLength(12f);
-            }
-            Centred(into, said, 15f, Gold);
-            var craft = Press("Craft", all, () =>
-            {
-                if (!_choosing) Ask("ascendia/craft", "forge");
-            });
-            craft.style.marginRight = new StyleLength(0f);
-            if (all) Ring(craft, 0f);
-            into.Add(craft);
         }
 
         // ─── The end ────────────────────────────────────────────────────────────────────

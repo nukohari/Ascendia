@@ -97,7 +97,7 @@ namespace Jondo.Unity.Server.Network
                     case Prefijo + "ascendia/hud": return ConSesion(cuerpo, AscendiaHud);
                     case Prefijo + "ascendia/enter": return ConSesion(cuerpo, EnterAscendia);
                     case Prefijo + "ascendia/skip": return ConSesion(cuerpo, SkipTutorial);
-                    case Prefijo + "ascendia/craft": return ConSesion(cuerpo, CraftInTutorial);
+                    case Prefijo + "ascendia/home": return ConSesion(cuerpo, GoHome);
                     case Prefijo + "ascendia/spells": return ConSesion(cuerpo, cuenta => AscendSpells(cuerpo, cuenta));
                     case Prefijo + "ascendia/difficulty": return ConSesion(cuerpo, cuenta => ChooseDifficulty(cuerpo, cuenta));
                     case Prefijo + "palette/save": return ConSesion(cuerpo, cuenta => SavePalette(cuerpo, cuenta));

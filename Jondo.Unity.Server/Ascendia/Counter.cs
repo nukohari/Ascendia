@@ -26,7 +26,7 @@ namespace Jondo.Unity.Server.Ascendia
         internal abstract string? Closed(GameSession session);
 
         /// <summary>What the character says as the window opens.</summary>
-        internal abstract string Greeting(AscendiaCharacter who);
+        internal abstract string Greeting(GameSession session, AscendiaCharacter who);
 
         /// <summary>Why something cannot be laid on the table; null when it can.</summary>
         internal abstract string? Refuses(Equipment.Item item);
@@ -49,7 +49,7 @@ namespace Jondo.Unity.Server.Ascendia
             }
             session.State.Barter = new() { NpcId = who.Npc, ActorId = who.ContextId, Counter = this };
             await session.SendAsync(new ExchangeNpcTradeStartedEvent(who.ContextId));
-            await SayAsync(session, Greeting(who));
+            await SayAsync(session, Greeting(session, who));
         }
 
         internal static Task SayAsync(GameSession session, string text) => session.SendAsync(InfoMessages.Notice(text));
