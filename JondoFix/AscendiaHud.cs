@@ -55,7 +55,7 @@ namespace JondoFix
         private static State _state;
         private static readonly Dictionary<string, AscendiaWindow> Windows = new Dictionary<string, AscendiaWindow>
         {
-            ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 968f, 730f),
+            ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 976f, 730f),
             ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 520f, 494f),
             ["spells"] = new AscendiaWindow("JondoAscendiaSpells", "Spell Ascension", 1080f, 820f),
         };
@@ -321,7 +321,7 @@ namespace JondoFix
 
         private static VisualElement _tip;
 
-        /// <summary>The box with a button's name, as the game's own buttons have: under it, against the same side of the screen.</summary>
+        /// <summary>The box with a button's name, as the game's own buttons have: beside the menu, towards the middle of the screen, since the buttons can be drawn over it.</summary>
         /// <param name="button">The button the mouse is on; null takes the box away.</param>
         private static void Tip(string button)
         {
@@ -329,8 +329,11 @@ namespace JondoFix
             _tip = null;
             if (button == null) return;
             var layer = AdminItemsUi.FindLayer() ?? Layer();
-            var tile = Tiles[button].worldBound;
-            Vector2 from = layer.WorldToLocal(new Vector2(_bar.worldBound.xMin, tile.yMin)), to = layer.WorldToLocal(new Vector2(_bar.worldBound.xMax, tile.yMax));
+            Rect tile = Tiles[button].worldBound, bar = _bar.worldBound;
+            bool upright = bar.height > bar.width;
+            // What it keeps clear of: across the menu the whole box, along it the button alone.
+            Vector2 from = layer.WorldToLocal(new Vector2(upright ? bar.xMin : tile.xMin, upright ? tile.yMin : bar.yMin)),
+                to = layer.WorldToLocal(new Vector2(upright ? bar.xMax : tile.xMax, upright ? tile.yMax : bar.yMax));
             _tip = new VisualElement();
             _tip.name = "JondoAscendiaTip";
             _tip.pickingMode = PickingMode.Ignore;
@@ -341,14 +344,16 @@ namespace JondoFix
             _tip.style.backgroundColor = new StyleColor(new Color(0.047f, 0.047f, 0.07f, 0.96f));
             Round(_tip, 5f);
             Centred(_tip, button == Home ? "Return to the island" : Windows[button].Title, 16f, Color.white);
-            if (from.x > layer.layout.width / 2f) _tip.style.right = new StyleLength(layer.layout.width - to.x);
-            else _tip.style.left = new StyleLength(from.x);
-            _tip.style.top = new StyleLength(to.y + TipHeight + 8f > layer.layout.height ? from.y - TipHeight - 4f : to.y + 4f);
+            bool right = from.x > layer.layout.width / 2f;
+            if (right) _tip.style.right = new StyleLength(layer.layout.width - (upright ? from.x - TipGap : to.x));
+            else _tip.style.left = new StyleLength(upright ? to.x + TipGap : from.x);
+            _tip.style.top = new StyleLength(upright ? (from.y + to.y - TipHeight) / 2f
+                : to.y + TipHeight + 2f * TipGap > layer.layout.height ? from.y - TipHeight - TipGap : to.y + TipGap);
             layer.Add(_tip);
             _tip.BringToFront();
         }
 
-        private const float TipHeight = 32f;
+        private const float TipHeight = 32f, TipGap = 4f;
 
         // ─── The windows ────────────────────────────────────────────────────────────────
 
@@ -408,12 +413,20 @@ namespace JondoFix
         {
             Centred(into, "Harder monsters give more experience. Pick the one your fights start at.", 16f, Faint);
             Divider(into);
-            var cards = AdminItemsUi.Row();
-            cards.style.flexWrap = new StyleEnum<Wrap>(Wrap.Wrap);
-            cards.style.flexShrink = new StyleFloat(0f);
-            into.Add(cards);
-            int nth = 0;
-            foreach (var one in _state.Difficulties) cards.Add(DifficultyCard(one.Id, one.Name, one.Life, one.Damage, one.Experience, ++nth % CardsAcross == 0));
+            // Row by row: left to wrap, they went two and two at the interface sizes where three are a hair wider than the window.
+            VisualElement cards = null;
+            for (int i = 0; i < _state.Difficulties.Count; i++)
+            {
+                if (i % CardsAcross == 0)
+                {
+                    cards = AdminItemsUi.Row();
+                    cards.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                    cards.style.flexShrink = new StyleFloat(0f);
+                    into.Add(cards);
+                }
+                var one = _state.Difficulties[i];
+                cards.Add(DifficultyCard(one.Id, one.Name, one.Life, one.Damage, one.Experience, (i + 1) % CardsAcross == 0));
+            }
 
             string note = _state.Fighting ? "It cannot be changed during a fight."
                 : _state.Leaders.Length > 0 ? $"Your party fights at its leader's difficulty: {_state.Leaders}." : SaidIn("difficulty");
