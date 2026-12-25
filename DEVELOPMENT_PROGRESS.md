@@ -296,9 +296,10 @@ every talk, so nothing could be followed. **Not verified in the real client:** t
 | The pet | The Friendrake (16122), one of the game's own, which Jb chose. It is named in `content/ascendia/starter_pet.json`, which the client draws and moves as any pet. The starter's copy gives 1 AP and nothing else, is bound to its character, and does not eat or grow. The same pet from elsewhere is as the game made it |
 | Given | `Ascendia/StarterPet.cs`, once in a character's life (`gift:starter-pet` in `CharacterAscendiaMarks`): at creation, apart from JondoEmu's starting set, and at the server's next start to those from before. Worn at once, or in the bag when another pet or mount is worn |
 | Level | The game's pets ask for level 20. That one's is 1, on the server (`DatabaseManager.ItemLevelRequirement`) and in the client (`JondoFix/AscendiaItems.cs`), so that a new character can put it on again. This holds for every Friendrake |
+| Tooltip | The client adds a grey line for each effect a pet's template lists and the item lacks (two emotes, AP reduction and lock). `JondoFix/AscendiaItems.cs` empties that list, so only 1 AP and the link to the character are left. Another Friendrake still shows the effects it has itself |
 | Before it | Snaggleflame, the owner's own drawing, was taken out on 2026-12-25: its movement was turned down three times. At the next start each one becomes the new pet where it is |
 
-**Not verified in the real client:** the pet beside its owner, its tooltip and the lowered level.
+Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, its 1 AP, and level 1 in its tooltip. **Not verified there:** the tooltip without the grey lines, and the pet following its owner.
 
 ## Earlier answers: rates, professions and gear
 

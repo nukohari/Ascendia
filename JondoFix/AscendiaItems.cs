@@ -69,7 +69,8 @@ namespace JondoFix
 
         /// <summary>
         /// The pet every character starts with (content/ascendia/starter_pet.json) is one of the game's own, and stays so but
-        /// for the level it asks: a new character that took it off could not put it on again.
+        /// for the level it asks, as a new character that took it off could not put it on again, and for the list of what
+        /// the game's gives: the tooltip shows every effect of that list which the item itself lacks, in grey and at 0.
         /// </summary>
         private static void PlaceStarterPet()
         {
@@ -80,6 +81,7 @@ namespace JondoFix
             var item = ItemData.GetItemById(doc.RootElement.GetProperty("item").GetInt32());
             if (item == null) return;
             item.level = (byte)doc.RootElement.GetProperty("level").GetInt32();
+            item.possibleEffects = new Il2CppSystem.Collections.Generic.List<Il2CppCore.DataCenter.Metadata.Effect.EffectInstanceData>();
             _petPlaced = true;
         }
 
