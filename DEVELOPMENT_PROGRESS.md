@@ -325,7 +325,7 @@ The cause was not proved, but fits: the client's event system asks Unity on whic
 screen that is not the display the panels belonged to. Presses, moves, the wheel and the keys no longer go that way.
 
 The second version compiles against client 3.6.10.11 with no warnings. The window alone was run under Wine: pulled by its left and
-top sides, maximized, pulled off the top, minimized and restored. **The second version has not been seen in the real client.** To check
+top sides, maximized, pulled off the top, minimized and restored (it said so itself; without a taskbar there, it stayed drawn). **The second version has not been seen in the real client.** To check
 there: presses in each panel, typing in the chat (and that letters typed there do not open the game's windows), the spells and
 items switch, the map's arrows, both ways of resizing, tooltips and menus, the taskbar, a fight, a change of character, and the
 game's own mouse working again after leaving the window.
