@@ -341,7 +341,7 @@ still JondoEmu's, so the inherited tests keep measuring its behaviour.
 |---|---|
 | 3x experience, drops, kamas | JondoEmu's own settings. Quest, achievement, raid and Koliseo kamas, and Koliseo experience, now follow them too |
 | 5x for additional characters | `Managers/AccountCatchUp.cs`. In place of the 3x, judged when experience is paid, against the highest level another character of the account ever reached |
-| Professions at 200 | `StartingJobLevel`, applied when professions are read. Nothing is written, so lowering it gives back what was earned |
+| Professions at 200 | `StartingJobLevel`, applied when professions are read. Nothing is written, so lowering it gives back what was earned. The achievements for profession levels are not earned by it (they took a new character to level 10 at once) |
 | Gear from monsters | `Managers/GearDrops.cs`: 3,442 pieces (equipment, weapons, trophies, dofus, prysmaradites, pets). Not cosmetics, bred mounts or quest tools |
 | Client display | The client multiplies its tooltips by a figure the server sends, which now includes the server's rate (315% or 525%) |
 

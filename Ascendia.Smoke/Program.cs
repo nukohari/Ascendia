@@ -115,6 +115,10 @@ await Step("rates: professions at max and 3x experience", async () =>
     Failure.Unless(jobs.Count > 0 && jobs.All(j => j.JobLevel == 200), "a profession is below level 200");
     int shown = (await ana.ExpectAsync<ServerExperienceModifierEvent>()).ExperiencePercentage;
     Failure.Unless(shown == 315, $"the client was told {shown} %");
+    await ana.ExpectAsync<AchievementsEvent>();
+    await Task.Delay(500);
+    long given = (long)host.Query("world.db", "SELECT COUNT(*) FROM CharacterAchievements WHERE CharacterId = $i AND AchievementId IN (14, 15, 16, 766, 767)", ("$i", anaId))[0][0]!;
+    Failure.Unless(given == 0, $"a new character was given {given} achievements for its professions");
     return $"{jobs.Count} professions at level 200, and the client is told {shown} % (the game's own 105 %, three times)";
 });
 await Step("multiplayer: each sees the other", async () =>

@@ -947,9 +947,16 @@ namespace Jondo.Unity.Server.Managers
                 "Ue" => S.ElementsUsed.Contains((int)key) ? 1 : 0,
 
                 AchievementCatalogue.ExploreKey => Tally(AchievementCatalogue.ExploreKey, key),
-                AchievementCatalogue.JobKey => S.Jobs.Values.Count(j => j.Level >= key),
+                AchievementCatalogue.JobKey => S.Jobs.Values.Count(j => j.Level >= key && EarnedAboveTheStart(j)),
                 _ => null,
             };
+
+            /// <summary>
+            /// Whether the character has worked a profession past the level the server gives every one of
+            /// them (StartingJobLevel): what it was given is no achievement of his, nor worth its experience.
+            /// </summary>
+            private static bool EarnedAboveTheStart(JobExperience.Progress job)
+                => ServerSettings.Current.StartingJobLevel <= 1 || job.Level > ServerSettings.Current.StartingJobLevel;
         }
     }
 }

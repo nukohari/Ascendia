@@ -225,6 +225,7 @@ namespace Jondo.Unity.Server
         /// <summary>
         /// The level no profession is below, for every character, new or not. Applied as the professions are
         /// read and never written down: lowered again, each one is back at what its character earned.
+        /// The achievements for profession levels count only a profession worked past it.
         /// </summary>
         public int StartingJobLevel { get; set; } = 1;
 

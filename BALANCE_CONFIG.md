@@ -128,6 +128,6 @@ Ascendia's values come from `ascendia/server_settings.example.json`. Bonuses are
 | `ExperienceBonusPercent` | 200 | 3x experience |
 | `AlternateExperienceBonusPercent` | 400 | 5x, in place of the 3x, for a character below the account's highest |
 | `DropBonusPercent`, `KamasBonusPercent` | 200 | 3x drops and kamas |
-| `StartingJobLevel` | 200 | The level every profession starts at |
+| `StartingJobLevel` | 200 | The level every profession starts at. A profession earns its level achievements, and their experience, only once worked past it: at 200, never |
 | `GearDrops` | true | Monsters drop equipment |
 | `GearDropPercentTo20`, `50`, `100`, `150`, `200` | 25, 15, 10, 5, 2 | Chance per monster beaten, by its level |
