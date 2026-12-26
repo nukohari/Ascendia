@@ -84,6 +84,9 @@ namespace JondoFix
         internal static System.Collections.Generic.List<UnityEngine.GameObject> Followers(UnityEngine.GameObject actor)
             => new System.Collections.Generic.List<UnityEngine.GameObject>();
 
+        /// <summary>Not known in this client: the pointer still finds the actor, which has no name and no action.</summary>
+        internal static void LetTheMouseThrough(UnityEngine.GameObject actor) { }
+
         // The shop.
         internal static Il2CppCore.UILogic.Web.Shop.Data.ShopArticleData Article(this ShopPurchase purchase) => purchase.dkjv;
         internal static void SetBalance(this ShopConfirmation message, uint balance) => message.ects = balance;

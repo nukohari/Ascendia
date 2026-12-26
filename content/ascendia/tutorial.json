@@ -19,7 +19,7 @@
         "He's not particularly friendly, but he's very good at keeping adventurers alive. Most of them, anyway."
       ],
       "wait": [
-        "Your lessons are not over yet. Follow the golden marker to whoever is waiting for you.",
+        "Your lessons are not over yet. Follow the green exclamation point to whoever is waiting for you.",
         { "player": "Goodbye.", "to": "" }
       ],
       "final": [

@@ -32,6 +32,8 @@ namespace JondoFix
             /// <summary>The map where it stays while its actor is away, as during a fight there; 0 for one that goes with it.</summary>
             public long StaysOn;
             public int Cell;
+            /// <summary>Only looked at: the mouse goes through it to the ground.</summary>
+            public bool Scenery;
             /// <summary>Where its actor last stood and how it was drawn there; null before it was seen.</summary>
             public Stand Stood;
         }
@@ -109,6 +111,7 @@ namespace JondoFix
                     {
                         StaysOn = row.TryGetProperty("stays", out var stays) && stays.GetBoolean() ? row.GetProperty("map").GetInt64() : 0,
                         Cell = row.GetProperty("cell").GetInt32(),
+                        Scenery = row.TryGetProperty("scenery", out var scenery) && scenery.GetBoolean(),
                         Picture = row.GetProperty("picture").GetString(),
                         Face = row.TryGetProperty("face", out var face) ? face.GetString() : null,
                         Height = row.GetProperty("height").GetSingle(),
@@ -191,6 +194,7 @@ namespace JondoFix
                 if (drawn.Figure.sprite != sprite) drawn.Figure.sprite = sprite;
                 // Asked again each time: the look comes a moment after its actor.
                 drawn.Own = pair.Value.GetComponentsInChildren<Renderer>(true).ToArray();
+                if (character.Scenery) ClientNames.LetTheMouseThrough(pair.Value);
             }
             if (_told || Shown.Count == 0) return;
             _told = true;

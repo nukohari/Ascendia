@@ -37,7 +37,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `seva_face.png`, `aguria_face.png`, `dorrin_face.png` | 256 x 256, transparent | Their faces in the trade window, cut from their pictures. `face` in `../characters.json` names them |
 | `dorrin.png`, `vaelor.png`, `brannik.png`, `seva.png`, `aguria.png` | 292 x 490 (Brannik 348 x 538, for the sword; Seva 224 x 455, Aguria 261 x 490), transparent | Ascendia's characters, Seva and Aguria by the Astrub zaap and the others on the tutorial island. `../characters.json` says where they stand and how tall |
 | `lysera.png` | 226 x 490, transparent | Lysera, who teaches spell enhancements on the tutorial island, by the owner. `../characters.json` places Lysera like the others |
-| `guide_marker.png` | 144 x 176, transparent | The golden marker over whoever the tutorial leads to next. Drawn for Ascendia |
+| `guide_marker.png` | 144 x 176, transparent | The green exclamation point over whoever the tutorial leads to next. Drawn for Ascendia |
 | `island.png` | 16:9, 3840 x 2160 at best, no transparency | The ground of the tutorial island, by the owner. `../grounds.json` says where it goes and which cells can be walked on. The present one was enlarged from 1344 x 756 |
 | `zaap.png` | 553 x 584, transparent | The zaap of the tutorial island, by the owner. It stands there as a character does (`../characters.json`) and a click on it opens the list of zaaps |
 | `anvil.png` | 512 x 426, transparent | The forge beside Dorrin on the tutorial island, by the owner. It stands there as a character does too, and a click on it opens the forge's window |
