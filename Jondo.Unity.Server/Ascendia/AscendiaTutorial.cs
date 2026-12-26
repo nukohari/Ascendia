@@ -134,7 +134,7 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>Why a character may not leave the island yet; null when it may.</summary>
         internal static string? HoldNotice(GameSession session)
             => session.CharacterId > 0 && Of(session.CharacterId) is { Required: true, Step: < Finished }
-                ? $"The zaap opens once {Quest} is complete. Follow the golden marker." : null;
+                ? $"The zaap opens once {Quest} is complete. Follow the green exclamation point." : null;
 
         /// <summary>Whether another character of the account has the tutorial behind it, or was there before it.</summary>
         internal static bool MaySkip(GameSession session)
@@ -387,7 +387,7 @@ namespace Jondo.Unity.Server.Ascendia
 
         /// <summary>Why the forge does nothing for a player yet; null once Dorrin has shown it, and for whoever only visits.</summary>
         internal static string? ForgeNotice(GameSession session)
-            => session.CharacterId > 0 && Of(session.CharacterId) is { Required: true, Step: < Craft } ? "Dorrin will show you the forge when it is time. Follow the golden marker." : null;
+            => session.CharacterId > 0 && Of(session.CharacterId) is { Required: true, Step: < Craft } ? "Dorrin will show you the forge when it is time. Follow the green exclamation point." : null;
 
         /// <summary>Something came off the forge.</summary>
         internal static async Task MadeAsync(GameSession session, string recipe)

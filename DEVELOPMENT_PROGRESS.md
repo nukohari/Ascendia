@@ -277,7 +277,7 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 | Zaap | In every character's list, free both ways. `grounds.json` says where it stands |
 | Home button | The fourth of Ascendia's menu buttons (`ascendia/home`, `AscendiaGrounds.HomeAsync`): to the island from anywhere, but not out of a fight, an exchange, a conquest war or jail. Back by the island's zaap. **Not seen in the real client yet** |
 | Words | The owner's script, `content/ascendia/tutorial.json` (`TutorialWords.cs`). The server sends them as the question's parameters and `AscendiaTalk.cs` puts them in the client's talk window, as the statues' already were |
-| In the client | `AscendiaGuide.cs`: the quest's box with the objective, tips in the first fight, a golden marker over whoever is next, the menu's button lit up when it is needed, the completion window, and "Skip tutorial", which asks first |
+| In the client | `AscendiaGuide.cs`: the quest's box with the objective, tips in the first fight, a green exclamation point over whoever is next, the menu's button lit up when it is needed, the completion window, and "Skip tutorial", which asks first |
 
 `AscendiaTutorialTests` plays all of it against the server code: creation, every line and answer, a lost fight, the three wins, the
 enhancement, the craft, staying and leaving, a return, and the enhancement lesson for every class. `Ascendia.Smoke` talks to
