@@ -313,15 +313,24 @@ strip over it and sent back with its button; closing the window sends everything
 |---|---|
 | The panels | `JondoFix/AscendiaCapsule.cs`. The client's own element is moved to a second interface, drawn into a picture. It is not a copy |
 | The window | `JondoFix/CapsuleHost.cs`, on a thread of its own. It never takes the keyboard: a press on it brings the game forward |
-| The mouse | Handed to the Input System as the game's own mouse. The game is told it is over the interface, so nobody walks |
+| The mouse | What it does on the window is told to the second interface directly. The game's own mouse is off meanwhile, so nobody walks |
+| Sizes | The chat and the minimap by their own frame, where the client has one; `-` and `+` draw any panel smaller or larger |
 | When it fails | After five errors it sends the panels back, closes, and writes why to the log |
 
-The mod compiles against client 3.6.10.11 with no warnings. The window alone was run under Wine: it opened, was dragged and
-resized, and reported left and right presses and the wheel. **Nothing of it has been seen in the real client.** To check there: that the
-panels are drawn and the right way up, clicks and the wheel in them, typing in the chat, the minimap's own dragging, tooltips and
-menus, a fight, a change of character, and the milliseconds a picture takes, which the log says once ("Panels on another screen").
+**Seen in the real client on 2026-12-25:** the window opened on the owner's second screen and the panels were drawn in it, at 0.8 ms
+a picture of 560 x 620. Nothing in them could be pressed and the chat could not be typed in, the health and the XP bar had
+each other's kind of name, and the owner wanted sizes, minimize and maximize.
 
-Known limits: an item cannot be dragged between the two screens, and the window has no button in the taskbar.
+The cause was not proved, but fits: the client's event system asks Unity on which display the mouse is, and on a second
+screen that is not the display the panels belonged to. Presses, moves, the wheel and the keys no longer go that way.
+
+The second version compiles against client 3.6.10.11 with no warnings. The window alone was run under Wine: pulled by its left and
+top sides, maximized, pulled off the top, minimized and restored. **The second version has not been seen in the real client.** To check
+there: presses in each panel, typing in the chat (and that letters typed there do not open the game's windows), the spells and
+items switch, the map's arrows, both ways of resizing, tooltips and menus, the taskbar, a fight, a change of character, and the
+game's own mouse working again after leaving the window.
+
+Known limit: an item cannot be dragged between the two screens.
 
 ## Earlier answers: rates, professions and gear
 

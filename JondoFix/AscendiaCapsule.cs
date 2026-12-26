@@ -8,6 +8,7 @@ using Il2CppInterop.Runtime;
 using MelonLoader;
 using UnityEngine;
 using UnityEngine.UIElements;
+using Il2CppCore.UILogic.Components;
 
 namespace JondoFix
 {
@@ -17,22 +18,22 @@ namespace JondoFix
     /// </summary>
     /// <remarks>
     /// A panel is not copied: the client's own element is taken out of the interface and put in a second one, drawn into
-    /// a picture that the window shows. So it goes on living, and the client goes on writing in it. The mouse on the
-    /// window is handed to the Input System as the game's own; the second interface alone answers for where it is.
-    /// The keyboard stays with the game's window, so what is typed reaches the chat wherever it stands.
+    /// a picture that the window shows. So it goes on living, and the client goes on writing in it. What the mouse does
+    /// on the window is told to that interface here, element by element: Unity takes a mouse on another screen for one
+    /// of another display and tells nobody. The game's own mouse is switched off meanwhile. The keyboard stays with the game's window, so what is typed reaches the chat wherever it stands.
     /// Where everything was is kept in UserData/AscendiaCapsule.json and taken up again at the next start.
     /// </remarks>
     internal static class AscendiaCapsule
     {
-        private const float HeaderHeight = 34f, GripHeight = 24f, Gap = 10f, FramesPerSecond = 30f;
-        private const int MinWidth = 360, MinHeight = 220, MostTrouble = 5;
+        private const float HeaderHeight = 34f, GripHeight = 24f, Gap = 10f, NarrowestStrip = 172f, Smallest = 0.5f, Largest = 4f, FramesPerSecond = 30f;
+        private const int MinWidth = 360, MinHeight = 220, MostTrouble = 5, NoDisplay = 7;
         private const string Mine = "JondoCapsule:";
 
         /// <summary>The client's panels, by the names of their elements, and what the player reads.</summary>
         private static readonly (string Name, string Said)[] Known =
         {
-            ("CartographyBanner", "Minimap"), ("Chat", "Chat"), ("ActionBar1", "Action bar"), ("GaugeCharacter", "Health"),
-            ("CharacterInformations", "Character"), ("MapInfo", "Map info"), ("WidgetManager", "Widgets"), ("timeline", "Turn order"),
+            ("CartographyBanner", "Minimap"), ("Chat", "Chat"), ("ActionBar1", "Action bar"), ("GaugeCharacter", "XP bar"),
+            ("CharacterInformations", "Health"), ("MapInfo", "Map info"), ("WidgetManager", "Widgets"), ("timeline", "Turn order"),
         };
         /// <summary>The client's layers they are on; its windows are on the last.</summary>
         private static readonly string[] Layers = { "RootLow", "RootMedium", "RootHigh" };
@@ -60,6 +61,7 @@ namespace JondoFix
                 Stage = new VisualElement();
                 Stage.pickingMode = PickingMode.Ignore;
                 Stage.style.position = new StyleEnum<Position>(Position.Absolute);
+                Stage.style.transformOrigin = new StyleTransformOrigin(new TransformOrigin(new Length(0f), new Length(0f), 0f));
                 Stage.style.width = new StyleLength(_layer.layout.width);
                 Stage.style.height = new StyleLength(_layer.layout.height);
                 Put(0f, 0f);
@@ -70,8 +72,9 @@ namespace JondoFix
             /// <summary>Whether it is still where it was put: the client takes a window out when it is closed.</summary>
             public bool Here => Element.hierarchy.parent != null && Element.hierarchy.parent.Pointer == Stage.Pointer;
 
-            public void Put(float left, float top)
+            public void Put(float left, float top, float scale = 1f)
             {
+                Stage.style.scale = new StyleScale(new Vector2(scale, scale));
                 Stage.style.left = new StyleLength(left);
                 Stage.style.top = new StyleLength(top);
             }
@@ -98,6 +101,10 @@ namespace JondoFix
             public VisualElement Box, Inner;
             public Away Panel;
             public Rect Bounds;
+            /// <summary>How large it is drawn; and the client's own frame in it that can be made larger, with the size it had.</summary>
+            public float Scale = 1f;
+            public ResizableWindow Window;
+            public StyleLength Width, Height;
             /// <summary>Not shown by the client for now, as the turn order is outside fights.</summary>
             public bool Hidden;
         }
@@ -109,7 +116,8 @@ namespace JondoFix
             public int Y { get; set; }
             public int Width { get; set; } = 560;
             public int Height { get; set; } = 620;
-            /// <summary>The panels that are in it, and where.</summary>
+            public bool Maximized { get; set; }
+            /// <summary>The panels that are in it: where, how large they are drawn, and the size given to those that have one.</summary>
             public Dictionary<string, float[]> Panels { get; set; } = new Dictionary<string, float[]>();
         }
 
@@ -121,17 +129,20 @@ namespace JondoFix
         private static GameObject _object;
         private static UIDocument _document;
         private static PanelSettings _settings;
-        private static VisualElement _root, _layer, _frame, _tray, _area, _close;
+        private static VisualElement _root, _layer, _frame, _tray, _area, _buttons;
         private static RenderTexture _picture, _older;
         private static Texture2D _read;
-        private static float _scale = 1f, _drawnAt, _focusAsked, _wheel;
-        private static int _wheelSince = -1, _pictures, _trouble;
-        private static bool _olderReady, _off, _wheelIsNative, _focused = true, _told, _dirty;
+        private static float _scale = 1f, _drawnAt, _focusAsked;
+        private static int _pictures, _trouble;
+        private static bool _olderReady, _off, _focused = true, _told, _dirty;
         private static double _cost;
+        private static float _took;
         private static string _chips = "";
-        private static Cell _dragged;
+        private static Cell _dragged, _stretched;
+        private static Vector2 _stretchedFrom, _sizeFrom;
+        private static float _scaleFrom;
         private static Vector2 _grip, _mouseAt;
-        private static ushort _clicks;
+        private static int _clicks;
         private static float _pressedAt;
 
         internal static bool IsOpen => _host != null;
@@ -146,6 +157,7 @@ namespace JondoFix
             Load();
             _off = false;
             _trouble = 0;
+            if (IsOpen && _host.Minimized) { _host.Restore(); return; }
             _kept.Open = !IsOpen;
             if (IsOpen) Close();
             Save();
@@ -160,7 +172,7 @@ namespace JondoFix
             _off = true;
             var host = _host;
             _host = null;
-            try { host?.Close(); }
+            try { Mouse(true); host?.Close(); }
             catch { }
         }
 
@@ -178,8 +190,9 @@ namespace JondoFix
                 }
                 // Back to the choice of a character: the panels go with their interface, the choice of them stays.
                 if (!AscendiaHud.InWorld || _layer.panel == null) { Close(); return; }
+                // On the taskbar nothing is on it, and the game has its mouse.
                 Input();
-                if (_host == null) return;
+                if (_host == null || _host.Minimized) return;
                 if (_upKnown && Time.frameCount % 10 == 0) Gather();
                 Follow();
                 Keys();
@@ -237,7 +250,8 @@ namespace JondoFix
             _settings.name = "JondoAscendiaCapsule";
             _settings.scaleMode = PanelScaleMode.ConstantPixelSize;
             _settings.scale = _scale;
-            _settings.targetDisplay = 0;
+            // A display that is not there: Unity must not bring it a mouse of its own as well.
+            _settings.targetDisplay = NoDisplay;
             _settings.sortingOrder = 1000f;
             _settings.clearColor = true;
             _settings.colorClearValue = new Color(0f, 0f, 0f, 0f);
@@ -258,11 +272,13 @@ namespace JondoFix
                 throw new InvalidOperationException(trouble);
             }
             AdminItemsUi.InstallInputGuard();
-            _pictures = _held = _clicks = 0;
+            _pictures = _clicks = 0;
+            if (_kept.Maximized) _host.Maximize();
+            Keyboard();
             _cost = 0;
             _told = _upKnown = false;
             _chips = "";
-            _wheelSince = -1;
+            _mouseAt = Outside;
             MelonLogger.Msg($"[JondoFix] Panels on another screen: open, {width} x {height} pixels at {_scale:0.###} a unit; the game's interface is {layer.layout.width:0} x {layer.layout.height:0}, colours {QualitySettings.activeColorSpace}.");
         }
 
@@ -273,8 +289,9 @@ namespace JondoFix
             foreach (var cell in Cells.Values.ToList()) Release(cell);
             Cells.Clear();
             ReturnFollowers();
-            _dragged = null;
-            _held = 0;
+            _dragged = _stretched = null;
+            _down.Clear();
+            Mouse(true);
             _typedIn = IntPtr.Zero;
             _host?.Close();
             _host = null;
@@ -283,7 +300,7 @@ namespace JondoFix
             _object = null;
             _document = null;
             _settings = null;
-            _root = _layer = _frame = _tray = _area = _close = null;
+            _root = _layer = _frame = _tray = _area = _buttons = null;
             DropPictures();
         }
 
@@ -328,7 +345,17 @@ namespace JondoFix
             header.style.paddingLeft = new StyleLength(16f);
             header.style.paddingRight = new StyleLength(6f);
             Write(header, "Ascendia", 16f, Gold, true);
-            _close = Button(header, "Close", "close", false);
+            _buttons = Box(header, Color.clear);
+            _buttons.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            // Drawn rather than written: the client's letters have no such signs.
+            Line(Button(_buttons, null, "minimize", false), 0f, 12f, 4f);
+            var square = Box(Button(_buttons, null, "maximize", false), Color.clear);
+            square.pickingMode = PickingMode.Ignore;
+            square.style.width = square.style.height = new StyleLength(12f);
+            Edge(square, 2f, Color.white);
+            var cross = Button(_buttons, null, "close", false);
+            Line(cross, 45f, 15f, 0f);
+            Line(cross, -45f, 15f, 0f);
 
             _tray = Box(_frame, Color.clear);
             _tray.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
@@ -392,8 +419,24 @@ namespace JondoFix
             button.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             button.style.flexShrink = new StyleFloat(0f);
             Round(button, 5f);
-            Write(button, text, 14f, lit ? Dark : Color.white);
+            if (text != null) { Write(button, text, 14f, lit ? Dark : Color.white); return button; }
+            button.style.width = new StyleLength(32f);
+            button.style.alignItems = new StyleEnum<Align>(Align.Center);
+            button.style.marginLeft = new StyleLength(4f);
             return button;
+        }
+
+        /// <summary>A white line in the middle of a button, turned.</summary>
+        private static void Line(VisualElement button, float turned, float length, float lower)
+        {
+            var line = Box(button, Color.white);
+            line.pickingMode = PickingMode.Ignore;
+            line.style.position = new StyleEnum<Position>(Position.Absolute);
+            line.style.width = new StyleLength(length);
+            line.style.height = new StyleLength(2f);
+            line.style.left = new StyleLength((32f - length) / 2f);
+            line.style.top = new StyleLength(11f + lower);
+            line.style.rotate = new StyleRotate(new Rotate(new Angle(turned)));
         }
 
         // ─── What is in it ──────────────────────────────────────────────────────────────
@@ -442,12 +485,16 @@ namespace JondoFix
         private static Rect Bounds(VisualElement panel, VisualElement layer)
         {
             float width = _layer.layout.width, height = _layer.layout.height;
+            // In the layer's own units, however large it is drawn.
+            float drawn = layer.layout.width > 1f ? layer.worldBound.width / layer.layout.width : 1f;
+            var origin = layer.worldBound.position;
             float left = float.MaxValue, top = float.MaxValue, right = float.MinValue, bottom = float.MinValue;
             void Look(VisualElement element, int depth)
             {
                 var style = element.resolvedStyle;
                 if (style.display == DisplayStyle.None || style.visibility == Visibility.Hidden || style.opacity <= 0f) return;
-                var at = element.worldBound;
+                var world = element.worldBound;
+                var at = new Rect((world.x - origin.x) / drawn, (world.y - origin.y) / drawn, world.width / drawn, world.height / drawn);
                 if (depth < 8 && element.hierarchy.childCount > 0 && (at.width >= width * 0.95f && at.height >= height * 0.95f || at.width < 1f || at.height < 1f))
                 {
                     for (int i = 0; i < element.hierarchy.childCount; i++) Look(element.hierarchy[i], depth + 1);
@@ -458,8 +505,7 @@ namespace JondoFix
             }
             Look(panel, 0);
             if (right <= left || bottom <= top) return default;
-            var origin = layer.worldBound.position;
-            return new Rect(left - origin.x, top - origin.y, right - left, bottom - top);
+            return new Rect(left, top, right - left, bottom - top);
         }
 
         /// <summary>Takes in the panels that belong in it as the client makes them, follows their sizes, and lists what there is.</summary>
@@ -482,7 +528,7 @@ namespace JondoFix
             foreach (var cell in Cells.Values.ToList())
             {
                 // Taken out by the client: a window that was closed.
-                if (!cell.Panel.Here) { Forget(cell); continue; }
+                if (!cell.Panel.Here) { Release(cell); continue; }
                 Fit(cell);
             }
 
@@ -499,8 +545,8 @@ namespace JondoFix
                     chip.style.marginRight = chip.style.marginBottom = new StyleLength(6f);
                 }
             }
-            var close = _close.worldBound;
-            _host.DragBy((int)(HeaderHeight * _scale), new[] { new CapsuleHost.Area { Left = (int)(close.xMin * _scale), Top = (int)(close.yMin * _scale), Right = (int)(close.xMax * _scale), Bottom = (int)(close.yMax * _scale) } });
+            var buttons = _buttons.worldBound;
+            _host.DragBy((int)(HeaderHeight * _scale), new[] { new CapsuleHost.Area { Left = (int)(buttons.xMin * _scale), Top = (int)(buttons.yMin * _scale), Right = (int)(buttons.xMax * _scale), Bottom = (int)(buttons.yMax * _scale) } });
         }
 
         private static void Take(string name, VisualElement element)
@@ -523,31 +569,54 @@ namespace JondoFix
             grip.style.paddingLeft = new StyleLength(8f);
             grip.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
             Write(grip, Said(name), 13f, Faint);
-            var back = Button(grip, "Send back", "back:" + name, false);
+            var tools = Box(grip, Color.clear);
+            tools.style.flexDirection = new StyleEnum<FlexDirection>(FlexDirection.Row);
+            tools.style.flexShrink = new StyleFloat(0f);
+            foreach (var (sign, does) in new[] { ("-", "smaller:"), ("+", "larger:") })
+            {
+                var zoom = Button(tools, sign, does + name, false);
+                zoom.style.height = new StyleLength(20f);
+                zoom.style.marginRight = new StyleLength(2f);
+            }
+            var back = Button(tools, "Back", "back:" + name, false);
             back.style.height = new StyleLength(20f);
             back.style.marginRight = new StyleLength(2f);
             cell.Inner = Box(cell.Box, Color.clear);
             cell.Panel = new Away(element, cell.Inner);
+            // Known from here on: whatever goes wrong after this, it can be sent back.
             Cells[name] = cell;
+            cell.Window = Resizable(element, 0);
+            if (cell.Window != null) (cell.Width, cell.Height) = (cell.Window.style.width, cell.Window.style.height);
+            if (at.Length > 2) cell.Scale = Mathf.Clamp(at[2], Smallest, Largest);
+            if (at.Length > 4 && at[3] > 1f && cell.Window != null) Stretch(cell, new Vector2(at[3], at[4]));
+            // The corner a panel is made larger by.
+            var pull = Box(cell.Box, Color.clear);
+            pull.name = Mine + "size:" + name;
+            pull.style.position = new StyleEnum<Position>(Position.Absolute);
+            pull.style.right = pull.style.bottom = new StyleLength(0f);
+            pull.style.width = pull.style.height = new StyleLength(18f);
+            pull.style.borderRightWidth = pull.style.borderBottomWidth = new StyleFloat(4f);
+            pull.style.borderRightColor = pull.style.borderBottomColor = new StyleColor(Gold);
+            pull.style.borderBottomRightRadius = new StyleLength(6f);
             Sized(cell);
             Room(cell, at);
-            MelonLogger.Msg($"[JondoFix] Panels on another screen: {name} moved in, {bounds.width:0} x {bounds.height:0} from {bounds.x:0},{bounds.y:0}.");
+            MelonLogger.Msg($"[JondoFix] Panels on another screen: {name} moved in, {bounds.width:0} x {bounds.height:0} from {bounds.x:0},{bounds.y:0}, {(cell.Window == null ? "drawn larger or smaller" : "with a frame of its own to resize")}.");
         }
 
         /// <summary>A place under the panels that are there.</summary>
         private static float[] Free(Rect bounds)
         {
             float top = Gap;
-            foreach (var cell in Cells.Values) top = Math.Max(top, _kept.Panels[cell.Name][1] + GripHeight + cell.Bounds.height + Gap);
-            return new[] { Gap, top };
+            foreach (var cell in Cells.Values) top = Math.Max(top, _kept.Panels[cell.Name][1] + GripHeight + cell.Bounds.height * cell.Scale + Gap);
+            return new[] { Gap, top, 1f, 0f, 0f };
         }
 
         /// <summary>The window made larger for a panel that does not fit, as far as its screen goes.</summary>
         private static void Room(Cell cell, float[] at)
         {
-            if (_host == null) return;
+            if (_host == null || _host.Maximized) return;
             float over = _area.worldBound.yMin > 1f ? _area.worldBound.yMin : HeaderHeight + 48f;
-            int width = (int)((at[0] + cell.Bounds.width + Gap) * _scale), height = (int)((over + at[1] + GripHeight + cell.Bounds.height + Gap) * _scale);
+            int width = (int)((at[0] + cell.Bounds.width * cell.Scale + Gap) * _scale), height = (int)((over + at[1] + GripHeight + cell.Bounds.height * cell.Scale + Gap) * _scale);
             height = Math.Min(height, Math.Max(MinHeight, CapsuleHost.RoomUnder(_host.X + 60, _host.Y + 20)));
             if (width > _host.Width || height > _host.Height) _host.Resize(Math.Max(width, _host.Width), Math.Max(height, _host.Height));
         }
@@ -568,13 +637,50 @@ namespace JondoFix
 
         private static void Sized(Cell cell)
         {
-            cell.Box.style.width = new StyleLength(cell.Bounds.width);
-            cell.Inner.style.height = new StyleLength(cell.Bounds.height);
-            cell.Panel.Put(-cell.Bounds.x, -cell.Bounds.y);
+            cell.Box.style.width = new StyleLength(Math.Max(cell.Bounds.width * cell.Scale, NarrowestStrip));
+            cell.Inner.style.height = new StyleLength(cell.Bounds.height * cell.Scale);
+            cell.Panel.Put(-cell.Bounds.x * cell.Scale, -cell.Bounds.y * cell.Scale, cell.Scale);
+        }
+
+        /// <summary>The client's own frame in a panel, which lays out more when it is larger: more lines of chat, more of the map.</summary>
+        private static ResizableWindow Resizable(VisualElement element, int depth)
+        {
+            var window = element.TryCast<ResizableWindow>();
+            if (window != null) return window.cornerResizable || window.horizontalResizable || window.verticalResizable ? window : null;
+            for (int i = 0; depth < 8 && window == null && i < element.hierarchy.childCount; i++) window = Resizable(element.hierarchy[i], depth + 1);
+            return window;
+        }
+
+        /// <summary>The client told that a frame of its own has another size: it draws the map again for it.</summary>
+        private static void Redrawn(Cell cell)
+        {
+            try { cell.Window.OnResizeStepApplied(); }
+            catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Panels on another screen: {cell.Name} was not drawn again for its size: {ex.Message}"); }
+        }
+
+        private static void Stretch(Cell cell, Vector2 size)
+        {
+            cell.Window.style.width = new StyleLength(Math.Max(100f, size.x));
+            cell.Window.style.height = new StyleLength(Math.Max(60f, size.y));
+            Redrawn(cell);
+        }
+
+        /// <summary>What is remembered of a panel, in full: an earlier version kept its place alone.</summary>
+        private static float[] Of(Cell cell)
+        {
+            float[] at = _kept.Panels[cell.Name];
+            if (at.Length < 5) { Array.Resize(ref at, 5); at[2] = cell.Scale; _kept.Panels[cell.Name] = at; }
+            return at;
         }
 
         private static void Release(Cell cell)
         {
+            // In the game it has its own size again.
+            if (cell.Window != null)
+            {
+                (cell.Window.style.width, cell.Window.style.height) = (cell.Width, cell.Height);
+                if (cell.Panel.Here) Redrawn(cell);
+            }
             cell.Panel.Return();
             Forget(cell);
         }
@@ -582,6 +688,8 @@ namespace JondoFix
         private static void Forget(Cell cell)
         {
             if (_dragged == cell) _dragged = null;
+            if (_stretched == cell) _stretched = null;
+            cell.Panel.Stage.RemoveFromHierarchy();
             cell.Box.RemoveFromHierarchy();
             Cells.Remove(cell.Name);
         }
@@ -622,10 +730,12 @@ namespace JondoFix
 
         // ─── The mouse ──────────────────────────────────────────────────────────────────
 
+        private static readonly Vector2 Outside = new Vector2(-10000f, -10000f);
+
         private static void Input()
         {
-            var mouse = UnityEngine.InputSystem.Mouse.current;
-            // A press brought the game forward; the Input System drops what it is told before that is done.
+            Mouse(!_host.Inside);
+            // A press brought the game forward, and with it the keyboard: a line to type in is only told once that is done.
             if (!Application.isFocused && _host.Buttons != 0)
             {
                 if (_focusAsked == 0f) _focusAsked = Time.unscaledTime;
@@ -635,48 +745,113 @@ namespace JondoFix
 
             var at = new Vector2(_host.LocalX, _host.LocalY) / _scale;
             if (_dragged != null) Drag(at);
+            if (_stretched != null) Pull(at);
 
-            int screen = mouse == null ? 0 : mouse.displayIndex.ReadValue();
-            if (_host.Inside && _settings.targetDisplay != screen) _settings.targetDisplay = screen;
-
-            bool any = false;
             while (_host.TryTake(out var happened))
             {
                 var point = new Vector2(happened.X, happened.Y) / _scale;
-                if (happened.What == CapsuleHost.Kind.Wheel) { _wheel += happened.Notches; if (_wheelSince < 0) _wheelSince = Time.frameCount; continue; }
-                if (happened.What == CapsuleHost.Kind.Up && happened.Button == 1 && _dragged != null) { _dragged = null; _dirty = true; continue; }
-                if (happened.What == CapsuleHost.Kind.Down && happened.Button == 1)
+                int button = happened.Button == 1 ? 0 : happened.Button == 2 ? 1 : 2;
+                switch (happened.What)
                 {
-                    if (Press(point)) { if (_host == null) return; continue; }
-                    _clicks = (ushort)(Time.unscaledTime - _pressedAt < 0.4f ? _clicks + 1 : 1);
-                    _pressedAt = Time.unscaledTime;
+                    case CapsuleHost.Kind.Wheel:
+                        Tell(point, WheelEvent.GetPooled(new Vector3(0f, -3f * happened.Notches, 0f), point, Held()));
+                        break;
+                    case CapsuleHost.Kind.Up:
+                        if (button == 0 && (_dragged != null || _stretched != null)) { _dragged = _stretched = null; _dirty = true; break; }
+                        // One that began on the window's own buttons is not the panels' affair.
+                        if (!_down.Remove(button)) break;
+                        Tell(point, PointerEventBase<PointerUpEvent>.GetPooled(EventType.MouseUp, point, Vector2.zero, button, _clicks, Held(), 0));
+                        break;
+                    default:
+                        if (button == 0 && Press(point)) { if (_host == null) return; break; }
+                        _clicks = Time.unscaledTime - _pressedAt < 0.4f ? _clicks + 1 : 1;
+                        _pressedAt = Time.unscaledTime;
+                        _down.Add(button);
+                        Move(point);
+                        Tell(point, PointerEventBase<PointerDownEvent>.GetPooled(EventType.MouseDown, point, Vector2.zero, button, _clicks, Held(), 0));
+                        _keysUntil = Time.frameCount + 3;
+                        break;
                 }
-                _held = (ushort)(happened.What == CapsuleHost.Kind.Down ? _held | happened.Button : _held & ~happened.Button);
-                Queue(mouse, screen, 0f);
-                any = true;
             }
+            Move(_host.Inside && !_host.Moving ? at : Outside);
+        }
 
-            // The wheel turns the window under the mouse, but the game may be told of it as well: only one of the two counts.
-            if (_wheelSince >= 0)
-            {
-                if (mouse != null && Time.frameCount - _wheelSentAt > 2 && Math.Abs(mouse.scroll.ReadValue().y) > 0.01f) _wheelIsNative = true;
-                if (_wheelIsNative || Time.frameCount - _wheelSince >= 2)
-                {
-                    if (!_wheelIsNative) { Queue(mouse, screen, _wheel * 120f); _wheelSentAt = Time.frameCount; any = true; }
-                    _wheel = 0f;
-                    _wheelSince = -1;
-                }
-            }
+        private static readonly HashSet<int> _down = new HashSet<int>();
 
-            if (!any && _host.Inside && !_host.Moving)
+        private static void Move(Vector2 to)
+        {
+            if (to == _mouseAt) return;
+            var by = _mouseAt == Outside || to == Outside ? Vector2.zero : to - _mouseAt;
+            _mouseAt = to;
+            Tell(to, PointerEventBase<PointerMoveEvent>.GetPooled(EventType.MouseMove, to, by, 0, 0, Held(), 0));
+        }
+
+        /// <summary>One thing the mouse did, told to the second interface as Unity would.</summary>
+        private static void Tell(Vector2 at, EventBase told)
+        {
+            var panel = _root.panel;
+            PointerDeviceState.SavePointerPosition(PointerId.mousePointerId, new Vector3(at.x, at.y, 0f), panel, ContextType.Player);
+            panel.visualTree.SendEvent(told);
+            told.Dispose();
+        }
+
+        /// <summary>Ctrl, Shift and Alt, as they are held.</summary>
+        private static EventModifiers Held()
+        {
+            var keys = UnityEngine.InputSystem.Keyboard.current;
+            var held = EventModifiers.None;
+            if (keys == null) return held;
+            if (keys.shiftKey.isPressed) held |= EventModifiers.Shift;
+            if (keys.ctrlKey.isPressed) held |= EventModifiers.Control;
+            if (keys.altKey.isPressed) held |= EventModifiers.Alt;
+            return held;
+        }
+
+        private static UnityEngine.InputSystem.Mouse _offMouse;
+
+        /// <summary>
+        /// The game's own mouse, off while the pointer is on the window: the game would take a press there for one beside
+        /// its interface, walk, and take the keyboard from the chat.
+        /// </summary>
+        private static void Mouse(bool on)
+        {
+            if (on == (_offMouse == null)) return;
+            if (on)
             {
-                var now = new Vector2(_host.LocalX, _host.LocalY);
-                if (now != _mouseAt) Queue(mouse, screen, 0f);
-                _mouseAt = now;
+                var mouse = _offMouse;
+                _offMouse = null;
+                UnityEngine.InputSystem.InputSystem.EnableDevice(mouse);
+                return;
             }
+            var its = UnityEngine.InputSystem.Mouse.current;
+            // Not in the middle of something held in the game.
+            if (its == null || its.leftButton.isPressed || its.rightButton.isPressed) return;
+            UnityEngine.InputSystem.InputSystem.DisableDevice(its, false);
+            _offMouse = its;
         }
 
         private static IntPtr _typedIn;
+        private static int _keysUntil;
+        private static GameObject _keyboard;
+
+        /// <summary>
+        /// The client's event system gives the keys to an object that stands for the interface being typed in. Unity makes
+        /// one for each interface; should this one have none, it gets it here.
+        /// </summary>
+        private static void Keyboard()
+        {
+            var panel = _root.panel.Cast<BaseRuntimePanel>();
+            _keyboard = panel.selectableGameObject;
+            bool had = _keyboard != null;
+            if (!had)
+            {
+                _keyboard = new GameObject("JondoAscendiaCapsuleKeys");
+                _keyboard.transform.SetParent(_object.transform);
+                _keyboard.AddComponent(Il2CppType.Of<PanelEventHandler>()).Cast<PanelEventHandler>().panel = panel.Cast<IPanel>();
+                panel.selectableGameObject = _keyboard;
+            }
+            MelonLogger.Msg($"[JondoFix] Panels on another screen: keys by {(had ? "Unity's own object" : "an object made here")}, event system {(UnityEngine.EventSystems.EventSystem.current != null ? UnityEngine.EventSystems.EventSystem.current.name : "none")}.");
+        }
 
         /// <summary>
         /// The keys go to the interface that was last pressed on. The client puts the cursor in the chat's line by itself
@@ -685,25 +860,22 @@ namespace JondoFix
         private static void Keys()
         {
             var typedIn = _root.panel.focusController?.focusedElement?.Pointer ?? IntPtr.Zero;
-            if (typedIn == _typedIn) return;
+            bool changed = typedIn != _typedIn;
             _typedIn = typedIn;
+            if (typedIn == IntPtr.Zero || !changed && Time.frameCount > _keysUntil) return;
+            if (changed && _keysTold++ < 5) MelonLogger.Msg($"[JondoFix] Panels on another screen: typing in {_root.panel.focusController.focusedElement.TryCast<VisualElement>()?.name}.");
+            var events = UnityEngine.EventSystems.EventSystem.current;
+            if (events != null && _keyboard != null)
+            {
+                if (events.currentSelectedGameObject != _keyboard) events.SetSelectedGameObject(_keyboard);
+                return;
+            }
             var system = UIElementsRuntimeUtility.defaultEventSystem;
             var panel = _root.panel.TryCast<RuntimePanel>();
-            if (typedIn != IntPtr.Zero && system != null && panel != null && system.focusedPanel?.Pointer != panel.Pointer) system.focusedPanel = panel;
+            if (system != null && panel != null && system.focusedPanel?.Pointer != panel.Pointer) system.focusedPanel = panel;
         }
 
-        private static ushort _held;
-        private static int _wheelSentAt = -10;
-        private static Vector2 _queuedAt;
-
-        /// <summary>The mouse as the game's own would say it: where it is on the game's window, which is outside it.</summary>
-        private static void Queue(UnityEngine.InputSystem.Mouse mouse, int screen, float scroll)
-        {
-            if (mouse == null || !CapsuleHost.PointerIn(_game, out int x, out int y)) return;
-            var position = new Vector2(x, Screen.height - y);
-            TestInput.QueueMouse(mouse, position, position - _queuedAt, scroll, _held, _clicks, (ushort)screen);
-            _queuedAt = position;
-        }
+        private static int _keysTold;
 
         /// <summary>A press on the window's own buttons and handles. False when it is for the game's panels.</summary>
         private static bool Press(Vector2 at)
@@ -714,6 +886,23 @@ namespace JondoFix
             if (does == null) return false;
             string on = does.Contains(':') ? does.Substring(does.IndexOf(':') + 1) : "";
             if (does == "close") Toggle();
+            else if (does == "minimize") _host.Minimize();
+            else if (does == "maximize") _host.Maximize();
+            else if (does.StartsWith("size:", StringComparison.Ordinal) && Cells.TryGetValue(on, out var pulled))
+            {
+                if (pulled.Hidden) return true;
+                _stretched = pulled;
+                _stretchedFrom = at;
+                _scaleFrom = pulled.Scale;
+                _sizeFrom = pulled.Window != null ? new Vector2(pulled.Window.layout.width, pulled.Window.layout.height) : pulled.Bounds.size;
+            }
+            else if ((does.StartsWith("smaller:", StringComparison.Ordinal) || does.StartsWith("larger:", StringComparison.Ordinal)) && Cells.TryGetValue(on, out var zoomed))
+            {
+                if (zoomed.Hidden) return true;
+                Zoom(zoomed, zoomed.Scale * (does[0] == 'l' ? 1.2f : 1f / 1.2f));
+                Room(zoomed, _kept.Panels[on]);
+                Save();
+            }
             else if (does.StartsWith("grip:", StringComparison.Ordinal) && Cells.TryGetValue(on, out var cell))
             {
                 if (cell.Hidden) return true;
@@ -742,7 +931,31 @@ namespace JondoFix
             float left = Mathf.Clamp(to.x, 0f, Math.Max(0f, _area.layout.width - 60f)), top = Mathf.Clamp(to.y, 0f, Math.Max(0f, _area.layout.height - GripHeight));
             _dragged.Box.style.left = new StyleLength(left);
             _dragged.Box.style.top = new StyleLength(top);
-            _kept.Panels[_dragged.Name] = new[] { left, top };
+            float[] kept = Of(_dragged);
+            (kept[0], kept[1]) = (left, top);
+        }
+
+        /// <summary>A panel pulled by its corner: by its own frame where it has one, else drawn larger.</summary>
+        private static void Pull(Vector2 at)
+        {
+            var by = at - _stretchedFrom;
+            if (_stretched.Window == null)
+            {
+                Zoom(_stretched, _scaleFrom * Math.Max(0.1f, 1f + by.x / Math.Max(1f, _sizeFrom.x * _scaleFrom)));
+                return;
+            }
+            var size = _sizeFrom + by / _stretched.Scale;
+            Stretch(_stretched, size);
+            float[] kept = Of(_stretched);
+            (kept[3], kept[4]) = (Math.Max(100f, size.x), Math.Max(60f, size.y));
+            Fit(_stretched);
+        }
+
+        private static void Zoom(Cell cell, float scale)
+        {
+            cell.Scale = Mathf.Clamp(scale, Smallest, Largest);
+            Of(cell)[2] = cell.Scale;
+            Sized(cell);
         }
 
         // ─── The picture ────────────────────────────────────────────────────────────────
@@ -773,7 +986,8 @@ namespace JondoFix
         /// </summary>
         private static void Draw()
         {
-            if (Time.unscaledTime - _drawnAt < 1f / FramesPerSecond) return;
+            // A large window takes longer to read: fewer pictures then, so that the game is not slowed.
+            if (Time.unscaledTime - _drawnAt < Math.Max(1f / FramesPerSecond, _took * 0.006f)) return;
             _drawnAt = Time.unscaledTime;
             float scale = Screen.width / _layer.layout.width;
             if (Math.Abs(scale - _scale) > 0.001f && scale > 0.1f && scale < 10f) _settings.scale = _scale = scale;
@@ -799,10 +1013,11 @@ namespace JondoFix
             RenderTexture.active = held;
             _olderReady = true;
 
-            _cost += watch.Elapsed.TotalMilliseconds;
+            _took = (float)watch.Elapsed.TotalMilliseconds;
+            _cost += _took;
             if (++_pictures != 300 || _told) return;
             _told = true;
-            MelonLogger.Msg($"[JondoFix] Panels on another screen: {_cost / 300:0.0} ms a picture of {_older.width} x {_older.height}; wheel {(_wheelIsNative ? "from the game" : "from the window")}.");
+            MelonLogger.Msg($"[JondoFix] Panels on another screen: {_cost / 300:0.0} ms a picture of {_older.width} x {_older.height}.");
         }
 
         /// <summary>
@@ -842,9 +1057,11 @@ namespace JondoFix
 
         private static void Remember()
         {
-            if (!_dirty && _kept.X == _host.X && _kept.Y == _host.Y && _kept.Width == _host.Width && _kept.Height == _host.Height) return;
+            var at = _host.Normal;
+            int width = at.Right - at.Left, height = at.Bottom - at.Top;
+            if (!_dirty && _kept.X == at.Left && _kept.Y == at.Top && _kept.Width == width && _kept.Height == height && _kept.Maximized == _host.Maximized) return;
             _dirty = false;
-            (_kept.X, _kept.Y, _kept.Width, _kept.Height) = (_host.X, _host.Y, _host.Width, _host.Height);
+            (_kept.X, _kept.Y, _kept.Width, _kept.Height, _kept.Maximized) = (at.Left, at.Top, width, height, _host.Maximized);
             Save();
         }
 

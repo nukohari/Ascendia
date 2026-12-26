@@ -29,7 +29,9 @@ namespace JondoFix
             public Happened(Kind what, int button, float notches, int x, int y) { What = what; Button = button; Notches = notches; X = x; Y = y; }
         }
 
-        internal const int Corner = 22;
+        /// <summary>How near a side or a corner a press takes hold of it.</summary>
+        private const int Side = 7, Corner = 26;
+        private const int OnLeft = 1, OnTop = 2, OnRight = 4, OnBottom = 8;
 
         private readonly IntPtr _game;
         private readonly object _frameLock = new object();
@@ -43,7 +45,11 @@ namespace JondoFix
         private IntPtr _dc, _bitmap, _bits;
         private int _bitmapWidth, _bitmapHeight;
         private volatile int _x, _y, _wantedWidth, _wantedHeight, _localX, _localY, _buttons, _header;
-        private volatile bool _inside, _shown, _moving, _sizing;
+        private volatile bool _inside, _shown, _moving, _minimized, _maximized;
+        /// <summary>The sides that are being pulled.</summary>
+        private volatile int _sizing;
+        private int _farRight, _farBottom, _pressedAt;
+        private Area _normal;
         private volatile Area[] _controls = Array.Empty<Area>();
         private Point _grip;
         private int _minWidth, _minHeight;
@@ -72,7 +78,11 @@ namespace JondoFix
         internal int Height => _wantedHeight;
         /// <summary>Whether the mouse is on it, or was pressed on it and is still held.</summary>
         internal bool Inside => _inside || _buttons != 0;
-        internal bool Moving => _moving || _sizing;
+        internal bool Moving => _moving || _sizing != 0;
+        internal bool Minimized => _minimized;
+        internal bool Maximized => _maximized;
+        /// <summary>Where it is, or where it goes back to when it fills the screen.</summary>
+        internal Area Normal => _maximized ? _normal : new Area { Left = _x, Top = _y, Right = _x + _wantedWidth, Bottom = _y + _wantedHeight };
         internal int LocalX => _localX;
         internal int LocalY => _localY;
         internal int Buttons => _buttons;
@@ -93,6 +103,15 @@ namespace JondoFix
 
         /// <summary>Over the other windows again, without taking the keyboard.</summary>
         internal void Raise() { if (_window != IntPtr.Zero) PostMessage(_window, WmRaise, IntPtr.Zero, IntPtr.Zero); }
+
+        /// <summary>To the taskbar.</summary>
+        internal void Minimize() { if (_window != IntPtr.Zero) PostMessage(_window, WmMinimize, IntPtr.Zero, IntPtr.Zero); }
+
+        /// <summary>Back from the taskbar.</summary>
+        internal void Restore() { if (_window != IntPtr.Zero) PostMessage(_window, WmRestore, IntPtr.Zero, IntPtr.Zero); }
+
+        /// <summary>As large as its screen, or back as it was.</summary>
+        internal void Maximize() { if (_window != IntPtr.Zero) PostMessage(_window, WmMaximize, IntPtr.Zero, IntPtr.Zero); }
 
         internal void Resize(int width, int height) { _wantedWidth = Math.Max(_minWidth, width); _wantedHeight = Math.Max(_minHeight, height); }
 
@@ -125,9 +144,9 @@ namespace JondoFix
                 _proc = Answer;
                 string name = "AscendiaCapsule" + Environment.TickCount64;
                 var instance = GetModuleHandle(null);
-                var kind = new WndClass { Size = Marshal.SizeOf<WndClass>(), Proc = Marshal.GetFunctionPointerForDelegate(_proc), Instance = instance, Cursor = LoadCursor(IntPtr.Zero, Arrow), Name = name };
+                var kind = new WndClass { Size = Marshal.SizeOf<WndClass>(), Proc = Marshal.GetFunctionPointerForDelegate(_proc), Instance = instance, Icon = _game == IntPtr.Zero ? IntPtr.Zero : GetClassLongPtr(_game, GameIcon), Cursor = LoadCursor(IntPtr.Zero, Arrow), Name = name };
                 if (RegisterClassEx(ref kind) == 0) throw new InvalidOperationException($"its kind was refused ({Marshal.GetLastWin32Error()})");
-                _window = CreateWindowEx(ExLayered | ExNoActivate | ExToolWindow, name, "Ascendia", StylePopup, _x, _y, _wantedWidth, _wantedHeight, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
+                _window = CreateWindowEx(ExLayered | ExNoActivate | ExAppWindow, name, "Ascendia panels", StylePopup | StyleMenu | StyleMinimize, _x, _y, _wantedWidth, _wantedHeight, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
                 if (_window == IntPtr.Zero) throw new InvalidOperationException($"Windows refused it ({Marshal.GetLastWin32Error()})");
                 _ready.Set();
                 while (GetMessage(out var message, IntPtr.Zero, 0, 0) > 0)
@@ -162,6 +181,21 @@ namespace JondoFix
                     case WmFrame: Paint(); return IntPtr.Zero;
                     case WmClosing: DestroyWindow(window); return IntPtr.Zero;
                     case WmRaise: SetWindowPos(window, IntPtr.Zero, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate); return IntPtr.Zero;
+                    case WmMinimize: ShowWindow(window, SwMinimizeNoActivate); return IntPtr.Zero;
+                    case WmRestore: ShowWindow(window, SwShowNoActivate); return IntPtr.Zero;
+                    case WmMaximize: Fill(); return IntPtr.Zero;
+                    case WmSize:
+                        _minimized = (int)w == SizeMinimized;
+                        if (_minimized) _inside = false;
+                        return IntPtr.Zero;
+                    // The taskbar gave it the keyboard: it goes back to the game, where what is typed belongs.
+                    case WmActivate:
+                        if (((long)w & 0xffff) != 0 && _game != IntPtr.Zero && !IsIconic(_game)) PostMessage(window, WmGiveBack, IntPtr.Zero, IntPtr.Zero);
+                        return IntPtr.Zero;
+                    case WmGiveBack:
+                        SetForegroundWindow(_game);
+                        SetWindowPos(window, IntPtr.Zero, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
+                        return IntPtr.Zero;
                     case WmDestroy: PostQuitMessage(0); return IntPtr.Zero;
                     case WmMouseActivate: return (IntPtr)MaNoActivate;
                     case WmMouseMove: Moved(l); return IntPtr.Zero;
@@ -173,7 +207,8 @@ namespace JondoFix
                     case WmRightUp: Released(2, l); return IntPtr.Zero;
                     case WmMiddleUp: Released(4, l); return IntPtr.Zero;
                     case WmCaptureChanged:
-                        _moving = _sizing = false;
+                        _moving = false;
+                        _sizing = 0;
                         // The button was let go where this window is not told of it.
                         foreach (int button in new[] { 1, 2, 4 })
                             if ((_buttons & button) != 0) _happened.Enqueue(new Happened(Kind.Up, button, 0f, _localX, _localY));
@@ -183,7 +218,7 @@ namespace JondoFix
                         _happened.Enqueue(new Happened(Kind.Wheel, 0, (short)((long)w >> 16) / 120f, _localX, _localY));
                         return IntPtr.Zero;
                     case WmSetCursor:
-                        SetCursor(LoadCursor(IntPtr.Zero, _sizing || InCorner(_localX, _localY) ? SizeArrow : Arrow));
+SetCursor(LoadCursor(IntPtr.Zero, CursorOf(_sizing != 0 ? _sizing : _buttons != 0 ? 0 : SidesAt(_localX, _localY))));
                         return (IntPtr)1;
                 }
             }
@@ -191,23 +226,75 @@ namespace JondoFix
             return DefWindowProc(window, message, w, l);
         }
 
-        private bool InCorner(int x, int y) => x >= _frameWidth - Corner && y >= _frameHeight - Corner;
+        /// <summary>The sides a press there takes hold of; none while it fills the screen.</summary>
+        private int SidesAt(int x, int y)
+        {
+            if (_maximized) return 0;
+            int right = _frameWidth - 1 - x, bottom = _frameHeight - 1 - y;
+            if (right < Corner && bottom < Corner) return OnRight | OnBottom;
+            int across = x < Side ? OnLeft : right < Side ? OnRight : 0, along = y < Side ? OnTop : bottom < Side ? OnBottom : 0;
+            // Near a corner both, on however thin a side it was taken.
+            if (across != 0 && along == 0) along = y < Corner ? OnTop : bottom < Corner ? OnBottom : 0;
+            if (along != 0 && across == 0) across = x < Corner ? OnLeft : right < Corner ? OnRight : 0;
+            return across | along;
+        }
+
+        private static int CursorOf(int sides) => sides switch
+        {
+            0 => Arrow,
+            OnLeft or OnRight => 32644,
+            OnTop or OnBottom => 32645,
+            OnRight | OnTop or OnLeft | OnBottom => 32643,
+            _ => 32642,
+        };
+
+        private void Fill()
+        {
+            if (_maximized)
+            {
+                _maximized = false;
+                _x = _normal.Left;
+                _y = _normal.Top;
+                Resize(_normal.Right - _normal.Left, _normal.Bottom - _normal.Top);
+                return;
+            }
+            Screens(_window, out var screen);
+            if (screen.Right <= screen.Left) return;
+            _normal = Normal;
+            _maximized = true;
+            _x = screen.Left;
+            _y = screen.Top;
+            Resize(screen.Right - screen.Left, screen.Bottom - screen.Top);
+        }
 
         private void At(IntPtr l) { _localX = (short)((long)l & 0xffff); _localY = (short)(((long)l >> 16) & 0xffff); }
 
         private void Moved(IntPtr l)
         {
             At(l);
-            if (_moving || _sizing)
+            if (_moving || _sizing != 0)
             {
                 GetCursorPos(out var at);
                 if (_moving)
                 {
+                    if (_maximized)
+                    {
+                        // Pulled off the top of the screen: back to its size, held at the same part of the strip.
+                        int across = _normal.Right - _normal.Left;
+                        _grip.X = Math.Min(_grip.X, across - 60);
+                        _maximized = false;
+                        Resize(across, _normal.Bottom - _normal.Top);
+                    }
                     _x = at.X - _grip.X;
                     _y = at.Y - _grip.Y;
                     SetWindowPos(_window, IntPtr.Zero, _x, _y, 0, 0, SwpNoSize | SwpNoZOrder | SwpNoActivate);
                 }
-                else Resize(at.X - _grip.X, at.Y - _grip.Y);
+                else
+                {
+                    int width = (_sizing & OnRight) != 0 ? at.X - _grip.X : (_sizing & OnLeft) != 0 ? _grip.X - at.X : _wantedWidth;
+                    int height = (_sizing & OnBottom) != 0 ? at.Y - _grip.Y : (_sizing & OnTop) != 0 ? _grip.Y - at.Y : _wantedHeight;
+                    Resize(width, height);
+                }
                 return;
             }
             if (_inside) return;
@@ -229,10 +316,25 @@ namespace JondoFix
             if (button == 1 && _buttons == 0)
             {
                 GetCursorPos(out var at);
-                if (InCorner(_localX, _localY)) { _grip = new Point { X = at.X - _wantedWidth, Y = at.Y - _wantedHeight }; _sizing = true; return; }
+int sides = SidesAt(_localX, _localY);
+                if (sides != 0)
+                {
+                    _farRight = _x + _wantedWidth;
+                    _farBottom = _y + _wantedHeight;
+                    _grip = new Point { X = (sides & OnLeft) != 0 ? at.X + _wantedWidth : at.X - _wantedWidth, Y = (sides & OnTop) != 0 ? at.Y + _wantedHeight : at.Y - _wantedHeight };
+                    _sizing = sides;
+                    return;
+                }
                 bool control = false;
                 foreach (var area in _controls) control |= area.Has(_localX, _localY);
-                if (_localY < _header && !control) { _grip = new Point { X = at.X - _x, Y = at.Y - _y }; _moving = true; return; }
+                if (_localY < _header && !control)
+                {
+                    bool twice = Environment.TickCount - _pressedAt < 400;
+                    _pressedAt = twice ? 0 : Environment.TickCount;
+                    if (twice) { Fill(); return; }
+                    _grip = new Point { X = at.X - _x, Y = at.Y - _y }; _moving = true;
+                    return;
+                }
             }
             _buttons |= button;
             _happened.Enqueue(new Happened(Kind.Down, button, 0f, _localX, _localY));
@@ -241,7 +343,7 @@ namespace JondoFix
         private void Released(int button, IntPtr l)
         {
             At(l);
-            if (button == 1 && (_moving || _sizing)) _moving = _sizing = false;
+            if (button == 1 && (_moving || _sizing != 0)) { _moving = false; _sizing = 0; }
             else if ((_buttons & button) != 0)
             {
                 _buttons &= ~button;
@@ -264,6 +366,10 @@ namespace JondoFix
                     if (_frame == null) return;
                     width = _frameWidth;
                     height = _frameHeight;
+                    if (_minimized) return;
+                    // The side that is not pulled stays where it is.
+                    if ((_sizing & OnLeft) != 0) _x = _farRight - width;
+                    if ((_sizing & OnTop) != 0) _y = _farBottom - height;
                     if (width != _bitmapWidth || height != _bitmapHeight)
                     {
                         if (_dc == IntPtr.Zero) _dc = CreateCompatibleDC(screen);
@@ -312,16 +418,6 @@ namespace JondoFix
             return found;
         }
 
-        /// <summary>Where the pointer is in the game's window, (0, 0) top left; outside it when it is on another screen.</summary>
-        internal static bool PointerIn(IntPtr game, out int x, out int y)
-        {
-            x = y = 0;
-            if (!GetCursorPos(out var at) || !ScreenToClient(game, ref at)) return false;
-            x = at.X;
-            y = at.Y;
-            return true;
-        }
-
         /// <summary>Whether enough of a window put there could be seen and taken hold of.</summary>
         internal static bool OnAScreen(int x, int y, int width)
         {
@@ -366,10 +462,11 @@ namespace JondoFix
 
         // ─── Windows ────────────────────────────────────────────────────────────────────
 
-        private const int ExLayered = 0x80000, ExNoActivate = 0x8000000, ExToolWindow = 0x80, StylePopup = unchecked((int)0x80000000);
+        private const int ExLayered = 0x80000, ExNoActivate = 0x8000000, ExAppWindow = 0x40000, StyleMenu = 0x80000, StyleMinimize = 0x20000, StylePopup = unchecked((int)0x80000000);
         private const uint WmDestroy = 0x2, WmSetCursor = 0x20, WmMouseActivate = 0x21, WmMouseMove = 0x200, WmLeftDown = 0x201, WmLeftUp = 0x202, WmRightDown = 0x204,
-            WmRightUp = 0x205, WmMiddleDown = 0x207, WmMiddleUp = 0x208, WmWheel = 0x20A, WmCaptureChanged = 0x215, WmMouseLeave = 0x2A3, WmFrame = 0x8001, WmClosing = 0x8002, WmRaise = 0x8003;
-        private const int MaNoActivate = 3, SwShowNoActivate = 4, Arrow = 32512, SizeArrow = 32642, TmeLeave = 2, UlwAlpha = 2;
+            WmRightUp = 0x205, WmMiddleDown = 0x207, WmMiddleUp = 0x208, WmWheel = 0x20A, WmCaptureChanged = 0x215, WmMouseLeave = 0x2A3, WmFrame = 0x8001, WmClosing = 0x8002, WmRaise = 0x8003,
+            WmMinimize = 0x8004, WmRestore = 0x8005, WmMaximize = 0x8006, WmGiveBack = 0x8007, WmSize = 0x5, WmActivate = 0x6;
+        private const int MaNoActivate = 3, SwShowNoActivate = 4, SwMinimizeNoActivate = 7, SizeMinimized = 1, GameIcon = -14, Arrow = 32512, TmeLeave = 2, UlwAlpha = 2;
         private const uint SwpNoSize = 1, SwpNoMove = 2, SwpNoZOrder = 4, SwpNoActivate = 0x10;
 
         private delegate IntPtr WndProc(IntPtr window, uint message, IntPtr w, IntPtr l);
@@ -405,6 +502,8 @@ namespace JondoFix
         [DllImport("user32", CharSet = CharSet.Unicode)] private static extern IntPtr DispatchMessage(ref Message message);
         [DllImport("user32", CharSet = CharSet.Unicode)] private static extern bool PostMessage(IntPtr window, uint message, IntPtr w, IntPtr l);
         [DllImport("user32")] private static extern void PostQuitMessage(int code);
+        [DllImport("user32")] private static extern bool IsIconic(IntPtr window);
+        [DllImport("user32", CharSet = CharSet.Unicode)] private static extern IntPtr GetClassLongPtr(IntPtr window, int what);
         [DllImport("user32")] private static extern bool ShowWindow(IntPtr window, int how);
         [DllImport("user32")] private static extern bool SetWindowPos(IntPtr window, IntPtr after, int x, int y, int width, int height, uint flags);
         [DllImport("user32", CharSet = CharSet.Unicode)] private static extern IntPtr LoadCursor(IntPtr instance, int name);
@@ -412,7 +511,6 @@ namespace JondoFix
         [DllImport("user32")] private static extern IntPtr SetCapture(IntPtr window);
         [DllImport("user32")] private static extern bool ReleaseCapture();
         [DllImport("user32")] private static extern bool GetCursorPos(out Point at);
-        [DllImport("user32")] private static extern bool ScreenToClient(IntPtr window, ref Point at);
         [DllImport("user32")] private static extern bool TrackMouseEvent(ref Track track);
         [DllImport("user32")] private static extern IntPtr GetForegroundWindow();
         [DllImport("user32")] private static extern bool SetForegroundWindow(IntPtr window);
