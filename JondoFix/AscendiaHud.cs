@@ -75,6 +75,7 @@ namespace JondoFix
         {
             while (ToUnity.TryDequeue(out var action)) action();
             AscendiaWindow.Tick();
+            AscendiaArt.Tick();
             TickLights();
             if (MonsterGroupTooltip.Token.Length == 0 || Time.frameCount % 6 != 0) return;
 

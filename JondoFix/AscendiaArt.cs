@@ -22,7 +22,20 @@ namespace JondoFix
             public DateTime Written;
             public Texture2D Picture;
             public Sprite Sprite;
+            /// <summary>The picture made smaller, by the size it was made for.</summary>
+            public readonly Dictionary<(int, int), Texture2D> Smaller = new Dictionary<(int, int), Texture2D>();
         }
+
+        /// <summary>An element with one of the pictures as its background, and what it was given.</summary>
+        private sealed class Shown
+        {
+            public VisualElement Element;
+            public string Name;
+            public Texture2D Given;
+            public int Since;
+        }
+
+        private static readonly Dictionary<IntPtr, Shown> OnScreen = new Dictionary<IntPtr, Shown>(), Unfitted = new Dictionary<IntPtr, Shown>();
 
         private static readonly Dictionary<string, Kept> Files = new Dictionary<string, Kept>(), Own = new Dictionary<string, Kept>();
 
@@ -48,11 +61,120 @@ namespace JondoFix
         internal static void Back(VisualElement element, string name, Color colour)
         {
             var picture = Picture(name);
+            bool whole = picture != null && !Edges.ContainsKey(name);
+            if (whole)
+            {
+                var shown = new Shown { Element = element, Name = name, Since = Time.frameCount };
+                OnScreen[element.Pointer] = shown;
+                // How large it is, is only known once it is laid out: Tick sees to it then.
+                var fitted = Fitted(element, name, picture);
+                if (fitted == null) Unfitted[element.Pointer] = shown;
+                else
+                {
+                    Unfitted.Remove(element.Pointer);
+                    picture = fitted;
+                }
+                shown.Given = picture;
+            }
+            else
+            {
+                OnScreen.Remove(element.Pointer);
+                Unfitted.Remove(element.Pointer);
+            }
             element.style.backgroundImage = picture != null ? new StyleBackground(picture) : new StyleBackground(StyleKeyword.None);
             element.style.backgroundColor = new StyleColor(picture != null ? Color.clear : colour);
             int edge = picture != null && Edges.TryGetValue(name, out int pixels) ? pixels : 0;
             element.style.unitySliceLeft = element.style.unitySliceRight = element.style.unitySliceTop = element.style.unitySliceBottom = new StyleInt(edge);
             if (edge > 0) element.style.unitySliceScale = new StyleFloat(0.5f);
+        }
+
+        /// <summary>From the mod's OnUpdate, every frame: the pictures at the size they are shown at, a few at a time.</summary>
+        internal static void Tick()
+        {
+            // The interface's size can change under them.
+            if (Time.frameCount % 60 == 0)
+                foreach (var pair in new List<KeyValuePair<IntPtr, Shown>>(OnScreen))
+                {
+                    if (pair.Value.Element.panel != null) Unfitted[pair.Key] = pair.Value;
+                    else if (Time.frameCount - pair.Value.Since > 600) OnScreen.Remove(pair.Key);
+                }
+            if (Unfitted.Count == 0) return;
+
+            int made = 0;
+            foreach (var pair in new List<KeyValuePair<IntPtr, Shown>>(Unfitted))
+            {
+                var shown = pair.Value;
+                var whole = Look(shown.Name).Picture;
+                if (whole == null || shown.Element.panel == null && Time.frameCount - shown.Since > 600)
+                {
+                    Unfitted.Remove(pair.Key);
+                    continue;
+                }
+                int before = _made;
+                var fitted = Fitted(shown.Element, shown.Name, whole);
+                if (fitted == null) continue;
+                Unfitted.Remove(pair.Key);
+                if (fitted != shown.Given)
+                {
+                    shown.Element.style.backgroundImage = new StyleBackground(fitted);
+                    shown.Given = fitted;
+                }
+                if (_made != before && ++made >= 2) return;
+            }
+        }
+
+        private static int _made;
+
+        /// <summary>The picture for an element as large as it is on the screen; null while that is not known.</summary>
+        private static Texture2D Fitted(VisualElement element, string name, Texture2D whole)
+        {
+            if (element.panel == null) return null;
+            float width = element.layout.width, height = element.layout.height;
+            if (!(width > 0f) || !(height > 0f)) return null;
+            Vector2 zero = RuntimePanelUtils.ScreenToPanel(element.panel, new Vector2(0f, 0f)), end = RuntimePanelUtils.ScreenToPanel(element.panel, new Vector2(Screen.width, 0f));
+            float units = Math.Abs(end.x - zero.x);
+            if (!(units > 1f)) return null;
+            float pixels = Screen.width / units;
+            var size = PictureSize.For(whole.width, whole.height, width * pixels, height * pixels);
+            if (size == (whole.width, whole.height)) return whole;
+
+            var kept = Look(name);
+            if (kept.Smaller.TryGetValue(size, out var had) && had != null) return had;
+            // A window dragged to another size leaves the earlier ones behind.
+            if (kept.Smaller.Count >= 8) Forget(kept);
+            return kept.Smaller[size] = Smaller(whole, size.Width, size.Height);
+        }
+
+        private static Texture2D Smaller(Texture2D whole, int width, int height)
+        {
+            _made++;
+            var from = whole.GetPixels32();
+            var pixels = new byte[from.Length * 4];
+            for (int i = 0, to = 0; i < from.Length; i++)
+            {
+                var one = from[i];
+                pixels[to++] = one.r;
+                pixels[to++] = one.g;
+                pixels[to++] = one.b;
+                pixels[to++] = one.a;
+            }
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
+            texture.LoadRawTextureData(PictureSize.Smaller(pixels, whole.width, whole.height, width, height));
+            texture.wrapMode = TextureWrapMode.Clamp;
+            texture.Apply(false);
+            texture.hideFlags = HideFlags.DontUnloadUnusedAsset;
+            return texture;
+        }
+
+        private static void Forget(Kept kept)
+        {
+            foreach (var texture in kept.Smaller.Values)
+            {
+                bool used = false;
+                foreach (var shown in OnScreen.Values) used |= shown.Given == texture;
+                if (texture != null && !used) UnityEngine.Object.Destroy(texture);
+            }
+            kept.Smaller.Clear();
         }
 
         /// <summary>
@@ -86,6 +208,7 @@ namespace JondoFix
             kept.Written = written;
             kept.Picture = picture;
             kept.Sprite = null;
+            Forget(kept);
             Version++;
             return kept;
         }
