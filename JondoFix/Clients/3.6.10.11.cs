@@ -106,6 +106,16 @@ namespace JondoFix
             return found;
         }
 
+        /// <summary>What the client asks of an actor only when it looks for the one under the pointer: with it, it is never that one.</summary>
+        private const Il2Cpp.wf NotUnderThePointer = (Il2Cpp.wf)0x20000;
+
+        /// <summary>The actor has no more name, outline or click: the pointer finds what is behind it.</summary>
+        internal static void LetTheMouseThrough(UnityEngine.GameObject actor)
+        {
+            var entity = actor.GetComponentInChildren<Il2CppCore.Rendering.Entity.Sprites.EntitySprite>()?.dghn;
+            if (entity != null && (entity.dgdg & NotUnderThePointer) == 0) entity.dgdg |= NotUnderThePointer;
+        }
+
         // The shop.
         internal static Il2CppCore.UILogic.Web.Shop.Data.ShopArticleData Article(this ShopPurchase purchase) => purchase.dibw;
         internal static void SetBalance(this ShopConfirmation message, uint balance) => message.dxkx = balance;

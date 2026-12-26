@@ -87,6 +87,28 @@ public sealed class AscendiaCharactersTests
         });
     }
 
+    /// <summary>The client shows no name for a template whose tooltip is not visible, and nothing to do for one without actions.</summary>
+    [Fact]
+    public void The_islands_scenery_has_no_name_and_nothing_to_do_and_everybody_else_has_a_name()
+    {
+        using var file = JsonDocument.Parse(Text);
+        var rows = file.RootElement.GetProperty("characters").EnumerateArray().ToList();
+        bool Scenery(JsonElement row) => row.TryGetProperty("scenery", out var it) && it.GetBoolean();
+        Assert.Equal(["Ascension Altar", "Broken pillar", "Pillar", "Training dummy", "Training dummy"], rows.Where(Scenery).Select(row => row.GetProperty("name").GetString()!).Order(System.StringComparer.Ordinal));
+        using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+        db.Open();
+        foreach (var (row, character) in rows.Zip(AscendiaCharacters.Parse(Text)))
+        {
+            using var command = db.CreateCommand();
+            command.CommandText = $"SELECT Data FROM NpcTemplates WHERE Id = {character.Npc}";
+            using var template = JsonDocument.Parse((string)command.ExecuteScalar()!);
+            Assert.Equal(Scenery(row) ? 0 : 1, template.RootElement.GetProperty("tooltipVisible").GetInt32());
+            if (!Scenery(row)) continue;
+            Assert.Equal(0, template.RootElement.GetProperty("actions").GetProperty("Array").GetArrayLength());
+            Assert.True(character is { Role: null, Trades: null, Talk: null });
+        }
+    }
+
     [Fact]
     public async Task The_client_is_told_of_them_at_the_Astrub_zaap_and_nowhere_else()
     {
