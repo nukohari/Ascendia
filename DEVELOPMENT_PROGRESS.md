@@ -302,6 +302,36 @@ every talk, so nothing could be followed. **Not verified in the real client:** t
 
 Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, its 1 AP, and level 1 in its tooltip. **Not verified there:** the tooltip without the grey lines, and the pet following its owner.
 
+## The game's panels on another screen
+
+The fifth button of the Ascendia menu opens a window of Windows' own, which can stand on any screen. The player picks what goes
+in it: the minimap, the chat, the action bar, the other fixed panels and any game window that is open. Each is moved by the
+strip over it and sent back with its button; closing the window sends everything back. The choice and the places are kept in
+`UserData/AscendiaCapsule.json` in the client folder and taken up again at the next login.
+
+| What | Where and how |
+|---|---|
+| The panels | `JondoFix/AscendiaCapsule.cs`. The client's own element is moved to a second interface, drawn into a picture. It is not a copy |
+| The window | `JondoFix/CapsuleHost.cs`, on a thread of its own. It never takes the keyboard: a press on it brings the game forward |
+| The mouse | What it does on the window is told to the second interface directly. The game's own mouse is off meanwhile, so nobody walks |
+| Sizes | The chat and the minimap by their own frame, where the client has one; `-` and `+` draw any panel smaller or larger |
+| When it fails | After five errors it sends the panels back, closes, and writes why to the log |
+
+**Seen in the real client on 2026-12-25:** the window opened on the owner's second screen and the panels were drawn in it, at 0.8 ms
+a picture of 560 x 620. Nothing in them could be pressed and the chat could not be typed in, the health and the XP bar had
+each other's kind of name, and the owner wanted sizes, minimize and maximize.
+
+The cause was not proved, but fits: the client's event system asks Unity on which display the mouse is, and on a second
+screen that is not the display the panels belonged to. Presses, moves, the wheel and the keys no longer go that way.
+
+The second version compiles against client 3.6.10.11 with no warnings. The window alone was run under Wine: pulled by its left and
+top sides, maximized, pulled off the top, minimized and restored (it said so itself; without a taskbar there, it stayed drawn). **The second version has not been seen in the real client.** To check
+there: presses in each panel, typing in the chat (and that letters typed there do not open the game's windows), the spells and
+items switch, the map's arrows, both ways of resizing, tooltips and menus, the taskbar, a fight, a change of character, and the
+game's own mouse working again after leaving the window.
+
+Known limit: an item cannot be dragged between the two screens.
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are

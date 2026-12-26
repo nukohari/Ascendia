@@ -767,6 +767,8 @@ namespace JondoFix
         private static int _auraErrors;
         private static int _hudErrors;
 
+        public override void OnApplicationQuit() => AscendiaCapsule.Quit();
+
         public override void OnUpdate()
         {
             // The test harness's pointer and keyboard, when the client was started for it.
@@ -779,6 +781,7 @@ namespace JondoFix
             catch (Exception ex) { if (UnityEngine.Time.frameCount % 3600 == 0) MelonLogger.Warning($"[JondoFix] Ascendia items: {ex.Message}"); }
             try { AscendiaHud.Tick(); }
             catch (Exception ex) { if (_hudErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Ascendia buttons: {ex.Message}"); }
+            AscendiaCapsule.Tick();
             MapMouse.Tick();
             MapInfoRefresh.Tick();
             InitialHudViewportGuard.Tick();

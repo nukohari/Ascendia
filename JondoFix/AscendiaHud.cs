@@ -30,9 +30,11 @@ namespace JondoFix
         private static readonly Color Frame = new Color(0.243f, 0.251f, 0.329f, 1f), Tile = new Color(0.302f, 0.314f, 0.463f, 1f), TileLit = new Color(0.40f, 0.42f, 0.60f, 1f), TileUnder = new Color(0.47f, 0.49f, 0.70f, 1f);
         private static readonly Color Gold = new Color(0.94f, 0.72f, 0.24f), Sapphire = new Color(0.27f, 0.51f, 0.94f), Faint = new Color(0.78f, 0.79f, 0.88f);
         private const float Again = 2f, WhenOff = 60f;
-        private static readonly string[] Buttons = { "difficulty", "ascension", "spells", Home };
+        private static readonly string[] Buttons = { "difficulty", "ascension", "spells", Home, Screens };
         /// <summary>The one without a window: it takes the character to the island.</summary>
         private const string Home = "home";
+        /// <summary>The one whose window is Windows' own: the game's panels on another screen (AscendiaCapsule.cs).</summary>
+        private const string Screens = "screens";
 
         private sealed class State
         {
@@ -100,6 +102,9 @@ namespace JondoFix
         }
 
         // ─── Where they stand ───────────────────────────────────────────────────────────
+
+        /// <summary>Whether a character is in the world, with the game's menu there.</summary>
+        internal static bool InWorld => _menu != null && _menu.panel != null;
 
         /// <summary>The client's grid of menu buttons, looked up again only once it is gone.</summary>
         private static bool MenuShown()
@@ -229,7 +234,7 @@ namespace JondoFix
                 tile.style.left = new StyleLength(upright ? inset : step);
                 tile.style.top = new StyleLength(upright ? step : inset);
                 tile.style.width = tile.style.height = new StyleLength(size);
-                bool lit = Windows.TryGetValue(name, out var window) && window.IsOpen;
+                bool lit = name == Screens ? AscendiaCapsule.IsOpen : Windows.TryGetValue(name, out var window) && window.IsOpen;
                 Light(tile, lit ? "menu_tile_open" : "menu_tile", lit ? TileLit : Tile, "menu_tile_hover", TileUnder);
                 Glow(name, !lit);
             }
@@ -264,7 +269,7 @@ namespace JondoFix
             if (Shadows.TryGetValue(name, out var shadows))
                 foreach (var shadow in shadows) AscendiaArt.Back(shadow, name, Color.clear);
             if (Icons.TryGetValue(name, out var icon))
-                AscendiaArt.Back(icon, name, name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : name == "spells" ? new Color(0.45f, 0.24f, 0.72f) : name == Home ? new Color(0.22f, 0.55f, 0.36f) : new Color(0.16f, 0.36f, 0.80f));
+                AscendiaArt.Back(icon, name, name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : name == "spells" ? new Color(0.45f, 0.24f, 0.72f) : name == Home ? new Color(0.22f, 0.55f, 0.36f) : name == Screens ? new Color(0.20f, 0.45f, 0.55f) : new Color(0.16f, 0.36f, 0.80f));
         }
 
         // ─── What lights up under the mouse ─────────────────────────────────────────────
@@ -343,7 +348,7 @@ namespace JondoFix
             _tip.style.paddingLeft = _tip.style.paddingRight = new StyleLength(11f);
             _tip.style.backgroundColor = new StyleColor(new Color(0.047f, 0.047f, 0.07f, 0.96f));
             Round(_tip, 5f);
-            Centred(_tip, button == Home ? "Return to the island" : Windows[button].Title, 16f, Color.white);
+            Centred(_tip, button == Home ? "Return to the island" : button == Screens ? "Panels on another screen" : Windows[button].Title, 16f, Color.white);
             bool right = from.x > layer.layout.width / 2f;
             if (right) _tip.style.right = new StyleLength(layer.layout.width - (upright ? from.x - TipGap : to.x));
             else _tip.style.left = new StyleLength(upright ? to.x + TipGap : from.x);
@@ -366,6 +371,12 @@ namespace JondoFix
             if (which == Home)
             {
                 if (!_choosing) Ask("ascendia/home", Home);
+                return;
+            }
+            if (which == Screens)
+            {
+                AscendiaCapsule.Toggle();
+                Place();
                 return;
             }
             var window = Windows[which];
