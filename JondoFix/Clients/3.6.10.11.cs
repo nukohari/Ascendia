@@ -103,43 +103,35 @@ namespace JondoFix
             if (physics != null && leader?.dgde != null && leader.dgdl > 0) physics.dgin = leader.dgde.dgin;
         }
 
-        // ─── The pace of the enemies' attacks (EnemyAttackPace.cs) ───
+        // ─── The pace of the enemies' turns (EnemyAttackPace.cs) ───
 
-        private static System.Action<System.Func<bool>> _sequenceBegins;
-        private static System.Action _sequenceEnds;
+        private static System.Action<System.Func<(long, bool)>> _turnStarts;
+        private static System.Action _fightLeft;
 
         /// <summary>
-        /// Tells when a fight's sequence begins to be played, with whether it is an enemy monster's cast, and when it has ended.
-        /// The client plays them one at a time. False for a client where they are not known.
+        /// Tells when a turn starts in a fight, with whose it is and whether that is an enemy, and when the fight is left.
+        /// False for a client where they are not known.
         /// </summary>
-        internal static bool HookEnemyAttacks(HarmonyLib.Harmony harmony, System.Action<System.Func<bool>> begins, System.Action ends)
+        internal static bool HookFightTurns(HarmonyLib.Harmony harmony, System.Action<System.Func<(long, bool)>> starts, System.Action left)
         {
-            _sequenceBegins = begins;
-            _sequenceEnds = ends;
+            _turnStarts = starts;
+            _fightLeft = left;
             HarmonyLib.HarmonyMethod Own(string name) => new HarmonyLib.HarmonyMethod(typeof(ClientNames).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
-            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.fkf), nameof(Il2Cpp.fkf.bgbk)), prefix: Own(nameof(SequenceEnds)));
-            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.Services.Fight.FightSequenceService.FightSequence),
-                nameof(Il2CppCore.Services.Fight.FightSequenceService.FightSequence.bglo)), prefix: Own(nameof(SequenceBegins)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.fke), nameof(Il2Cpp.fke.bfyu)), postfix: Own(nameof(TurnStarts)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.fke), nameof(Il2Cpp.fke.Disable)), prefix: Own(nameof(FightLeft)));
             return true;
         }
 
-        private static void SequenceEnds() => _sequenceEnds();
+        private static void TurnStarts(Il2Cpp.fke __instance) => _turnStarts(() => (__instance.dswp.fkkr, IsEnemy(__instance.dswn, __instance.dswp.fkkr)));
 
-        private static void SequenceBegins(Il2CppCore.Services.Fight.FightSequenceService.FightSequence __instance)
-        {
-            // One inside another only takes its place in it here: the outer one plays it.
-            if (__instance.dtlo == null) _sequenceBegins(() => IsEnemyCast(__instance));
-        }
+        private static void FightLeft() => _fightLeft();
 
         /// <summary>Monsters and summons have negative ids; a player's summons are on the player's side.</summary>
-        private static bool IsEnemyCast(Il2CppCore.Services.Fight.FightSequenceService.FightSequence sequence)
+        private static bool IsEnemy(Il2Cpp.fdz fight, long fighter)
         {
-            var casts = sequence.dtlp;
-            var fighters = sequence.dtky?.fkls;
-            var player = sequence.dtky?.fkmi;
-            if (casts == null || casts.Count == 0 || fighters == null || player == null) return false;
-            long caster = casts[0].dysn;
-            return caster < 0 && fighters.bdsy(caster) != fighters.bdsy(player.fjwu);
+            if (fighter >= 0) return false;
+            var fighters = fight.fkls;
+            return fighters.bdsy(fighter) != fighters.bdsy(fight.fkmi.fjwu);
         }
 
         // Methods the mod hooks.

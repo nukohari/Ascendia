@@ -331,13 +331,16 @@ them. To change it, rebuild the mod. Movement points, the pace in fights, monste
 The client reads the pace as `1 + figure / 10`, checked in its own code. The run's drawing keeps its usual rhythm, so the feet may
 seem to slide a little.
 
-## Enemies attack twice as fast
+## Enemies' turns twice as fast
 
-Asked for by the owner on 2026-12-28. **Not seen in the real client yet.** While an enemy monster's cast is played, the client mod runs
-the game's clock at twice the pace (`JondoFix/EnemyAttackPace.cs`, `Times`): the cast, what flies, the hits and the waits between them.
-The client plays a fight's sequences one at a time, so the clock is back to normal for the next one, and in any case after 20 seconds.
-Damage, the number of attacks, enemies' steps, players' spells and their summons' stay as they were, and so does 3.8.2.5. What an attack
-sets off in a sequence of its own, such as a trap, is drawn at the usual pace. Sounds are not sped up.
+Asked for by the owner on 2026-12-28. While an enemy's turn is played, the client mod runs the game's clock at twice the pace
+(`JondoFix/EnemyAttackPace.cs`, `Times`): its steps, its casts, the hits and the waits between them. The clock is back to normal when the
+next player's turn starts, when the fight is left, and in any case after 30 seconds. What enemies do, players' turns and their summons'
+stay as they were, and so does 3.8.2.5. Sounds are not sped up.
+
+The first version, for the casts alone, was played by the owner the same day and did not feel faster. The client checks its clock about
+once a second (`ekv.Run`) and puts it back to 1, so most of each attack still went at the usual pace. Now the mod sets it again on every
+frame. **This second version has not been seen in the real client yet.** The mod's log tells how long each enemy's turn took.
 
 ## Final damage on gear, for the owner's test ring
 
