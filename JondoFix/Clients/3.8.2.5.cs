@@ -85,6 +85,18 @@ namespace JondoFix
         internal static void RefreshEntry(this BannerMenu menu, MenuEntry which) => menu.bkac(which);
         internal static void Enable(this Il2Cpp.lr entry, Il2CppSystem.Func<bool> available) { entry.dfdy = available; entry.fkuk = true; }
 
+        // The bar's entries are not known for this client: its own menu stays where it is.
+        internal static Il2CppSystem.Collections.Generic.List<Il2Cpp.lr> ShownEntries(this BannerMenu menu) => null;
+        internal static VisualElement MenuWindow(this BannerMenu menu) => null;
+        internal static void StopFlash(this BannerMenu menu, Il2Cpp.lr entry) { }
+        internal static int Id(this Il2Cpp.lr entry) => 0;
+        internal static int Order(this Il2Cpp.lr entry) => 0;
+        internal static string Title(this Il2Cpp.lr entry) => "";
+        internal static bool IsOn(this Il2Cpp.lr entry) => false;
+        internal static bool Flashes(this Il2Cpp.lr entry) => false;
+        internal static void Press(this Il2Cpp.lr entry) { }
+        internal static Il2CppAnkama.AddressableUtilities.Runtime.AddressableEntry PictureAddress(this Il2Cpp.lr entry) => null;
+
         // What a message or a model holds.
         internal static long MapId(this MapComplementaryInfo info) => info.fmzc;
         internal static short SubAreaId(this MapComplementaryInfo info) => info.fmzd;

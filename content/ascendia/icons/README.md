@@ -13,10 +13,10 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `home.png` | 256 x 256, transparent | The home button, which leads to the tutorial island. Drawn for Ascendia |
 | `dungeons.png` | 256 x 256, transparent | The button of the dungeon window. Drawn for Ascendia |
 | `screens.png` | 256 x 256, transparent | The button that moves the game's panels to another screen. Drawn for Ascendia |
-| `menu_box.png` | 66 x 204 | The box behind the buttons, with the menu upright |
-| `menu_box_lying.png` | 204 x 66 | The same with the menu lying |
+| `menu_box.png` | twice the size the game's log gives for the menu bar | The box behind the buttons |
 | `menu_tile.png` | 64 x 64 | The square behind each button |
 | `menu_tile_open.png`, `menu_tile_hover.png` | 64 x 64 | The same while its window is open, and under the mouse |
+| `widget_*.png` (`xp`, `quests`, `map`, `emote`, `chat`, `player`, `spells`, `modules`, `items`, `party`, `breach`, `alteration`, `treasurehunt`) | 128 x 128, transparent | The buttons of the game's widget bar. Drawn for Ascendia. Without one, the game's own symbol is shown |
 | `window.png` | 1080 x 775 | Background of the windows, under their title bar |
 | `window_difficulty.png`, `window_ascension.png`, `window_spells.png` | 1936 x 1370, 1040 x 898, 2160 x 1550 | One for a single window, in place of `window.png` |
 | `row.png`, `row_hover.png`, `row_current.png`, `row_off.png` | 72 x 72, edges of 28 | A line of the windows: as it is, under the mouse, the chosen one, and one that cannot be used |

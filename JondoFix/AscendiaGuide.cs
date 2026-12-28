@@ -174,7 +174,7 @@ namespace JondoFix
             // Not over a talk that is still on the screen, nor over a window of ours.
             bool on = !string.IsNullOrEmpty(button) && Windows.TryGetValue(button, out var opens) && !opens.IsOpen && !Ending.IsOpen
                       && _bar?.panel != null && Tiles.ContainsKey(button);
-            foreach (var pair in Tiles) pair.Value.style.opacity = new StyleFloat(on && pair.Key != button ? 0.3f : pair.Key == Home && _state?.Fighting == true ? 0.4f : 1f);
+            foreach (var pair in Tiles) pair.Value.style.opacity = new StyleFloat(on && pair.Key != button ? 0.3f : Seen(pair.Key));
             if (!on)
             {
                 _dim?.RemoveFromHierarchy();
