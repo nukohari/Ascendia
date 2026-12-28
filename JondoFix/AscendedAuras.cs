@@ -9,30 +9,25 @@ using UnityEngine;
 namespace JondoFix
 {
     /// <summary>
-    /// A glow in its rarity's colour at the feet of each Ascended Monster, on the map and in fights, and an emblem
-    /// over each group of the map that has one, in the colour of its rarest.
+    /// An emblem over each group of the map that has an Ascended Monster, in the colour of its rarest, and over each
+    /// Ascended Monster of a fight in its own.
     /// </summary>
     /// <remarks>
     /// Which monsters and which colours is the server's answer (<c>monsters/auras</c>), asked with the session's
     /// own token: again as soon as the actors on the scene change, and every couple of seconds besides. A group
     /// is one actor on the map, its leader, and the others follow it, so an aura names its place in the group.
-    /// The pictures are AscendiaArt's, which the owner can replace; the glow is drawn just under the monster with the monster's own sorting.
+    /// The pictures are AscendiaArt's, which the owner can replace.
     /// </remarks>
     internal static class AscendedAuras
     {
         private const float Again = 2f, AtLeast = 0.3f, WhenOff = 60f;
-        /// <summary>How wide the glow is on the map: one cell and a half.</summary>
-        private const float GlowWidth = 128f;
-        /// <summary>The emblem: its size on the map, how far over the monsters' heads, and the heights a head is believed at.</summary>
+        /// <summary>The emblem: its size, how far over the monsters' heads, and the heights a head is believed at.</summary>
         private const float EmblemSize = 38f, OverTheHead = 26f, LeastHeight = 40f, MostHeight = 260f;
 
         private sealed class Drawn
         {
             public GameObject Monster;
-            public GameObject Holder;
-            public SpriteRenderer Glow;
             public Renderer Model;
-            public Color Colour;
         }
 
         private sealed class Emblem
@@ -44,7 +39,6 @@ namespace JondoFix
         }
 
         private static readonly Dictionary<long, Emblem> Emblems = new Dictionary<long, Emblem>();
-        private static volatile bool _fighting;
         private static readonly Dictionary<(long Actor, int Place), Drawn> Shown = new Dictionary<(long, int), Drawn>();
         private static volatile Dictionary<(long Actor, int Place), (string Colour, int Rank, string Rarity)> _wanted = new Dictionary<(long, int), (string, int, string)>();
         private static volatile bool _asking;
@@ -59,7 +53,6 @@ namespace JondoFix
         {
             if (MonsterGroupTooltip.Token.Length == 0) return;
             if (Time.frameCount % 15 == 0) Find();
-            foreach (var drawn in Shown.Values) Follow(drawn);
             foreach (var emblem in Emblems.Values) Float(emblem);
         }
 
@@ -106,29 +99,25 @@ namespace JondoFix
             foreach (var key in Shown.Keys.ToList())
             {
                 var drawn = Shown[key];
-                if (drawn.Holder != null && targets.TryGetValue(key, out var monster) && drawn.Monster == monster) continue;
-                if (drawn.Holder != null) UnityEngine.Object.Destroy(drawn.Holder);
-                Shown.Remove(key);
+                if (!targets.TryGetValue(key, out var monster) || drawn.Monster != monster) Shown.Remove(key);
             }
             foreach (var pair in targets)
             {
-                if (!Shown.TryGetValue(pair.Key, out var drawn)) Shown[pair.Key] = drawn = Draw(pair.Value);
+                if (!Shown.TryGetValue(pair.Key, out var drawn)) Shown[pair.Key] = drawn = new Drawn { Monster = pair.Value };
                 if (drawn.Model == null) drawn.Model = pair.Value.GetComponentInChildren<Renderer>();
-                Dress(drawn.Glow, "aura", GlowWidth, wanted[pair.Key], ref drawn.Colour);
             }
             SetEmblems(wanted);
             if (!_told && Shown.Count > 0)
             {
                 _told = true;
-                MelonLogger.Msg($"[JondoFix] Ascended Monsters: {Shown.Count} of {wanted.Count} aura(s) drawn, {Shown.Keys.Count(k => k.Place > 0)} of them for followers.");
+                MelonLogger.Msg($"[JondoFix] Ascended Monsters: {Shown.Count} of {wanted.Count} found, {Shown.Keys.Count(k => k.Place > 0)} of them followers, under {Emblems.Count} emblem(s).");
             }
         }
 
-        /// <summary>One emblem for each group of the map with an aura; none in fights, where each monster stands alone.</summary>
+        /// <summary>One emblem for each group of the map with an Ascended Monster; in fights each stands alone, and has its own.</summary>
         private static void SetEmblems(Dictionary<(long Actor, int Place), (string Colour, int Rank, string Rarity)> wanted)
         {
-            var groups = _fighting ? new Dictionary<long, List<(long Actor, int Place)>>()
-                : Shown.Keys.Where(wanted.ContainsKey).GroupBy(k => k.Actor).ToDictionary(g => g.Key, g => g.ToList());
+            var groups = Shown.Keys.Where(wanted.ContainsKey).GroupBy(k => k.Actor).ToDictionary(g => g.Key, g => g.ToList());
             foreach (long id in Emblems.Keys.ToList())
             {
                 if (Emblems[id].Holder != null && groups.ContainsKey(id)) continue;
@@ -176,35 +165,6 @@ namespace JondoFix
             if (emblem.Sign.material.renderQueue != 4999) emblem.Sign.material.renderQueue = 4999;
         }
 
-        private static Drawn Draw(GameObject monster)
-        {
-            var holder = new GameObject("jondo_ascended_aura");
-            var glow = holder.AddComponent<SpriteRenderer>();
-            // Nothing to see until it has its place, its colour and its depth.
-            glow.color = Color.clear;
-            return new Drawn { Monster = monster, Holder = holder, Glow = glow };
-        }
-
-        /// <summary>The glow at its monster's feet, under it, breathing slowly; hidden while the monster itself is.</summary>
-        private static void Follow(Drawn drawn)
-        {
-            if (drawn.Holder == null) return;
-            bool visible = drawn.Monster != null && drawn.Monster.activeInHierarchy && drawn.Model != null && drawn.Model.enabled;
-            if (drawn.Glow.enabled != visible) drawn.Glow.enabled = visible;
-            if (!visible) return;
-
-            drawn.Holder.transform.position = drawn.Monster.transform.position;
-            var colour = drawn.Colour;
-            colour.a = 0.9f + 0.1f * Mathf.Sin(Time.time * 2.5f);
-            drawn.Glow.color = colour;
-            if (drawn.Glow.sortingLayerID != drawn.Model.sortingLayerID) drawn.Glow.sortingLayerID = drawn.Model.sortingLayerID;
-            if (drawn.Glow.sortingOrder != drawn.Model.sortingOrder) drawn.Glow.sortingOrder = drawn.Model.sortingOrder;
-            var material = drawn.Model.sharedMaterial;
-            if (material == null) return;
-            int queue = material.renderQueue - 1;
-            if (queue > 0 && drawn.Glow.material.renderQueue != queue) drawn.Glow.material.renderQueue = queue;
-        }
-
         /// <summary>The rarity's picture, and the colour to draw it in: its own as they are, or the rarity's.</summary>
         private static void Dress(SpriteRenderer renderer, string name, float width, (string Colour, int Rank, string Rarity) of, ref Color colour)
         {
@@ -234,7 +194,6 @@ namespace JondoFix
                     var wanted = new Dictionary<(long, int), (string, int, string)>();
                     foreach (var aura in doc.RootElement.GetProperty("auras").EnumerateArray())
                         wanted[(aura.GetProperty("actor").GetInt64(), aura.GetProperty("place").GetInt32())] = (aura.GetProperty("colour").GetString(), aura.GetProperty("rank").GetInt32(), aura.GetProperty("rarity").GetString());
-                    _fighting = doc.RootElement.GetProperty("fighting").GetBoolean();
                     _wanted = wanted;
                     _off = !doc.RootElement.GetProperty("on").GetBoolean();
                 }

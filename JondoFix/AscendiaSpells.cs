@@ -263,16 +263,37 @@ namespace JondoFix
         }
 
         /// <summary>
-        /// A text of as many lines as it needs in a width. The client measures a text that wraps as one line, and what comes
-        /// after was drawn over the second: so its height is worked out here, with letters taken a little wider than they are.
+        /// A text of as many lines as it needs in a width, each written apart: where to cut it is worked out here, with
+        /// letters taken a little wider than they are.
         /// </summary>
         private static VisualElement Words(VisualElement into, string text, float size, Color colour, float width, bool bold = false)
         {
-            var label = Write(into, text, size, colour, bold);
+            var block = new VisualElement();
+            block.pickingMode = PickingMode.Ignore;
+            block.style.flexShrink = new StyleFloat(0f);
+            block.style.width = new StyleLength(width);
+            foreach (string words in Broken(text, size, width, bold)) Line(block, words, size, colour, bold);
+            into.Add(block);
+            return block;
+        }
+
+        /// <summary>
+        /// One line of text, as high as its letters. The client gives a text the height of its own small ones, whatever its
+        /// style says, and a larger one was drawn over the lines around it: so the height is that of what holds the text.
+        /// </summary>
+        private static VisualElement Line(VisualElement into, string text, float size, Color colour, bool bold = false)
+        {
+            var line = new VisualElement();
+            line.pickingMode = PickingMode.Ignore;
+            line.style.flexShrink = new StyleFloat(0f);
+            line.style.height = new StyleLength(LineOf(size));
+            line.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            into.Add(line);
+            var label = Write(line, text, size, colour, bold);
             label.pickingMode = PickingMode.Ignore;
-            label.style.width = new StyleLength(width);
-            label.style.height = new StyleLength(Lines(text, size, width, bold) * LineOf(size));
-            return label;
+            label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
+            label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleLeft);
+            return line;
         }
 
         private static float LineOf(float size) => Mathf.Ceil(size * 1.32f);

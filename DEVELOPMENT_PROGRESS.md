@@ -141,7 +141,7 @@ Known limits:
 
 | What | Where and how |
 |---|---|
-| Auras | `JondoFix/AscendedAuras.cs` asks `monsters/auras` and draws a glowing ring in the rarity's colour under each Ascended Monster, on the map and in fights. The server leaves out a monster that is invisible. On the map, an emblem in the colour of the rarest floats over the group |
+| Auras | `JondoFix/AscendedAuras.cs` asks `monsters/auras` and floats the rarity's emblem over the head: on the map one for the group, its rarest's; in fights one for each Ascended Monster. The ring on the ground was taken out at the owner's request. The server leaves out a monster that is invisible |
 | Difficulty and Ascension buttons | `JondoFix/AscendiaHud.cs`, in a box attached to the game's menu, upright or lying. Each opens a window. They ask `ascendia/hud` and `ascendia/difficulty`; the rules are the chat commands' |
 | Windows | `JondoFix/AscendiaWindow.cs`: the client's own window frame, dragged by its title bar. Meant for the Spell Ascension window of phase 8 too |
 | Icons | `content/ascendia/icons`, by the owner. Replacing the files is enough |

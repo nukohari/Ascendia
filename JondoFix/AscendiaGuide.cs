@@ -131,23 +131,14 @@ namespace JondoFix
         }
 
         /// <summary>
-        /// A text of the box, each of its lines written apart. In the box a text that wraps was given one line's height,
-        /// whatever its style said, and the next was drawn over it.
+        /// A text of the box, each of its lines written apart (<see cref="Line"/>).
         /// </summary>
         private static void Lines(VisualElement into, string text, float size, Color colour, float width, bool bold = false, float above = 0f)
         {
             foreach (string words in Broken(text, size, width, bold))
             {
-                var line = new VisualElement();
-                line.pickingMode = PickingMode.Ignore;
-                line.style.flexShrink = new StyleFloat(0f);
-                line.style.height = new StyleLength(LineOf(size));
-                line.style.marginTop = new StyleLength(above);
+                Line(into, words, size, colour, bold).style.marginTop = new StyleLength(above);
                 above = 0f;
-                into.Add(line);
-                var label = Write(line, words, size, colour, bold);
-                label.pickingMode = PickingMode.Ignore;
-                label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
             }
         }
 

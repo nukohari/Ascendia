@@ -18,7 +18,7 @@ In order. A phase is finished and tested before the next one starts. The rules a
 - [x] **5. Ascended Monsters and modifiers.** Server side. To check in the real client: the sizes, the messages, the tooltip
   and each modifier
   - [x] The coloured auras (JondoFix/AscendedAuras.cs): seen in the owner's client under a Common one, too faint
-  - [ ] To check in the real client: the stronger ring. The emblem over the groups shows; the owner will send their own picture
+  - [ ] To check in the real client: the emblem over each Ascended Monster of a fight, now that the ring is gone at the owner's request
   - [ ] Needs the owner: how strong the modifiers are. The design gives no figures, so the present ones are provisional
 - [x] **6. Ascension Shards.** The owner got shards and combined them in the game
   - [ ] To check in the real client: names, pictures, the end of a fight, the marketplace and a trade

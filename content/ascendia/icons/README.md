@@ -32,8 +32,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `divider.png` | 1200 x 24, transparent | The line between two parts of a window |
 | `shard_common.png`, `shard_uncommon.png`, `shard_rare.png`, `shard_epic.png`, `shard_legendary.png` | 256 x 256, transparent | The Ascension Shards, by the owner, in the bag and in every window that shows an item |
 | `spark_fragment.png`, `awakened_core.png`, `dormant_egg.png`, `spark_dofus.png` | 256 x 256, transparent | The three materials of the Spark Dofus and the Dofus itself, by the owner |
-| `emblem.png` | 256 x 211, transparent, no empty margin | Over groups with an Ascended Monster whose rarity has no emblem of its own. Draw it in greys: it is tinted |
-| `aura.png` | 512 x 256, transparent | The ring under an Ascended Monster. In greys too |
+| `emblem.png` | 256 x 211, transparent, no empty margin | Over groups with an Ascended Monster, and over each one in a fight, whose rarity has no emblem of its own. Draw it in greys: it is tinted |
 | `seva_face.png`, `aguria_face.png`, `dorrin_face.png` | 256 x 256, transparent | Their faces in the trade window, cut from their pictures. `face` in `../characters.json` names them |
 | `dorrin.png`, `vaelor.png`, `brannik.png`, `seva.png`, `aguria.png` | 292 x 490 (Brannik 348 x 538, for the sword; Seva 224 x 455, Aguria 261 x 490), transparent | Ascendia's characters, Seva and Aguria by the Astrub zaap and the others on the tutorial island. `../characters.json` says where they stand and how tall |
 | `lysera.png` | 226 x 490, transparent | Lysera, who teaches spell enhancements on the tutorial island, by the owner. `../characters.json` places Lysera like the others |
@@ -48,7 +47,6 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `tree_orange.png`, `tree_maple.png`, `tree_bare.png` | 480 x 516, transparent | Trees at the edge of the tutorial island, by the owner, two of them more than once. They are drawn with the ground, where nobody can walk behind them |
 
 The five rarities have their own emblems, by the owner, shown in their own colours: `emblem_common.png`, `emblem_uncommon.png`,
-`emblem_rare.png`, `emblem_epic.png` and `emblem_legendary.png`, 256 x 211. Rings can have theirs too, `aura_common.png` to
-`aura_legendary.png`, 512 x 256. An emblem is always shown equally wide, so an empty margin makes it look smaller.
+`emblem_rare.png`, `emblem_epic.png` and `emblem_legendary.png`, 256 x 211. An emblem is always shown equally wide, so an empty margin makes it look smaller.
 
 The windows' frame, title bar and close button are the game's own.

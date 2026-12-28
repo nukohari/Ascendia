@@ -508,12 +508,9 @@ namespace JondoFix
         /// <summary>One line of text in the middle of what it is in.</summary>
         private static VisualElement Centred(VisualElement into, string text, float size, Color colour, bool bold = false)
         {
-            var label = Write(into, text, size, colour, bold);
-            label.style.height = new StyleLength(LineOf(size));
-            label.style.whiteSpace = new StyleEnum<WhiteSpace>(WhiteSpace.NoWrap);
-            label.style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.MiddleCenter);
-            label.pickingMode = PickingMode.Ignore;
-            return label;
+            var line = Line(into, text, size, colour, bold);
+            line.style.alignItems = new StyleEnum<Align>(Align.Center);
+            return line;
         }
 
         /// <summary>How far the character's Ascension is: its level in the medallion's light, and the way to the next.</summary>
@@ -536,7 +533,7 @@ namespace JondoFix
             Centred(middle, begun ? _state.Level.ToString(CultureInfo.InvariantCulture) : "Not begun", begun ? 46f : 30f, Color.white, true);
             if (!going)
             {
-                Words(middle, _state.Ascension, 15f, Faint, width).style.unityTextAlign = new StyleEnum<TextAnchor>(TextAnchor.UpperCenter);
+                foreach (string words in Broken(_state.Ascension, 15f, width, false)) Centred(middle, words, 15f, Faint);
                 return;
             }
 
