@@ -449,6 +449,7 @@ door. It has a button of its own (`content/ascendia/icons/dungeons.png`) in Asce
   Frigost follows the zaaps' own rule.
 - Left out: the guild's expeditions, which begin in its hall, three fights that belong to quests (9001, 9002 and 9014), and the
   bosses chosen at the end of another dungeon, which are named on that one's line.
+- Each line shows the picture of the dungeon's first boss, drawn by the client from its own files; nothing of it is copied here.
 - The English names come from the client's own texts. Without them the names stay in Spanish.
 - Nothing changes in the database or the settings. **The window itself has not been seen in the real client yet.**
 

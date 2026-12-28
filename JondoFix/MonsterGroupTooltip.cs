@@ -508,11 +508,7 @@ namespace JondoFix
             var icons = IconsAt("achievements/");
             if (icon > 0 && icons != null) frame.Add(Icon(icons, icon, 32f));
             else
-            {
-                int portrait = 0;
-                try { portrait = MonsterData.GetById(monster)?.adminSelectionIconId ?? 0; } catch { }
-                frame.Add(Icon(Il2CppCore.UILogic.Admin.AdminSelectItemUI.ResourceType.Monster, portrait, 32f));
-            }
+                frame.Add(MonsterIcon(monster, 32f));
             row.Add(frame);
 
             var text = new VisualElement();
@@ -648,6 +644,14 @@ namespace JondoFix
 
         /// <summary>A spell's picture, or an empty square of its size.</summary>
         internal static VisualElement SpellIcon(int icon, float size) => Icon(IconsAt("spells/sort_") ?? IconsOf(Il2CppCore.UILogic.Admin.AdminSelectItemUI.ResourceType.Spell), icon, size);
+
+        /// <summary>A monster's picture out of the client, or an empty square of its size.</summary>
+        internal static VisualElement MonsterIcon(int monster, float size)
+        {
+            int portrait = 0;
+            try { portrait = MonsterData.GetById(monster)?.adminSelectionIconId ?? 0; } catch { }
+            return Icon(Il2CppCore.UILogic.Admin.AdminSelectItemUI.ResourceType.Monster, portrait, size);
+        }
 
         /// <summary>A picture in a tile of the client's own, where the administration picker keeps that kind's icons.</summary>
         private static VisualElement Icon(Il2CppCore.UILogic.Admin.AdminSelectItemUI.ResourceType kind, int icon, float size)

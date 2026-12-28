@@ -22,15 +22,16 @@ namespace Jondo.Unity.Server.Ascendia
         public const string File = "ascendia/dungeon_window.json";
 
         internal sealed record Season(int Event, string Said, int[] Dungeons);
-        internal sealed record Figures(int[] Hidden, Dictionary<int, string> Names, Season[] Seasons, Dictionary<int, string> Notes);
+        internal sealed record Figures(int[] Hidden, Dictionary<int, string> Names, Season[] Seasons, Dictionary<int, string> Notes, Dictionary<int, int> Portraits);
 
         /// <param name="Level">The one it is made for; <paramref name="From"/> is the one its door asks.</param>
         /// <param name="Bosses">Its own, and those it lets one choose.</param>
-        internal sealed record Entry(int Id, string Name, int Level, int From, long Map, int X, int Y, string Area, IReadOnlyList<string> Bosses);
+        /// <param name="Portrait">The monster whose picture stands for it: the file's, or the first of its bosses; 0 for one without any.</param>
+        internal sealed record Entry(int Id, string Name, int Level, int From, long Map, int X, int Y, string Area, IReadOnlyList<string> Bosses, int Portrait);
 
         private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
         private static readonly object Gate = new();
-        private static Figures _figures = new([], [], [], []);
+        private static Figures _figures = new([], [], [], [], []);
         private static DateTime _readAt;
 
         private static readonly Lazy<(Dictionary<string, string> Dungeons, Dictionary<int, string> Areas)> English = new(ReadEnglish);
@@ -73,7 +74,8 @@ namespace Jondo.Unity.Server.Ascendia
                 .Where(d => d.Map != null)
                 .Select(d => new Entry(d.Dungeon.Id, NameOf(d.Dungeon), Math.Max(1, Math.Max(d.Dungeon.OptimalLevel, d.Dungeon.MinLevel)), d.Dungeon.MinLevel,
                     d.Map!.MapId, d.Map.PosX, d.Map.PosY, English.Value.Areas.GetValueOrDefault(d.Map.SubAreaId, ""),
-                    [.. d.Dungeon.Bosses.Concat(chosen[d.Dungeon.Id].SelectMany(c => c.Bosses)).Distinct().Select(AscendedMonsters.NameOf).Distinct()]))
+                    [.. d.Dungeon.Bosses.Concat(chosen[d.Dungeon.Id].SelectMany(c => c.Bosses)).Distinct().Select(AscendedMonsters.NameOf).Distinct()],
+                    figures.Portraits.TryGetValue(d.Dungeon.Id, out int own) ? own : d.Dungeon.Bosses.Concat(chosen[d.Dungeon.Id].SelectMany(c => c.Bosses)).FirstOrDefault()))
                 .OrderBy(e => e.Level).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)];
         }
 
@@ -96,7 +98,7 @@ namespace Jondo.Unity.Server.Ascendia
                 dungeons = All().Select(e =>
                 {
                     var (door, open) = DoorFor(me, e);
-                    return new { id = e.Id, name = e.Name, level = e.Level, area = e.Area, x = e.X, y = e.Y, bosses = string.Join(", ", e.Bosses), door, open };
+                    return new { id = e.Id, name = e.Name, level = e.Level, area = e.Area, x = e.X, y = e.Y, bosses = string.Join(", ", e.Bosses), portrait = e.Portrait, door, open };
                 }),
             };
         }

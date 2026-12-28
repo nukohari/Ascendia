@@ -4,7 +4,8 @@
     "hidden: dungeons left out of it. Only the fights a quest takes you into: there is no door to go to without the quest.",
     "names: for those the client has no name of its own for.",
     "seasons: the yearly event a dungeon is open in (Managers/SeasonalEvents.cs), and what is said while it is not running.",
-    "notes: said in the place of the key, for a dungeon that is not entered by a door."
+    "notes: said in the place of the key, for a dungeon that is not entered by a door.",
+    "portraits: the monster whose picture is shown, where the data names no boss. 96 is Qu'Tan's. The four Vulkania rooms have none and show the gate."
   ],
   "hidden": [9001, 9002, 9014],
   "names": {
@@ -21,5 +22,8 @@
   ],
   "notes": {
     "24": "Use a Multijely to go in"
+  },
+  "portraits": {
+    "96": 1195
   }
 }
