@@ -154,6 +154,12 @@ Past level 200, fights above Normal difficulty give Ascension experience. The cr
 Every picture of Ascendia's (buttons, windows, emblem, rings) can be replaced with a PNG in `content\ascendia\icons`: the
 [list there](../../content/ascendia/icons/README.md) has the names and sizes.
 
+## The quick-action bar
+
+Seven buttons in a slim bar, which you can drag anywhere. Hold the mouse over one to read what it does. The first takes you to
+your saved zaap and the second opens your bank. The other five stay on until you press them again, and are light blue while they
+are on: loot mode, summon control, automatic soul capture, skipping your turns, and automatic ready. Each character has its own.
+
 ## One account at a time
 
 Only one account can play from an IP address at once. The launcher says so when a second one tries. If a game has just

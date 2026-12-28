@@ -42,7 +42,7 @@ namespace JondoFix
             public List<(string Id, string Name, double Life, double Damage, double Experience)> Difficulties = new List<(string, string, double, double, double)>();
         }
 
-        private static readonly ConcurrentQueue<Action> ToUnity = new ConcurrentQueue<Action>();
+        internal static readonly ConcurrentQueue<Action> ToUnity = new ConcurrentQueue<Action>();
         private static readonly Dictionary<string, VisualElement> Tiles = new Dictionary<string, VisualElement>();
         private static readonly Dictionary<string, VisualElement> Icons = new Dictionary<string, VisualElement>();
         /// <summary>Under each icon, the same picture in black, a little lower: the shadow the game's own icons have.</summary>
@@ -75,7 +75,7 @@ namespace JondoFix
             TickLights();
             if (MonsterGroupTooltip.Token.Length == 0 || Time.frameCount % 6 != 0) return;
 
-            bool shown = MenuShown();
+            bool shown = Shown = MenuShown();
             if (_menu == null)
             {
                 foreach (var window in Windows.Values) if (window.IsOpen) window.Close();
@@ -104,6 +104,9 @@ namespace JondoFix
         /// <summary>Whether a character is in the world, with the game's menu there.</summary>
         internal static bool InWorld => _menu != null && _menu.panel != null;
 
+        /// <summary>Whether that menu can be seen, as it was last looked at.</summary>
+        internal static bool Shown { get; private set; }
+
         /// <summary>The client's grid of menu buttons, looked up again only once it is gone.</summary>
         private static bool MenuShown()
         {
@@ -122,7 +125,7 @@ namespace JondoFix
         }
 
         /// <summary>The layer of the interface that holds the grid: two under the top of its panel.</summary>
-        private static VisualElement Layer()
+        internal static VisualElement Layer()
         {
             var layer = _menu;
             while (layer.hierarchy.parent != null && layer.hierarchy.parent.hierarchy.parent != null
@@ -142,7 +145,7 @@ namespace JondoFix
             }
         }
 
-        private static void Round(VisualElement element, float radius)
+        internal static void Round(VisualElement element, float radius)
             => element.style.borderTopLeftRadius = element.style.borderTopRightRadius = element.style.borderBottomLeftRadius =
                 element.style.borderBottomRightRadius = new StyleLength(radius);
 

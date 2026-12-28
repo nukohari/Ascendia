@@ -1249,6 +1249,8 @@ namespace Jondo.Unity.Server.Handlers
             // The list of challenges does NOT go here: the client asks for it (kwr) when the player
             // presses READY with challenges still to choose. See ChallengeHandler.SettingsAsync.
 
+            ReadySoon(session, fight);
+
             Program.LogDebug($"[Fight] Preparation of fight #{fight.FightId}: " +
                              $"{fight.Azul.Count} against {fight.Rojo.Count}, " +
                              $"{fight.BluePlacementCells.Count} blue cells and " +
@@ -4151,6 +4153,11 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Ascendia's quick-action bar: the player's own turn, given up a moment after it starts.
+            if (IsAPlayersOwn(fighter) && Ascendia.QuickActions.IsOn(fighter.Id, Ascendia.QuickActions.Skip)
+                && SessionRegistry.FindByCharacter(fighter.Id) is { } skipping)
+                SkipTurnSoon(skipping, fight, SkipAfterMs);
+
             // Turned to the other side (Domi Reversi, 3107): this turn is played for the side that
             // turned it, so not against it, and then it is its own again. Nothing of how the real
             // server plays it for that side is captured: it plays nothing.
@@ -4287,7 +4294,7 @@ namespace Jondo.Unity.Server.Handlers
                 // And a «maîtrisable» summon, which Dominio de Invocaciones hands over after it is
                 // born, and back again each time it is switched on (Fighter.Dominable): handed
                 // nothing at birth, its owner could not play its turn.
-                if (summon == null || summon.ControlledFromState == 0 && !summon.Dominable) continue;
+                if (summon == null || summon.ControlledFromState == 0 && !summon.Dominable && !summon.OwnerSwitches) continue;
                 bool his = summon.IsAlive && !summon.PlaysOnItsOwn;
                 if (!his) { summon.HandedToOwner = false; continue; }
                 if (summon.HandedToOwner) continue;
@@ -15667,6 +15674,9 @@ namespace Jondo.Unity.Server.Handlers
             // before, a dropped hat carried no characteristics at all. The rest stacks.
             var stacked = new Dictionary<int, int>();
             var pieces = new List<PlayerItem>();
+            bool lowest = Ascendia.QuickActions.IsOn(GameState.CharacterId, Ascendia.QuickActions.Loot);
+            // How many of each went onto a stack already counted among the pieces.
+            var joinedBy = new Dictionary<int, int>();
             var exos = perfect?.ToList() ?? new List<Managers.RandomLoot.Drop>();
 
             // A mutation, a curse, a blessing...: not the bag but its slot, once the character is
@@ -15706,6 +15716,12 @@ namespace Jondo.Unity.Server.Handlers
                     int at = exos.FindIndex(d => d.Gid == kv.Key);
                     int exo = at >= 0 ? exos[at].Exo : 0;
                     if (at >= 0) exos.RemoveAt(at);
+                    // Loot mode: at its lowest, and onto the stack of those like it.
+                    if (lowest && exo == 0 && !Managers.Pets.IsPet(kv.Key))
+                    {
+                        if (Ascendia.QuickActions.GiveLowest(SessionContext.Current, template, pieces)) joinedBy[kv.Key] = joinedBy.GetValueOrDefault(kv.Key) + 1;
+                        continue;
+                    }
                     var effects = Managers.RandomLoot.EffectsOf(template, exo, Random.Shared);
                     var piece = DatabaseManager.AddPieceToInventory(GameState.CharacterId, kv.Key,
                                                                     Managers.Forgemagic.Serialize(effects));
@@ -15723,7 +15739,7 @@ namespace Jondo.Unity.Server.Handlers
             {
                 bool llego = stacked.ContainsKey(kv.Key)
                     ? llegaron.ContainsKey(kv.Key)
-                    : llegaron.TryGetValue(kv.Key, out int piezas) && piezas >= kv.Value;
+                    : llegaron.GetValueOrDefault(kv.Key) + joinedBy.GetValueOrDefault(kv.Key) >= kv.Value;
                 if (llego)
                     Program.LogDebug($"[FightHandler] Loot: item {kv.Key} x{kv.Value} added to the inventory.");
                 else

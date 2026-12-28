@@ -486,6 +486,25 @@ await Step("spells: Flame Strike falls once on whoever the spell hits", async ()
     Failure.Unless(fire > 0 && fire <= own, $"{casts} cast(s) dealt {own} blow(s) of Air and {fire} of Fire");
     return $"{casts} cast(s), {own} blow(s) of Air and {fire} of Fire";
 });
+await Step("quick actions: with auto ready and auto skip a fight starts and its turns pass with nothing pressed", async () =>
+{
+    var on = await QuickAsync();
+    Failure.Unless(on.SequenceEqual(["summons"]), $"a new character has {string.Join(", ", on)} on");
+    await QuickAsync("ready", true);
+    on = await QuickAsync("skip", true);
+    Failure.Unless(on.Order().SequenceEqual(["ready", "skip", "summons"]), $"on are {string.Join(", ", on)}");
+    var watch = System.Diagnostics.Stopwatch.StartNew();
+    var tally = await FightUntilAsync(won: 1, passing: 3);
+    // As they are left, they have to come back after the restart.
+    await QuickAsync("ready", false);
+    await QuickAsync("loot", true);
+    on = await QuickAsync("summons", false);
+    Failure.Unless(on.SequenceEqual(["loot"]), $"on are {string.Join(", ", on)}");
+    var (unknown, _) = await Host.PostAsync("ascendia/quick", new { token = anaToken, @do = "fly" });
+    var (refused, _) = await Host.PostAsync("ascendia/quick", new { token = "not-a-token" });
+    Failure.Unless(unknown == HttpStatusCode.BadRequest && refused == HttpStatusCode.Unauthorized, $"answered {unknown} and {refused}");
+    return $"three turns passed by themselves, and with it off the fight was won in {tally.Casts} casts";
+});
 await Step("persistence: both leave, note the state", async () =>
 {
     ana.Dispose();
@@ -527,6 +546,12 @@ await Step("persistence: same character after the restart", async () =>
     await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.StartsWith("Your world difficulty: Exalted")), mark);
     await SpellAsync("", "slot 1 -1 AP");
     return $"level, experience, kamas, position, difficulty, the spell's slot, {bagBefore.Count} objects and {barBefore.Count} bar slots identical, and it plays";
+});
+await Step("quick actions: the switches are as they were left after the restart", async () =>
+{
+    var on = await QuickAsync();
+    Failure.Unless(on.SequenceEqual(["loot"]), $"on are {string.Join(", ", on)}");
+    return "loot mode on, summon control off";
 });
 await Step("ascended: the same monsters are the same Ascended ones after the restart", async () =>
 {
@@ -589,6 +614,18 @@ await Step("dungeons: the window lists them all, and a click leads to the door o
     (_, seen) = await Host.PostAsync("ascendia/dungeons", new { token = beaToken, go = id });
     Failure.Unless(!seen.GetProperty("gone").GetBoolean() && seen.GetProperty("said").GetString()!.Length > 0 && bea.Map == TutorialIsland, "a character in the tutorial was let go");
     return $"{listed.Count} dungeons; from map {left} to {door}, the door of {to.GetProperty("name").GetString()}";
+});
+await Step("quick actions: to the saved zaap, and the bank opened there and closed", async () =>
+{
+    long left = ana.Map;
+    await QuickAsync("zaap");
+    await Player.UntilAsync(() => ana.Map != left && ana.Actors.ContainsKey(anaId), "the map of the saved zaap");
+    int mark = ana.Mark;
+    await QuickAsync("bank");
+    await ana.ExpectAsync<ExchangeStartedWithStorageEvent>(e => e.ExchangeType == ExchangeType.Bank, mark);
+    await QuickAsync("bank");
+    await ana.ExpectAsync<ExchangeLeaveEvent>(from: mark);
+    return $"from map {left} to {ana.Map}";
 });
 await Step("home button: it leads to the island, where a click on the forge opens it", async () =>
 {
@@ -680,7 +717,7 @@ static bool Easy(ActorPositionInformation actor, int level, HashSet<long>? kinds
 
 // Hunts easy groups until enough fights are won or the level is reached. Most level 1
 // monsters are worth 0 experience in the game's own data; "paying" keeps to those that are not.
-async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, long untilLevel = long.MaxValue, bool paying = false, int monsterLevel = 1, int from = 0, Func<Task>? onTurn = null)
+async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, long untilLevel = long.MaxValue, bool paying = false, int monsterLevel = 1, int from = 0, Func<Task>? onTurn = null, int passing = 0)
 {
     int wins = 0, casts = 0, damaging = 0;
     var paid = paying ? host.Query("world.db", "SELECT Id FROM Monsters WHERE json_extract(Grades, '$.Array[0].gradeXp') > 0").Select(r => (long)r[0]!).ToHashSet() : null;
@@ -692,7 +729,7 @@ async Task<(int Casts, int Damaging)> FightUntilAsync(int won = int.MaxValue, lo
             await Task.Delay(500);
             var group = ana.Actors.Values.FirstOrDefault(a => Easy(a, monsterLevel, paid, from));
             if (group == null) continue;
-            var (victory, c, d) = await FightAsync(group.ActorId, onTurn);
+            var (victory, c, d) = await FightAsync(group.ActorId, onTurn, passing);
             casts += c; damaging += d;
             if (victory) wins++;
             await Task.Delay(1000);
@@ -729,7 +766,7 @@ long LifeOf(long monster, int grade) => (long)host.Query("world.db", """
     WHERE m.Id = $m AND json_extract(g.value, '$.grade') = $g
     """, ("$m", monster), ("$g", grade))[0][0]!;
 
-async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group, Func<Task>? onTurn = null)
+async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group, Func<Task>? onTurn = null, int passing = 0)
 {
     int start = ana.Mark, casts = 0, damaging = 0;
     await ana.SendAsync(new AttackMonsterRequest(group));
@@ -737,8 +774,16 @@ async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group, Func<Task
     await Task.Delay(1500);
     // The fight can be on another map than the group stood on.
     var floor = Board.Floor(repository, "map_fight_cells.json", ana.Map, "f");
-    await ana.SendAsync(new FightReadyRequest(true));
+    if (passing == 0) await ana.SendAsync(new FightReadyRequest(true));
     int turnFrom = start;
+    // Nothing is sent: the server is ready for it and passes its turns, until that is switched off.
+    for (int turn = 0; turn < passing; turn++)
+    {
+        int mine = 0;
+        await Player.UntilAsync(() => (mine = ana.TurnAfter(turnFrom)) > 0, $"turn {turn + 1} to come by itself");
+        turnFrom = mine;
+    }
+    if (passing > 0) await QuickAsync("skip", false);
     for (int turn = 0; turn < 40; turn++)
     {
         FightEndEvent? end = null;
@@ -777,6 +822,14 @@ async Task<(bool Won, int Casts, int Damaging)> FightAsync(long group, Func<Task
     FightEndEvent? Ended() => ana.Last<FightEndEvent>(start);
     int? Target() => ana.Fighters.Where(f => f.Key < 0 && !ana.Dead.ContainsKey(f.Key))
         .Select(f => (int?)f.Value).OrderBy(c => Board.Distance(ana.Fighters[anaId], c!.Value)).FirstOrDefault();
+}
+
+// JondoFix's quick-action bar: a press, or none, and what is on after it.
+async Task<List<string>> QuickAsync(string press = "", bool on = false)
+{
+    var (status, seen) = await Host.PostAsync("ascendia/quick", new { token = anaToken, @do = press, on = on ? 1 : 0 });
+    Failure.Unless(status == HttpStatusCode.OK, $"\"{press}\" was answered {status}: {seen}");
+    return seen.GetProperty("on").EnumerateArray().Select(s => s.GetString()!).ToList();
 }
 
 string? Option(string name) => Array.IndexOf(args, name) is >= 0 and var at && at + 1 < args.Length ? args[at + 1] : null;

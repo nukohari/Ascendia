@@ -110,9 +110,10 @@ namespace Jondo.Unity.Server.Handlers
         ///   a player short of the fee gets the client's own sentence for it (see
         ///   <see cref="BankProtocol.FeeUnpaid"/>) and no window.
         /// </remarks>
-        public static async Task OpenAsync(GameSession session)
+        /// <param name="atTheCounter">Whether a banker's dialogue is open, to be closed first.</param>
+        public static async Task OpenAsync(GameSession session, bool atTheCounter = true)
         {
-            await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog));
+            if (atTheCounter) await session.SendAsync(new Game.DialogLeaveEvent(Game.DialogType.DialogDialog));
 
             long account = session.AccountId;
             long character = session.CharacterId;

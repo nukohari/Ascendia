@@ -111,7 +111,7 @@ namespace JondoFix
         // ─── The bar ────────────────────────────────────────────────────────────────────
 
         /// <summary>The size of the client's buttons, which has an option for larger ones.</summary>
-        private static float ButtonSize()
+        internal static float ButtonSize()
         {
             var slots = new List<Rect>();
             Slots(_menu, slots);
@@ -172,7 +172,7 @@ namespace JondoFix
             MelonLogger.Msg($"[JondoFix] Menu bar: {string.Join(" + ", groups.Select(g => g.Count))} buttons of {size:0}, {width:0} x {height:0} on {layer.name} of {layer.layout.width:0} x {layer.layout.height:0}.");
         }
 
-        private static VisualElement Piece(VisualElement into, float left, float top, float width, float height)
+        internal static VisualElement Piece(VisualElement into, float left, float top, float width, float height)
         {
             var piece = new VisualElement();
             piece.pickingMode = PickingMode.Ignore;
