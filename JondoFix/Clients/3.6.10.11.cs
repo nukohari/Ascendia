@@ -150,6 +150,11 @@ namespace JondoFix
             harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eng), nameof(Il2Cpp.eng.zxo)), postfix: Own(nameof(MapReady)));
             harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eng), nameof(Il2Cpp.eng.zxf)), postfix: Own(nameof(PilotReady)));
             harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eui), nameof(Il2Cpp.eui.bcon)), prefix: Own(nameof(WorldMapPressed)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eng), nameof(Il2Cpp.eng.zxn)), prefix: Own(nameof(PilotStops)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eoi), nameof(Il2Cpp.eoi.bahm)), prefix: Own(nameof(CellPressed)), postfix: Own(nameof(ReasonOver)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eoi), nameof(Il2Cpp.eoi.baho)), prefix: Own(nameof(EdgePressed)), postfix: Own(nameof(ReasonOver)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eoi), nameof(Il2Cpp.eoi.bahs)), prefix: Own(nameof(ThingPressed)), postfix: Own(nameof(ReasonOver)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eoy), nameof(Il2Cpp.eoy.bamx)), prefix: Own(nameof(TalkBegins)), postfix: Own(nameof(ReasonOver)));
             return true;
         }
 
@@ -159,6 +164,19 @@ namespace JondoFix
         {
             _pilot = __instance;
             _mapReady(__0);
+        }
+
+        // What makes the client stop its own run: it tells the player in the chat, and here it is told to the log.
+        private static string _reason;
+        private static void CellPressed(Il2Cpp.cti __0) => _reason = __0 != null && !__0.dhhn ? "a click on the ground" : null;
+        private static void EdgePressed(Il2Cpp.cst __0) => _reason = __0 != null && !__0.dhgm ? "a click on the edge of the map" : null;
+        private static void ThingPressed(Il2Cpp.csn __0) => _reason = __0 != null && !__0.dhge ? "a click on something in the map" : null;
+        private static void TalkBegins() => _reason = "a talk with someone";
+        private static void ReasonOver() => _reason = null;
+
+        private static void PilotStops(Il2Cpp.eng __instance)
+        {
+            if (__instance.doxt) MelonLoader.MelonLogger.Msg($"[JondoFix] Travel: the client stops the run, for {_reason ?? "a reason of its own"}.");
         }
 
         private static bool _pressSeen;

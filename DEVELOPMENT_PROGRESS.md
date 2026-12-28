@@ -296,6 +296,8 @@ every talk, so nothing could be followed. **Not verified in the real client:** t
 Asked for by the owner on 2026-12-28: the character runs to the place double-clicked, by the quickest way, zaaps included. It works on
 the large map and on the small one. Seen in the owner's game on 2026-12-28: the double click on the large map, the run to a zaap,
 the free trip and the run onwards. **Not seen yet:** a journey that reaches its end, and a double click on the small map.
+One run of 4 maps ended after 1. The client stops its own run at a click on the ground, on the map's edge or on a thing in the map, and
+when a talk begins, and says so only in the chat. The mod's log now names which, and where each run ended; those lines are not seen yet.
 
 | Part | How it works |
 | --- | --- |
