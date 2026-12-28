@@ -37,6 +37,7 @@
     <Compile Include="..\JondoFix\PictureSize.cs" Link="JondoFix\PictureSize.cs" />
     <Compile Include="..\JondoFix\PlayerPace.cs" Link="JondoFix\PlayerPace.cs" />
     <Compile Include="..\JondoFix\CapsulePlaces.cs" Link="JondoFix\CapsulePlaces.cs" />
+    <Compile Include="..\JondoFix\MenuBarPlaces.cs" Link="JondoFix\MenuBarPlaces.cs" />
     <Compile Include="..\JondoFix\TravelRoute.cs" Link="JondoFix\TravelRoute.cs" />
   </ItemGroup>
 

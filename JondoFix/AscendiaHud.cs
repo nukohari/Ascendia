@@ -14,20 +14,15 @@ using UnityEngine.UIElements;
 namespace JondoFix
 {
     /// <summary>
-    /// Ascendia's buttons, in a box attached to the game's menu bar, each with its window: the world difficulty, the
+    /// Ascendia's buttons, in the menu bar (AscendiaBar.cs), each with its window: the world difficulty, the
     /// character's Ascension, its spells' (AscendiaSpells.cs) and the dungeons (AscendiaDungeons.cs). With them, the tutorial's guide (AscendiaGuide.cs).
     /// </summary>
     /// <remarks>
     /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>); this asks as the
-    /// session's own account, draws the answer and sends the choice. The box is one more piece of the client's own menu, in its colours and with tiles of its size: it goes where the player puts the
-    /// menu, upright or lying, and is there while it is. The pictures are files that can be replaced: see AscendiaArt.
+    /// session's own account, draws the answer and sends the choice. The pictures are files that can be replaced: see AscendiaArt.
     /// </remarks>
     internal static partial class AscendiaHud
     {
-        /// <summary>How much larger than its grid of buttons the menu's own frame can be, with its handle.</summary>
-        private const float FrameMargin = 60f;
-        /// <summary>The menu's colours: its frame and its tiles, as they are on the screen.</summary>
-        private static readonly Color Frame = new Color(0.243f, 0.251f, 0.329f, 1f), Tile = new Color(0.302f, 0.314f, 0.463f, 1f), TileLit = new Color(0.40f, 0.42f, 0.60f, 1f), TileUnder = new Color(0.47f, 0.49f, 0.70f, 1f);
         private static readonly Color Gold = new Color(0.94f, 0.72f, 0.24f), Sapphire = new Color(0.27f, 0.51f, 0.94f), Faint = new Color(0.78f, 0.79f, 0.88f);
         private const float Again = 2f, WhenOff = 60f;
         private static readonly string[] Buttons = { "difficulty", "ascension", "spells", Dungeons, Home, Screens };
@@ -66,8 +61,6 @@ namespace JondoFix
         private static readonly Dictionary<string, string> Drawn = new Dictionary<string, string>();
         /// <summary>The window whose button the server's words answer.</summary>
         private static string _saidIn = "";
-        private static string _told = "";
-        private static int _tellings;
         private static bool _asking, _choosing, _off;
         private static float _askedAt = -WhenOff;
 
@@ -76,6 +69,7 @@ namespace JondoFix
         {
             while (ToUnity.TryDequeue(out var action)) action();
             AscendiaWindow.Tick();
+            TickBar();
             AscendiaArt.Tick();
             TickLights();
             if (MonsterGroupTooltip.Token.Length == 0 || Time.frameCount % 6 != 0) return;
@@ -135,22 +129,6 @@ namespace JondoFix
             return layer;
         }
 
-        /// <summary>
-        /// The frame drawn round the grid: the outermost element over it that is hardly larger than it is.
-        /// </summary>
-        private static Rect MenuFrame()
-        {
-            var grid = _menu.worldBound;
-            var frame = grid;
-            for (var e = _menu.hierarchy.parent; e != null; e = e.hierarchy.parent)
-            {
-                var bound = e.worldBound;
-                if (bound.width > grid.width + FrameMargin || bound.height > grid.height + FrameMargin) break;
-                if (bound.width >= frame.width && bound.height >= frame.height) frame = bound;
-            }
-            return frame;
-        }
-
         /// <summary>The client's buttons in the grid that can be seen.</summary>
         private static void Slots(VisualElement element, List<Rect> into)
         {
@@ -161,105 +139,6 @@ namespace JondoFix
                 if (child.TryCast<Il2CppCore.UILogic.Components.Slots.Slot>() == null) Slots(child, into);
                 else if (child.worldBound.width > 4f) into.Add(child.worldBound);
             }
-        }
-
-        /// <summary>The box against the menu's frame, on the layer of the interface that holds the menu: under the client's windows.</summary>
-        private static void Place()
-        {
-            var layer = Layer();
-            if (_bar == null || _bar.panel == null || _bar.hierarchy.parent != layer)
-            {
-                _bar?.RemoveFromHierarchy();
-                _bar = new VisualElement();
-                _bar.name = "JondoAscendiaHud";
-                _bar.style.position = new StyleEnum<Position>(Position.Absolute);
-                Round(_bar, 4f);
-                Tiles.Clear();
-                Icons.Clear();
-                Shadows.Clear();
-                Glows.Clear();
-                foreach (string name in Buttons)
-                {
-                    var tile = new VisualElement();
-                    tile.name = "JondoAscendia_" + name;
-                    tile.style.position = new StyleEnum<Position>(Position.Absolute);
-                    Round(tile, 3f);
-                    VisualElement Sheet(float lower)
-                    {
-                        var sheet = new VisualElement();
-                        sheet.pickingMode = PickingMode.Ignore;
-                        sheet.style.position = new StyleEnum<Position>(Position.Absolute);
-                        sheet.style.left = sheet.style.right = new StyleLength(2f);
-                        sheet.style.top = new StyleLength(2f + lower);
-                        sheet.style.bottom = new StyleLength(2f - lower);
-                        tile.Add(sheet);
-                        return sheet;
-                    }
-                    Shadows[name] = ShadowLayers.Select(s =>
-                    {
-                        var shadow = Sheet(s.Lower);
-                        shadow.style.unityBackgroundImageTintColor = new StyleColor(new Color(0f, 0f, 0f, s.Dark));
-                        return shadow;
-                    }).ToArray();
-                    var icon = Sheet(0f);
-                    tile.AddManipulator(new Clickable(AdminItemsUi.Do(() => Toggle(name))).Cast<IManipulator>());
-                    Tiles[name] = tile;
-                    Icons[name] = icon;
-                    _bar.Add(tile);
-                    Dress(name);
-                }
-                AdminItemsUi.KeepEvents(_bar);
-                layer.hierarchy.Add(_bar);
-            }
-
-            var frame = MenuFrame();
-            var corner = layer.WorldToLocal(new Vector2(frame.xMin, frame.yMin));
-            var slots = new List<Rect>();
-            Slots(_menu, slots);
-            float size = slots.Count > 0 ? slots[0].width : 32f;
-            // The menu's buttons one under another or side by side: the box goes on with them.
-            bool upright = slots.Count > 1 ? Math.Abs(slots[0].center.x - slots[1].center.x) < Math.Abs(slots[0].center.y - slots[1].center.y)
-                : frame.height > frame.width;
-            float between = 4f;
-            if (slots.Count > 1) between = Mathf.Clamp(upright ? slots[1].yMin - slots[0].yMax : slots[1].xMin - slots[0].xMax, 2f, 12f);
-
-            var names = Buttons.Where(n => n switch { "ascension" => _state.AscensionOn, "spells" => _state.SpellsOn, Dungeons => _state.DungeonsOn, _ => true }).ToList();
-            float along = names.Count * size + (names.Count + 1) * between, across = upright ? frame.width : frame.height;
-            // Across, where the menu has its own: so the tiles stay in line with its buttons.
-            float inset = slots.Count == 0 ? (across - size) / 2f : upright ? slots[0].xMin - frame.xMin : slots[0].yMin - frame.yMin;
-            if (inset < 0f || inset + size > across) inset = Math.Max(0f, (across - size) / 2f);
-            foreach (string name in Buttons)
-            {
-                int nth = names.IndexOf(name);
-                var tile = Tiles[name];
-                tile.style.display = new StyleEnum<DisplayStyle>(nth < 0 ? DisplayStyle.None : DisplayStyle.Flex);
-                float step = between + Math.Max(0, nth) * (size + between);
-                tile.style.left = new StyleLength(upright ? inset : step);
-                tile.style.top = new StyleLength(upright ? step : inset);
-                tile.style.width = tile.style.height = new StyleLength(size);
-                bool lit = name == Screens ? AscendiaCapsule.IsOpen : Windows.TryGetValue(name, out var window) && window.IsOpen;
-                Light(tile, lit ? "menu_tile_open" : "menu_tile", lit ? TileLit : Tile, "menu_tile_hover", TileUnder);
-                Glow(name, !lit);
-            }
-
-            AscendiaArt.Back(_bar, upright ? "menu_box" : "menu_box_lying", Frame);
-
-            // Before the menu, or after it where there is no room.
-            float left = corner.x, top = corner.y;
-            if (upright) top += top >= along ? -along : frame.height;
-            else left += left >= along ? -along : frame.width;
-            _bar.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
-            _bar.style.left = new StyleLength(left);
-            _bar.style.top = new StyleLength(top);
-            float width = upright ? across : along, height = upright ? along : across;
-            _bar.style.width = new StyleLength(width);
-            _bar.style.height = new StyleLength(height);
-
-            string told = $"{(upright ? "upright" : "lying")} menu {frame}, {slots.Count} button(s) of {size:0}, box at {left:0},{top:0} of {width:0} x {height:0} on {layer.name} of {layer.layout.width:0} x {layer.layout.height:0}";
-            if (told == _told || _tellings >= 10) return;
-            _told = told;
-            _tellings++;
-            MelonLogger.Msg($"[JondoFix] Ascendia buttons: {told}.");
         }
 
         private static void Round(VisualElement element, float radius)
@@ -335,7 +214,7 @@ namespace JondoFix
         {
             _tip?.RemoveFromHierarchy();
             _tip = null;
-            if (button == null) return;
+            if (button == null || _dragging) return;
             var layer = AdminItemsUi.FindLayer() ?? Layer();
             Rect tile = Tiles[button].worldBound, bar = _bar.worldBound;
             bool upright = bar.height > bar.width;
@@ -351,7 +230,7 @@ namespace JondoFix
             _tip.style.paddingLeft = _tip.style.paddingRight = new StyleLength(11f);
             _tip.style.backgroundColor = new StyleColor(new Color(0.047f, 0.047f, 0.07f, 0.96f));
             Round(_tip, 5f);
-            Centred(_tip, button == Home ? "Return to the island" : button == Screens ? "Panels on another screen" : Windows[button].Title, 16f, Color.white);
+            Centred(_tip, Entries.TryGetValue(button, out var entry) ? entry.Title() : button == Home ? "Return to the island" : button == Screens ? "Panels on another screen" : Windows[button].Title, 16f, Color.white);
             bool right = from.x > layer.layout.width / 2f;
             if (right) _tip.style.right = new StyleLength(layer.layout.width - (upright ? from.x - TipGap : to.x));
             else _tip.style.left = new StyleLength(upright ? to.x + TipGap : from.x);
