@@ -34,6 +34,8 @@ public sealed class EmotePedestalTests
     public async Task Pressing_the_pedestal_teaches_its_attitude(long map, int pedestal, int emote)
     {
         if (!Available) return;
+        Interactives.Initialize();
+        InteractiveRegistry.Initialize();
         Emotes.Load();
         InteractiveMessages.Load();
         if (InteractiveMessages.Of(map, pedestal)?.Emote != emote) return;
