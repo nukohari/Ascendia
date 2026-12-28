@@ -123,6 +123,10 @@ namespace JondoFix
             public bool Maximized { get; set; }
             /// <summary>The panels that are in it: where, how large they are drawn, and the size given to those that have one.</summary>
             public Dictionary<string, float[]> Panels { get; set; } = new Dictionary<string, float[]>();
+            /// <summary>The same of those that were sent back, for when they are moved in again.</summary>
+            public Dictionary<string, float[]> Places { get; set; } = new Dictionary<string, float[]>();
+            /// <summary>Whether it has been opened before: only the first time are the panels put in it by themselves.</summary>
+            public bool Arranged { get; set; }
         }
 
         private static Kept _kept;
@@ -138,7 +142,7 @@ namespace JondoFix
         private static Texture2D _read;
         private static float _scale = 1f, _drawnAt, _focusAsked;
         private static int _pictures, _trouble;
-        private static bool _olderReady, _off, _told, _dirty;
+        private static bool _olderReady, _off, _told;
         private static double _cost;
         private static float _took;
         private static string _chips = "";
@@ -150,7 +154,7 @@ namespace JondoFix
         private static Cell _lit;
         private static Vector2 _grip, _mouseAt;
         private static int _clicks;
-        private static float _pressedAt;
+        private static float _pressedAt, _openedAt;
 
         internal static bool IsOpen => _host != null;
 
@@ -177,6 +181,8 @@ namespace JondoFix
         internal static void Quit()
         {
             _off = true;
+            try { if (_host != null) Remember(); }
+            catch { }
             var host = _host;
             _host = null;
             try { Mouse(true); host?.Close(); }
@@ -246,6 +252,8 @@ namespace JondoFix
             {
                 var place = CapsuleHost.Place(_game, width, height);
                 (_kept.X, _kept.Y) = (place.X, place.Y);
+                // The first layout takes a whole screen. On the game's own it would cover the game: there it opens small and empty.
+                if (!_kept.Arranged && !place.Another) (_kept.Arranged, _kept.Maximized) = (true, false);
                 MelonLogger.Msg($"[JondoFix] Panels on another screen: placed at {place.X},{place.Y}, {(place.Another ? "on another screen" : "on the only screen")}.");
             }
 
@@ -283,6 +291,7 @@ namespace JondoFix
             Keyboard();
             _cost = 0;
             _told = _upKnown = false;
+            _openedAt = Time.unscaledTime;
             _chips = "";
             _mouseAt = Outside;
             MelonLogger.Msg($"[JondoFix] Panels on another screen: open, {width} x {height} pixels at {_scale:0.###} a unit; the game's interface is {layer.layout.width:0} x {layer.layout.height:0}, colours {QualitySettings.activeColorSpace}.");
@@ -518,6 +527,7 @@ namespace JondoFix
         private static void Gather()
         {
             var offered = Offered();
+            if (!_kept.Arranged) Arrange(offered);
             foreach (var (name, element) in offered)
             {
                 if (!_kept.Panels.ContainsKey(name)) continue;
@@ -554,6 +564,29 @@ namespace JondoFix
             var buttons = _buttons.worldBound;
             _host.DragBy((int)(HeaderHeight * _scale), new[] { new CapsuleHost.Area { Left = (int)(buttons.xMin * _scale), Top = (int)(buttons.yMin * _scale), Right = (int)(buttons.xMax * _scale), Bottom = (int)(buttons.yMax * _scale) } });
         }
+
+        /// <summary>The first time it is opened: the panels put in it as the owner wants them, once it fills its screen.</summary>
+        private static void Arrange(List<(string Name, VisualElement Element)> offered)
+        {
+            float across = _area.layout.width, along = _area.layout.height;
+            bool whole = _host.Maximized && _picture.width == _host.Width && Math.Abs(across * _scale - _host.Width) < 20f;
+            if (!whole && Time.unscaledTime - _openedAt < 3f || !(across > 1f) || !(along > 1f)) return;
+            (float, float) SizeOf(string name)
+            {
+                foreach (var (its, element) in offered)
+                    if (its == name) { var bounds = Bounds(element, element.hierarchy.parent); return (bounds.width, bounds.height); }
+                // Not made by the client yet: as large as the owner's.
+                return name switch { "ActionBar1" => (706f, 109f), "GaugeCharacter" => (708f, 36f), "CharacterInformations" => (164f, 144f), "WidgetManager" => (373f, 40f), _ => (1142f, 106f) };
+            }
+            foreach (var one in CapsulePlaces.FirstLayout(across, along, SizeOf)) _kept.Panels[one.Name] = new[] { one.Left, one.Top, one.Scale, one.Width, one.Height };
+            _kept.Arranged = true;
+            Save();
+            MelonLogger.Msg($"[JondoFix] Panels on another screen: opened for the first time, laid out on {across:0} x {along:0}.");
+        }
+
+        /// <summary>Where a panel was when it was sent back, unless that cannot be reached in the window as it is now.</summary>
+        private static float[] Before(string name)
+            => _kept.Places.TryGetValue(name, out var at) && at != null && at.Length > 1 && at[0] < _area.layout.width - 60f && at[1] < _area.layout.height - GripHeight ? at : null;
 
         private static void Take(string name, VisualElement element)
         {
@@ -762,7 +795,7 @@ namespace JondoFix
         // ─── Slots ──────────────────────────────────────────────────────────────────────
 
         private const int FramesToSettle = 4;
-        private static readonly List<(string Name, SlotGrid Grid, int At, bool Again)> _emptied = new List<(string, SlotGrid, int, bool)>();
+        private static readonly List<(string Name, SlotGrid Grid, int At, Action Then)> _emptied = new List<(string, SlotGrid, int, Action)>();
 
         /// <summary>
         /// The client's slots leave their grid when it is taken out of an interface, as every panel is on its way to the
@@ -774,7 +807,7 @@ namespace JondoFix
             void Look(VisualElement element, int depth)
             {
                 var grid = element.TryCast<SlotGrid>();
-                if (grid != null) { _emptied.Add((name, grid, Time.frameCount + FramesToSettle, false)); return; }
+                if (grid != null) { _emptied.Add((name, grid, Time.frameCount + FramesToSettle, null)); return; }
                 for (int i = 0; depth < 24 && i < element.hierarchy.childCount; i++) Look(element.hierarchy[i], depth + 1);
             }
             Look(panel, 0);
@@ -784,32 +817,51 @@ namespace JondoFix
         {
             for (int i = _emptied.Count - 1; i >= 0; i--)
             {
-                var (name, grid, at, again) = _emptied[i];
+                var (name, grid, at, then) = _emptied[i];
                 if (Time.frameCount < at) continue;
                 _emptied.RemoveAt(i);
                 if (grid.panel == null) continue;
-                int wanted = grid.slotDataList?.Count ?? 0, had = Slots(grid, 0);
-                if (wanted == 0 || again && had > 0) { if (again) MelonLogger.Msg($"[JondoFix] Panels on another screen: {name} has {had} slots for {wanted} again."); continue; }
                 try
                 {
-                    if (!again)
+                    if (then != null) { then(); continue; }
+                    var data = grid.slotDataList;
+                    if (data == null || data.Count == 0)
                     {
-                        // Those put by for later use may be in it twice by now, once for each time they left.
-                        var data = grid.slotDataList;
-                        grid.ClearGrid();
-                        grid.m_slotPool?.Clear();
-                        if ((grid.slotDataList?.Count ?? 0) != wanted) grid.slotDataList = data;
                         grid.Refresh();
-                        _emptied.Add((name, grid, Time.frameCount + FramesToSettle, true));
+                        MelonLogger.Msg($"[JondoFix] Panels on another screen: {name} has {Slots(grid, 0)} slots again, and the client's list for them is empty.");
+                        continue;
                     }
-                    else
+                    // Clearing the grid empties the client's own list with it, so what was in the slots is put back.
+                    var copy = Copied(data);
+                    grid.ClearGrid();
+                    // Those put by for later use may be in it twice by now, once for each time they left.
+                    grid.m_slotPool?.Clear();
+                    if (data.Count == 0) for (int n = 0; n < copy.Count; n++) data.Add(copy[n]);
+                    if ((grid.slotDataList?.Count ?? 0) != copy.Count) grid.slotDataList = data;
+                    grid.Refresh();
+                    _emptied.Add((name, grid, Time.frameCount + FramesToSettle, () =>
                     {
-                        grid.RefreshSlots();
-                        MelonLogger.Msg($"[JondoFix] Panels on another screen: {name} had no slot for its {wanted}; asked once more, it has {Slots(grid, 0)}.");
-                    }
+                        bool missing = (grid.slotDataList?.Count ?? 0) == 0 || Slots(grid, 0) == 0;
+                        if (missing)
+                        {
+                            grid.slotDataList = copy;
+                            grid.RefreshSlots();
+                        }
+                        int filled = 0;
+                        for (int n = 0; n < copy.Count; n++) if (copy[n] != null) filled++;
+                        MelonLogger.Msg($"[JondoFix] Panels on another screen: {name} has {Slots(grid, 0)} slots again, {filled} of {copy.Count} with something in them{(missing ? ", when told twice" : "")}.");
+                    }));
                 }
                 catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Panels on another screen: the slots of {name} were not made again: {ex.Message}"); }
             }
+        }
+
+        /// <summary>A list of the client's with the same in it, whatever its scrambled name for that is.</summary>
+        private static Il2CppSystem.Collections.Generic.List<T> Copied<T>(Il2CppSystem.Collections.Generic.List<T> list)
+        {
+            var copy = new Il2CppSystem.Collections.Generic.List<T>();
+            for (int i = 0; i < list.Count; i++) copy.Add(list[i]);
+            return copy;
         }
 
         private static int Slots(VisualElement element, int depth)
@@ -1081,9 +1133,10 @@ namespace JondoFix
                 if (Cells.TryGetValue(on, out var its))
                 {
                     Release(its);
+                    _kept.Places[on] = _kept.Panels[on];
                     _kept.Panels.Remove(on);
                 }
-                else _kept.Panels[on] = null;
+                else _kept.Panels[on] = Before(on);
                 Gather();
                 Save();
             }
@@ -1146,7 +1199,8 @@ namespace JondoFix
             if (_stretched != null)
                 MelonLogger.Msg($"[JondoFix] Panels on another screen: {_stretched.Name} pulled from {_sizeFrom.x * _scaleFrom:0} x {_sizeFrom.y * _scaleFrom:0} to {_stretched.Bounds.width * _stretched.Scale:0} x {_stretched.Bounds.height * _stretched.Scale:0}, {(_stretched.Window != null ? "by its own frame" : $"drawn {_stretched.Scale:0.##} times as large")}.");
             _dragged = _stretched = null;
-            _dirty = true;
+            // At once: a game that is closed or stops in the next moment must not lose it.
+            Save();
         }
 
         private static void Zoom(Cell cell, float scale)
@@ -1251,14 +1305,17 @@ namespace JondoFix
             try { if (File.Exists(KeptFile)) _kept = JsonSerializer.Deserialize<Kept>(File.ReadAllText(KeptFile)) ?? new Kept(); }
             catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Panels on another screen: {KeptFile} was not read: {ex.Message}"); }
             _kept.Panels ??= new Dictionary<string, float[]>();
+            _kept.Places ??= new Dictionary<string, float[]>();
+            // A file from before the first layout has the player's own.
+            if (_kept.Panels.Count > 0) _kept.Arranged = true;
+            if (!_kept.Arranged) (_kept.X, _kept.Maximized) = (int.MinValue, true);
         }
 
         private static void Remember()
         {
             var at = _host.Normal;
             int width = at.Right - at.Left, height = at.Bottom - at.Top;
-            if (!_dirty && _kept.X == at.Left && _kept.Y == at.Top && _kept.Width == width && _kept.Height == height && _kept.Maximized == _host.Maximized) return;
-            _dirty = false;
+            if (_kept.X == at.Left && _kept.Y == at.Top && _kept.Width == width && _kept.Height == height && _kept.Maximized == _host.Maximized) return;
             (_kept.X, _kept.Y, _kept.Width, _kept.Height, _kept.Maximized) = (at.Left, at.Top, width, height, _host.Maximized);
             Save();
         }
