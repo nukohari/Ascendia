@@ -343,6 +343,14 @@ The ring is a row of `CharacterItems`, not something the code makes: template 78
 
 A blow of 100 becomes 600 in the tests, and 620 with a state's +20%. **Not seen in the real client**: the line on the ring and the preview.
 
+## Enemies attack twice as fast
+
+Asked for by the owner on 2026-12-28. **Not seen in the real client yet.** While an enemy monster's cast is played, the client mod runs
+the game's clock at twice the pace (`JondoFix/EnemyAttackPace.cs`, `Times`): the cast, what flies, the hits and the waits between them.
+The client plays a fight's sequences one at a time, so the clock is back to normal for the next one, and in any case after 20 seconds.
+Damage, the number of attacks, enemies' steps, players' spells and their summons' stay as they were, and so does 3.8.2.5. What an attack
+sets off in a sequence of its own, such as a trap, is drawn at the usual pace. Sounds are not sped up.
+
 ## Zaaps
 
 Asked for by the owner on 2026-12-28: every zaap known from the start, and free. `RequireZaapDiscovery` is off and `FreeZaaps` on in

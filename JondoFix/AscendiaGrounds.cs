@@ -33,6 +33,10 @@ namespace JondoFix
             public GameObject Holder;
             public SpriteRenderer Figure;
             public Texture2D Texture;
+            /// <summary>One that moves has all its frames in the one picture, row by row; 1 stands still.</summary>
+            public int Frames = 1, Columns = 1;
+            public float Seconds = 1f;
+            public readonly List<Sprite> Sprites = new List<Sprite>();
         }
 
         private sealed class Ground
@@ -113,6 +117,7 @@ namespace JondoFix
                 if (!_grounds.TryGetValue(_map, out var ground)) return;
                 // Often while the map is still coming, then now and then for what the client adds later.
                 int since = Time.frameCount - _arrivedAt;
+                if (_shownMap == _map) Move(ground);
                 if (_shownMap == _map) NameIt(ground.Name, since);
                 if (since % (since < 300 ? 5 : 60) != 0) return;
                 var entities = GameObject.Find("entities");
@@ -151,10 +156,18 @@ namespace JondoFix
             {
                 // Otherwise its last line of pixels shows again at the opposite edge.
                 texture.wrapMode = TextureWrapMode.Clamp;
-                if (piece.Figure.sprite != null) UnityEngine.Object.Destroy(piece.Figure.sprite);
-                var sprite = Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 1f), texture.width / piece.Width);
-                sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
-                piece.Figure.sprite = sprite;
+                Forget(piece);
+                int rows = (piece.Frames + piece.Columns - 1) / piece.Columns;
+                float width = texture.width / piece.Columns, height = texture.height / rows;
+                for (int i = 0; i < piece.Frames; i++)
+                {
+                    // The first row is the top one, and a texture is measured from its bottom.
+                    var place = new Rect(i % piece.Columns * width, texture.height - (i / piece.Columns + 1) * height, width, height);
+                    var sprite = Sprite.Create(texture, place, new Vector2(0.5f, 1f), width / piece.Width);
+                    sprite.hideFlags = HideFlags.DontUnloadUnusedAsset;
+                    piece.Sprites.Add(sprite);
+                }
+                piece.Figure.sprite = piece.Sprites[0];
                 piece.Texture = texture;
             }
             var at = new Vector3(piece.X, piece.Top, entities.transform.position.z);
@@ -164,9 +177,24 @@ namespace JondoFix
             return true;
         }
 
+        /// <summary>What lies on the ground and moves, at its frame of this moment.</summary>
+        private static void Move(Ground ground)
+        {
+            foreach (var piece in ground.Flat)
+                if (piece.Sprites.Count > 1 && piece.Figure != null)
+                    piece.Figure.sprite = piece.Sprites[(int)(Time.time / piece.Seconds * piece.Frames) % piece.Frames];
+        }
+
+        private static void Forget(Piece piece)
+        {
+            foreach (var sprite in piece.Sprites)
+                if (sprite != null) UnityEngine.Object.Destroy(sprite);
+            piece.Sprites.Clear();
+        }
+
         private static void Remove(Piece piece)
         {
-            if (piece.Figure != null && piece.Figure.sprite != null) UnityEngine.Object.Destroy(piece.Figure.sprite);
+            Forget(piece);
             if (piece.Holder != null) UnityEngine.Object.Destroy(piece.Holder);
             piece.Holder = null;
             piece.Figure = null;
@@ -292,6 +320,9 @@ namespace JondoFix
             Width = row.GetProperty("width").GetSingle(),
             X = row.GetProperty("x").GetSingle(),
             Top = row.GetProperty("top").GetSingle(),
+            Frames = row.TryGetProperty("frames", out var frames) ? frames.GetInt32() : 1,
+            Columns = row.TryGetProperty("columns", out var columns) ? columns.GetInt32() : 1,
+            Seconds = row.TryGetProperty("seconds", out var seconds) ? seconds.GetSingle() : 1f,
         };
 
         private static void Warn(Exception ex)

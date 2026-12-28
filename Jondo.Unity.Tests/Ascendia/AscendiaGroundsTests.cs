@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -46,7 +47,18 @@ public sealed class AscendiaGroundsTests
         });
         using var file = JsonDocument.Parse(Text);
         Assert.All(file.RootElement.GetProperty("grounds").EnumerateArray().Where(row => row.TryGetProperty("flat", out _)).SelectMany(row => row.GetProperty("flat").EnumerateArray()),
-            flat => Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{flat.GetProperty("picture").GetString()}.png"))));
+            flat =>
+            {
+                string picture = Paths.ContentFile($"ascendia/icons/{flat.GetProperty("picture").GetString()}.png");
+                Assert.True(File.Exists(picture));
+                if (!flat.TryGetProperty("frames", out var frames)) return;
+                // One that moves: whole frames in the columns it names (a PNG has its size in bytes 16 to 23).
+                var size = File.ReadAllBytes(picture).AsSpan(16, 8);
+                int columns = flat.GetProperty("columns").GetInt32(), rows = (frames.GetInt32() + columns - 1) / columns;
+                Assert.Equal(0, System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(size) % columns);
+                Assert.Equal(0, System.Buffers.Binary.BinaryPrimitives.ReadInt32BigEndian(size[4..]) % rows);
+                Assert.True(flat.GetProperty("seconds").GetSingle() > 0);
+            });
     }
 
     /// <summary>JondoFix keeps the fountain and what else "stays" on the screen during the tutorial's fights: nobody may stand in it.</summary>
