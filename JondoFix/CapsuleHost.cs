@@ -31,7 +31,7 @@ namespace JondoFix
 
         /// <summary>How near a side or a corner a press takes hold of it.</summary>
         private const int Side = 7, Corner = 26;
-        private const int OnLeft = 1, OnTop = 2, OnRight = 4, OnBottom = 8;
+        private const int OnLeft = CapsulePlaces.OnLeft, OnTop = CapsulePlaces.OnTop, OnRight = CapsulePlaces.OnRight, OnBottom = CapsulePlaces.OnBottom;
 
         private readonly IntPtr _game;
         private readonly object _frameLock = new object();
@@ -48,6 +48,8 @@ namespace JondoFix
         private volatile bool _inside, _shown, _moving, _minimized, _maximized;
         /// <summary>The sides that are being pulled.</summary>
         private volatile int _sizing;
+        /// <summary>The sides of a panel in it that the mouse is on.</summary>
+        private volatile int _over;
         private int _farRight, _farBottom, _pressedAt;
         private Area _normal;
         private volatile Area[] _controls = Array.Empty<Area>();
@@ -88,6 +90,9 @@ namespace JondoFix
         internal int Buttons => _buttons;
         /// <summary>The strip at the top it is dragged by, and what in it is a button instead.</summary>
         internal void DragBy(int height, Area[] controls) { _header = height; _controls = controls; }
+
+        /// <summary>The sides of a panel in it that the mouse is on: the pointer says so.</summary>
+        internal void Over(int sides) { _over = sides; }
 
         internal bool TryTake(out Happened happened) => _happened.TryDequeue(out happened);
 
@@ -218,7 +223,8 @@ namespace JondoFix
                         _happened.Enqueue(new Happened(Kind.Wheel, 0, (short)((long)w >> 16) / 120f, _localX, _localY));
                         return IntPtr.Zero;
                     case WmSetCursor:
-SetCursor(LoadCursor(IntPtr.Zero, CursorOf(_sizing != 0 ? _sizing : _buttons != 0 ? 0 : SidesAt(_localX, _localY))));
+                        int own = _sizing != 0 ? _sizing : _buttons != 0 ? 0 : SidesAt(_localX, _localY);
+                        SetCursor(LoadCursor(IntPtr.Zero, CursorOf(own != 0 ? own : _over)));
                         return (IntPtr)1;
                 }
             }
@@ -316,7 +322,7 @@ SetCursor(LoadCursor(IntPtr.Zero, CursorOf(_sizing != 0 ? _sizing : _buttons != 
             if (button == 1 && _buttons == 0)
             {
                 GetCursorPos(out var at);
-int sides = SidesAt(_localX, _localY);
+                int sides = SidesAt(_localX, _localY);
                 if (sides != 0)
                 {
                     _farRight = _x + _wantedWidth;
