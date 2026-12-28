@@ -25,13 +25,14 @@ namespace Jondo.Unity.Tests.Ascendia
         {
             var all = DungeonTravel.All();
             foreach (var e in all) output.WriteLine($"{e.Level} {e.Name} [{e.X},{e.Y}] {e.Area} / {string.Join(", ", e.Bosses)} -> {DungeonTravel.DoorFor(pipe.Session, e).Said}, "
-                + $"keeper {DungeonTravel.KeeperOf(DungeonManager.Get(e.Id)!, e.Map)?.NpcId}, id {e.Id}");
+                + $"keeper {DungeonTravel.KeeperOf(DungeonManager.Get(e.Id)!, e.Map)?.NpcId}, id {e.Id}, portrait {e.Portrait}");
             Assert.Equal(all.Select(e => e.Level).Order(), all.Select(e => e.Level));
             Assert.Equal(all.Count, all.Select(e => e.Id).Distinct().Count());
             var left = DungeonManager.All.Values.Where(d => all.All(e => e.Id != d.Id)).ToList();
             Assert.All(left, d => Assert.True(Expeditions.CatalogueKey(d.Name) != null || DungeonTravel.Current.Hidden.Contains(d.Id) || DungeonTravel.ParentOf(d) != null, $"{d.Id} {d.Name}"));
             Assert.Contains(all, e => e.Id == Court);
             Assert.True(all.Count > 120, $"{all.Count}");
+            Assert.All(all, e => Assert.Equal(e.Bosses.Count > 0 || DungeonTravel.Current.Portraits.ContainsKey(e.Id), e.Portrait > 0));
             return Task.CompletedTask;
         });
 

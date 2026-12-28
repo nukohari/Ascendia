@@ -22,7 +22,7 @@ namespace JondoFix
     internal static partial class AscendiaHud
     {
         private const string Dungeons = "dungeons";
-        private const float DungeonWords = 462f, DungeonDoor = 158f;
+        private const float DungeonWords = 404f, DungeonDoor = 158f, Portrait = 48f;
         private static readonly (string Name, int From, int To)[] Bands =
             { ("All", 0, int.MaxValue), ("1 - 50", 0, 50), ("51 - 100", 51, 100), ("101 - 150", 101, 150), ("151 - 200", 151, int.MaxValue) };
 
@@ -179,7 +179,7 @@ namespace JondoFix
                 int id = one.GetProperty("id").GetInt32(), level = one.GetProperty("level").GetInt32();
                 string name = one.GetProperty("name").GetString() ?? "", bosses = one.GetProperty("bosses").GetString() ?? "", area = one.GetProperty("area").GetString() ?? "";
                 bool open = one.GetProperty("open").GetBoolean();
-                var line = Box(_dungeonList, 54f);
+                var line = Box(_dungeonList, 60f);
                 line.style.marginBottom = new StyleLength(4f);
                 line.style.marginRight = new StyleLength(4f);
                 Light(line, "row", Tile, "row_hover", TileLit);
@@ -190,6 +190,16 @@ namespace JondoFix
                 badge.style.flexShrink = new StyleFloat(0f);
                 Centred(badge, level.ToString(CultureInfo.InvariantCulture), 19f, Gold, true);
                 line.Add(badge);
+
+                var portrait = new VisualElement();
+                portrait.pickingMode = PickingMode.Ignore;
+                portrait.style.width = portrait.style.height = new StyleLength(Portrait);
+                portrait.style.marginRight = new StyleLength(10f);
+                portrait.style.flexShrink = new StyleFloat(0f);
+                portrait.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
+                if (one.TryGetProperty("portrait", out var boss) && boss.GetInt32() > 0) portrait.Add(MonsterGroupTooltip.MonsterIcon(boss.GetInt32(), Portrait));
+                else AscendiaArt.Back(portrait, "dungeons", Color.clear);
+                line.Add(portrait);
 
                 var words = new VisualElement();
                 words.pickingMode = PickingMode.Ignore;
