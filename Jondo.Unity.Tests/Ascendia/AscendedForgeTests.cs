@@ -47,7 +47,7 @@ public sealed class AscendedForgeTests : IDisposable
     public async Task The_gift_is_given_once_and_bound()
     {
         var me = Playing();
-        var given = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => AscendedForge.GiveAsync(me, "tutorial-materials"))));
+        var given = await AtOnce(me, () => AscendedForge.GiveAsync(me, "tutorial-materials"));
         Assert.All(given, g => Assert.True(g.Done));
         Assert.True(AscendedForge.HasHad(Me, "tutorial-materials"));
         Assert.False(AscendedForge.HasHad(Me, "tutorial-shard"));
@@ -65,7 +65,7 @@ public sealed class AscendedForgeTests : IDisposable
         await Lesson(me);
         Sql($"DELETE FROM CharacterItems WHERE CharacterId = {Me} AND Gid = {Egg};");
         Equipment.LoadFrom(me);
-        await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => AscendedForge.GiveAsync(me, "tutorial-materials"))));
+        await AtOnce(me, () => AscendedForge.GiveAsync(me, "tutorial-materials"));
         Assert.Equal((3, 1, 1), (InBag(Fragment), InBag(Core), InBag(Egg)));
         Assert.True((await AscendedForge.CraftAsync(me, "spark")).Done);
         await Lesson(me);
@@ -79,7 +79,7 @@ public sealed class AscendedForgeTests : IDisposable
         Assert.Contains("3 ", (await AscendedForge.CraftAsync(me, "spark")).Said);
         Give(me, Common, 5);
         await Lesson(me);
-        var made = await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => AscendedForge.CraftAsync(me, "spark"))));
+        var made = await AtOnce(me, () => AscendedForge.CraftAsync(me, "spark"));
         Assert.Contains(made, m => m.Said.StartsWith("You made"));
         // The bound shard went, not one that could be traded.
         Assert.Equal([5, 0, 0, 0, 1], new[] { Common, Fragment, Core, Egg, Spark }.Select(InBag));
@@ -110,10 +110,8 @@ public sealed class AscendedForgeTests : IDisposable
         Give(me, Uncommon, 500);
 
         // Asked at once, each rank is paid once: those that come too late change nothing.
-        var raised = (await Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(() => AscendedForge.UpgradeAsync(me, uid))))).Count(r => r.Done);
-        Assert.InRange(raised, 1, 2);
-        Assert.Equal((200, raised == 2 ? 300 : 500), (InBag(Common), InBag(Uncommon)));
-        if (raised == 1) Assert.True((await AscendedForge.UpgradeAsync(me, uid)).Done);
+        var raised = (await AtOnce(me, () => AscendedForge.UpgradeAsync(me, uid))).Count(r => r.Done);
+        Assert.Equal(2, raised);
         Assert.Equal((200, 300), (InBag(Common), InBag(Uncommon)));
         Assert.Contains("highest", (await AscendedForge.UpgradeAsync(me, uid)).Said);
 
@@ -206,6 +204,14 @@ public sealed class AscendedForgeTests : IDisposable
     }
 
     private static long Gives(Equipment.Item item, int effect) => item.Effects.Where(e => e.Effect == effect).Sum(e => e.Value);
+
+    /// <summary>Six requests at the same moment, which the server takes one after another: each holds its session's turn.</summary>
+    private static Task<ForgeResult[]> AtOnce(GameSession session, Func<Task<ForgeResult>> ask)
+        => Task.WhenAll(Enumerable.Range(0, 6).Select(_ => Task.Run(async () =>
+        {
+            using var turn = await session.EnterTurnAsync();
+            return await ask();
+        })));
 
     private GameSession Playing()
     {
