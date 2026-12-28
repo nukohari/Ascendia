@@ -8,7 +8,7 @@ internal sealed class EntryEnvironmentMessages(Func<long, IEnumerable<long>> des
                                                Action<string> log, Func<long, long, bool>? recordDiscovery = null)
 {
     internal static EntryEnvironmentMessages Live { get; } = new(ZaapDiscoveries.KnownMaps,
-        () => Almanax.Today()?.Id, Console.WriteLine, (id, map) => ZaapDiscoveries.Discover(id, map));
+        () => Almanax.Today()?.Id, Console.WriteLine, ZaapDiscoveries.Learn);
 
     // Each hjk replaces the client's known list. Always send the complete character snapshot.
     internal ZaapKnownListEvent Zaaps(long characterId) => new(destinations(characterId).ToArray());

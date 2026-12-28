@@ -11,6 +11,8 @@
   "Hardcore": false,
   "OpenWorld": false,
   "HavenBagLottery": false,
+  "RequireZaapDiscovery": false,
+  "FreeZaaps": true,
   "StartingKamas": 0,
   "StartingScrollStats": 0,
   "StartingAdventurerSet": false,

@@ -36,7 +36,7 @@ namespace Jondo.Unity.Server.Ascendia
 
         private static long Fare(long from, long to, long kamas)
         {
-            long fare = ZaapTravelHandler.FareOf(ZaapTravelHandler.CostBetween(from, to), GameVersion.Compiled);
+            long fare = ZaapTravelHandler.FareOf(ZaapTravelHandler.ZaapCost(from, to), GameVersion.Compiled);
             return fare <= kamas ? fare : -1;
         }
 

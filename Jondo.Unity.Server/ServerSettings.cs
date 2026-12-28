@@ -235,6 +235,9 @@ namespace Jondo.Unity.Server
         /// <summary>Require characters to visit ordinary zaaps before travelling to them. Set in the file.</summary>
         public bool RequireZaapDiscovery { get; set; } = true;
 
+        /// <summary>Zaaps charge nothing, and none of those one knows asks for a level: Frigost's do otherwise.</summary>
+        public bool FreeZaaps { get; set; }
+
         /// <summary>The server window's language: es, en, fr or pt. Empty until one is chosen: the system's.</summary>
         public string WindowLanguage { get; set; } = "";
 

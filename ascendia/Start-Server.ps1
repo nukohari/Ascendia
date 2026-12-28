@@ -30,8 +30,10 @@ else {
     $jondo = 'JondoAdditions', 'SimulatedPlayers', 'EnableLobbyBots', 'RandomLoot', 'Hardcore', 'OpenWorld', 'HavenBagLottery',
         'StartingKamas', 'StartingScrollStats', 'StartingAdventurerSet'
     $beforeCleanup = -not $saved.PSObject.Properties['JondoAdditions']
+    # Free zaaps came with all of them known: a file from before has the visits it asked for switched off once.
+    $beforeZaaps = -not $saved.PSObject.Properties['FreeZaaps']
     $new = @($example.PSObject.Properties | Where-Object {
-        $_.Name -notin 'ServerName', 'WelcomeMessage' -and ($beforeRates -or ($beforeCleanup -and $_.Name -in $jondo) -or -not $saved.PSObject.Properties[$_.Name]) })
+        $_.Name -notin 'ServerName', 'WelcomeMessage' -and ($beforeRates -or ($beforeCleanup -and $_.Name -in $jondo) -or ($beforeZaaps -and $_.Name -eq 'RequireZaapDiscovery') -or -not $saved.PSObject.Properties[$_.Name]) })
     if ($new.Count -gt 0) {
         $copy = "$settings.before-$(Get-Date -Format yyyyMMdd-HHmmss)"
         Copy-Item -LiteralPath $settings -Destination $copy

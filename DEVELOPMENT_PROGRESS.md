@@ -309,6 +309,14 @@ already takes zaaps. `TravelRouteTests`, `AutoTravelTests` and `AscendiaTutorial
 370 of 370 passed on 2026-12-28 with
 the rest of Ascendia's and the zaaps' tests. The click and the runs themselves are only compiled against the 3.6.10.11 client.
 
+## Zaaps
+
+Asked for by the owner on 2026-12-28: every zaap known from the start, and free. `RequireZaapDiscovery` is off and `FreeZaaps` on in
+`ascendia/server_settings.example.json`, and both are on the server window's Settings page. `Start-Server.ps1` puts them once into a
+settings file from before. They hold for the characters there already as well, need no database change, and visits are still recorded.
+`FreeZaaps` also opens Frigost's zaaps below level 50, as "all" was asked for; its boat still asks for 50. Zaapis (20 kamas), the boats
+and the alliance prisms charge as before. The tutorial island still holds a new character. **Not seen in the real client yet.**
+
 ## The pet every character starts with
 
 | Part | How it works |

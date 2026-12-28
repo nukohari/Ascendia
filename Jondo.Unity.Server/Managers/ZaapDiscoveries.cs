@@ -57,6 +57,9 @@ namespace Jondo.Unity.Server.Managers
             return known;
         }
 
+        /// <summary>Records the visit, and whether it taught the character a zaap: none does where all are known from the start.</summary>
+        internal static bool Learn(long characterId, long mapId) => Discover(characterId, mapId) && ServerSettings.Current.RequireZaapDiscovery;
+
         internal static bool Discover(long characterId, long mapId)
         {
             if (characterId <= 0 || Interactives.WaypointOf(mapId) is not { Activated: true } ||
