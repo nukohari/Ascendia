@@ -103,6 +103,45 @@ namespace JondoFix
             if (physics != null && leader?.dgde != null && leader.dgdl > 0) physics.dgin = leader.dgde.dgin;
         }
 
+        // ─── The pace of the enemies' attacks (EnemyAttackPace.cs) ───
+
+        private static System.Action<System.Func<bool>> _sequenceBegins;
+        private static System.Action _sequenceEnds;
+
+        /// <summary>
+        /// Tells when a fight's sequence begins to be played, with whether it is an enemy monster's cast, and when it has ended.
+        /// The client plays them one at a time. False for a client where they are not known.
+        /// </summary>
+        internal static bool HookEnemyAttacks(HarmonyLib.Harmony harmony, System.Action<System.Func<bool>> begins, System.Action ends)
+        {
+            _sequenceBegins = begins;
+            _sequenceEnds = ends;
+            HarmonyLib.HarmonyMethod Own(string name) => new HarmonyLib.HarmonyMethod(typeof(ClientNames).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.fkf), nameof(Il2Cpp.fkf.bgbk)), prefix: Own(nameof(SequenceEnds)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.Services.Fight.FightSequenceService.FightSequence),
+                nameof(Il2CppCore.Services.Fight.FightSequenceService.FightSequence.bglo)), prefix: Own(nameof(SequenceBegins)));
+            return true;
+        }
+
+        private static void SequenceEnds() => _sequenceEnds();
+
+        private static void SequenceBegins(Il2CppCore.Services.Fight.FightSequenceService.FightSequence __instance)
+        {
+            // One inside another only takes its place in it here: the outer one plays it.
+            if (__instance.dtlo == null) _sequenceBegins(() => IsEnemyCast(__instance));
+        }
+
+        /// <summary>Monsters and summons have negative ids; a player's summons are on the player's side.</summary>
+        private static bool IsEnemyCast(Il2CppCore.Services.Fight.FightSequenceService.FightSequence sequence)
+        {
+            var casts = sequence.dtlp;
+            var fighters = sequence.dtky?.fkls;
+            var player = sequence.dtky?.fkmi;
+            if (casts == null || casts.Count == 0 || fighters == null || player == null) return false;
+            long caster = casts[0].dysn;
+            return caster < 0 && fighters.bdsy(caster) != fighters.bdsy(player.fjwu);
+        }
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bgrt);
         internal const string MenuShopPressed = nameof(BannerMenu.bgtp);

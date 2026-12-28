@@ -743,6 +743,9 @@ namespace JondoFix
                     LoggerInstance.Error($"[JondoFix] Failed to change the players' pace: {ex.Message}");
                 }
 
+                try { EnemyAttackPace.Install(harmony); }
+                catch (Exception ex) { LoggerInstance.Error($"[JondoFix] Failed to change the enemies' pace: {ex.Message}"); }
+
             }
             catch (Exception ex)
             {
@@ -794,6 +797,7 @@ namespace JondoFix
             AscendiaCapsule.Tick();
             MapMouse.Tick();
             AutoTravel.Tick();
+            EnemyAttackPace.Tick();
             MapInfoRefresh.Tick();
             InitialHudViewportGuard.Tick();
 
