@@ -1,0 +1,140 @@
+{
+  // Dungeon keys that drop (owner, 2026-12-28: "I want keys to be droppable though"). Read again when it changes, no restart needed.
+  //
+  //   percent    the chance of the key for every monster on its line that is beaten outside the dungeons. Every winner rolls his own.
+  //              Prospecting, challenges and Almanax raise it; the server's drop bonus does not. A line can have a "percent" of its own.
+  //   monsters   the ones that live in the dungeon, but its boss: they also walk about in the open
+  //   also       monsters of about its level that anybody gets to, for a dungeon whose own ones are nowhere, or only past a quest or a
+  //              labyrinth. Their names are at the end of the line.
+  //
+  // Inside a dungeon no key drops. The keys can still be made and bought. Take a line out, or put 0, and that key does not drop.
+  "percent": 5,
+  "keys": [
+    {"key": 1568, "dungeon": 1, "name": "Corte del Jalató Real", "monsters": [101, 134, 148, 149, 4822]},
+    {"key": 7926, "dungeon": 3, "name": "Biblioteca del Maestro Cuerbok", "monsters": [823, 824, 825, 4572, 4578, 4579, 4580], "also": [281, 820, 819, 818]},  // Cuerbok, Zorrowapo, Bebedor, Cuerbok domesticado
+    {"key": 7924, "dungeon": 4, "name": "Centro del Laberinto del Minotauroro", "monsters": [668, 829, 830, 831, 832], "also": [3622, 3621, 3620, 3623]},  // Pestruzota, Pestruzatón, Pestruzkito, Pestruzillo
+    {"key": 7511, "dungeon": 6, "name": "Antro del Dragocerdo", "monsters": [600, 601, 603, 3304]},
+    {"key": 8342, "dungeon": 7, "name": "Antro de Cocabulia", "monsters": [853, 855, 862, 5804, 5805]},
+    {"key": 8143, "dungeon": 8, "name": "Granero del Girasol Hambriento", "monsters": [48, 78, 79, 4820, 4821]},
+    {"key": 7557, "dungeon": 9, "name": "Territorio Ancestral", "monsters": [253, 254, 651, 917]},
+    {"key": 8436, "dungeon": 10, "name": "Claro del Roble Blando", "monsters": [258, 260, 990, 991, 992], "also": [253, 651, 254]},  // Abráknido oscuro, Abrakno oscuro, Abráknido venerable
+    {"key": 9248, "dungeon": 11, "name": "Enclave de los Blops", "monsters": [273, 274, 275, 276, 1181, 1182, 1183]},
+    {"key": 8135, "dungeon": 13, "name": "Mazmorra de los Bworks", "monsters": [53, 74, 791, 876, 2680]},
+    {"key": 6884, "dungeon": 14, "name": "Cueva de Bworker", "monsters": [479, 484, 485, 486, 487, 488]},
+    {"key": 8156, "dungeon": 15, "name": "Guarida del Maxilubo", "monsters": [102, 299, 4866, 4867, 4868, 4869]},
+    {"key": 14465, "dungeon": 17, "name": "Madriguera del Wey Wabbit", "monsters": [181, 3461, 3462, 3463, 3474], "also": [97, 99, 179, 3469]},  // Wabbit wodo, Awelito wabbit, Wabbit esqueleto, Black wabbit esqueleto
+    {"key": 7927, "dungeon": 18, "name": "Picos Rocosos de los Crujidores", "monsters": [106, 293, 483, 826, 4570, 4573]},
+    {"key": 8437, "dungeon": 19, "name": "Castillo de Arena", "monsters": [920, 921, 922, 923, 924]},
+    {"key": 1569, "dungeon": 21, "name": "Mazmorra de los Herreros", "monsters": [118, 119, 153, 155]},
+    {"key": 9247, "dungeon": 22, "name": "Templo del Gran Ugah", "monsters": [59, 1153, 1154, 1155, 1156, 1157, 1158, 1178]},
+    {"key": 996, "dungeon": 24, "name": "La Gelexta Dimensión", "monsters": [55, 56, 57, 429]},
+    {"key": 8917, "dungeon": 25, "name": "Gruta Grut'Hesqua", "monsters": [1022, 1060, 1061, 1062, 1063, 1064, 1065, 1066, 1067]},
+    {"key": 11798, "dungeon": 27, "name": "Pueblo Kaníbola", "monsters": [211, 212, 213, 214, 4151]},
+    {"key": 8977, "dungeon": 28, "name": "Canopea del Kimbo", "monsters": [1020, 1043, 1044, 1046, 1047]},
+    {"key": 7908, "dungeon": 30, "name": "Cueva del Trankitronko", "monsters": [671, 672, 746, 747, 748, 751, 752, 753, 754, 755, 763, 784, 2442]},
+    {"key": 12017, "dungeon": 32, "name": "Nido de Kwoknan", "monsters": [81, 83, 84, 235, 269, 270, 271, 272, 3281, 3282, 3283, 3284]},
+    {"key": 7425, "dungeon": 33, "name": "Mazmorra de las Larvas", "monsters": [412, 413, 414, 456, 3358, 3359], "also": [4548]},  // Larva campestre
+    {"key": 11799, "dungeon": 34, "name": "Mansión Encantada", "monsters": [111, 127, 154, 498, 3235]},
+    {"key": 12073, "dungeon": 35, "name": "Laboratorio de Brumen Tinctorias", "monsters": [298, 299, 300, 301, 3096]},
+    {"key": 12150, "dungeon": 36, "name": "Mazmorra de Nawidad", "monsters": [849, 868, 896, 899, 901]},
+    {"key": 12151, "dungeon": 37, "name": "Cueva de Nawidad", "monsters": [840, 845, 867, 891, 2622]},
+    {"key": 12152, "dungeon": 38, "name": "Casa de Chanta Klaus", "monsters": [839, 869, 906, 3107, 3108, 3109]},
+    {"key": 8971, "dungeon": 39, "name": "Cala del Arca de Otomai", "monsters": [228, 229, 231, 1048, 1049, 1050]},
+    {"key": 8972, "dungeon": 41, "name": "Boca del Rasgabola", "monsters": [1019, 1025, 1026, 1068, 1069, 1070]},
+    {"key": 8439, "dungeon": 42, "name": "Despensa de la Rata Blanca", "monsters": [938, 941, 942, 6743, 6744]},
+    {"key": 8438, "dungeon": 43, "name": "Raratonera de la Rata Negra", "monsters": [935, 936, 937, 6739, 6742]},
+    {"key": 12351, "dungeon": 44, "name": "Guarida de Sfinter Cell", "monsters": [3345, 3346, 3347, 3348, 3349, 3350, 3351, 3352], "also": [6743, 941, 938, 935, 6744]},  // Chikarrata, Chacrata, Perverrata, Rataplastada, Aloeverrata
+    {"key": 8139, "dungeon": 45, "name": "Mazmorra de los Escarahojas", "monsters": [194, 198, 240, 241, 795, 798]},
+    {"key": 8073, "dungeon": 46, "name": "Guarida de Skonk", "monsters": [673, 674, 675, 676, 677, 681, 744, 745, 749, 754, 756, 783]},
+    {"key": 1570, "dungeon": 47, "name": "Mazmorra de los Esqueletos", "monsters": [54, 108, 110, 396, 3240]},
+    {"key": 7918, "dungeon": 48, "name": "Mazmorra de los Tofus", "monsters": [98, 796, 804, 806, 808, 4824, 5222, 5223, 5224]},
+    {"key": 9254, "dungeon": 49, "name": "Antro del Blop Multicolor Real", "monsters": [1182], "also": [273, 275, 274, 276]},  // Blop coco, Blop guinda, Blop índigo, Blop reineta
+    {"key": 8142, "dungeon": 50, "name": "Tofullinero Real", "monsters": [98, 807, 3299, 3300, 3301, 3302, 5220, 5221]},
+    {"key": 8975, "dungeon": 51, "name": "Laboratorio del Tynril", "monsters": [1029, 1041, 1073, 1074, 1075, 1076, 1077]},
+    {"key": 14464, "dungeon": 52, "name": "Castillo del Wey Wabbit", "monsters": [64, 65, 68, 72, 96, 97, 99]},
+    {"key": 8307, "dungeon": 53, "name": "Sala del Minotot", "monsters": [668, 829, 830, 831], "also": [3559, 3558, 3560, 3562, 3561]},  // Highiena, Alhiena, Tigredón, Huerfelino, Kanublú
+    {"key": 11174, "dungeon": 54, "name": "Invernáculo de Jalamut Real", "monsters": [2850, 2851, 2852, 2853]},
+    {"key": 11175, "dungeon": 55, "name": "Excavación de Morsagüino Real", "monsters": [2849, 2855, 2856, 2857, 2858]},
+    {"key": 11176, "dungeon": 56, "name": "Restos del Roca Negra", "monsters": [2874, 2875, 2876, 2878, 2880, 2881]},
+    {"key": 11177, "dungeon": 57, "name": "Hipogeo del Obsidiantre", "monsters": [2865, 2866, 2867, 2868, 2869]},
+    {"key": 11178, "dungeon": 58, "name": "Guarida de los Gélifux", "monsters": [2888, 2889, 2890, 2891, 2982]},
+    {"key": 11179, "dungeon": 59, "name": "Antro del Cil", "monsters": [2895, 2896, 2897, 2898, 2900]},
+    {"key": 11180, "dungeon": 60, "name": "Cavernas de Tejossus", "monsters": [2883, 2884, 2885, 2886, 2965, 2966]},
+    {"key": 11181, "dungeon": 61, "name": "Antecámara de los Golosotes", "monsters": [2861, 2862, 2863, 2987, 2988, 2989]},
+    {"key": 8329, "dungeon": 62, "name": "Mazmorra de la Mina de Kéfriho", "monsters": [2932, 2933, 2934, 2935, 2936, 2937]},
+    {"key": 13333, "dungeon": 66, "name": "Huerto de Haluín", "monsters": [3307, 3308, 3309, 3310, 3311]},
+    {"key": 14044, "dungeon": 67, "name": "Transportador de Sylargh", "monsters": [3404, 3405, 3406, 3407, 3408], "also": [4972, 4971, 4970, 4969]},  // Cránima, Flamtasma, Espírico, Ectórrido
+    {"key": 14045, "dungeon": 68, "name": "Sala Privada de Klim", "monsters": [3379, 3380, 3381, 3382, 3383], "also": [5315, 5317, 5316, 5318]},  // Jalanano, Cascarroca, Barbariete, Cervelicoso
+    {"key": 14043, "dungeon": 69, "name": "Forjafría de Mizz Frizz", "monsters": [3385, 3386, 3387, 3389, 3390]},
+    {"key": 14046, "dungeon": 70, "name": "Laboratorio de Nileza", "monsters": [3392, 3393, 3394, 3395, 3396]},
+    {"key": 14047, "dungeon": 71, "name": "Mazmorra del Conde Kontatrás", "monsters": [3410, 3411, 3412, 3414, 3415], "also": [3385, 3389, 3387, 3386]},  // Barrilicoso, Hielathos, Dantartánico, Estalarkmis
+    {"key": 14560, "dungeon": 72, "name": "Teatro de Dramak", "monsters": [3482, 3484, 3485, 3486, 3487], "also": [4162, 217, 216, 215]},  // Dodostrogodo, Mazorral, Zampávoro, Kosakepega
+    {"key": 14870, "dungeon": 73, "name": "Acuadomo de Merkator", "monsters": [3535, 3538, 3542, 3543, 3544]},
+    {"key": 14935, "dungeon": 74, "name": "Pirámide de Sombra", "monsters": [3566, 3567, 3568, 3569, 3570]},
+    {"key": 15093, "dungeon": 75, "name": "Gruta de Kanígrula", "monsters": [3557, 3559, 3560, 3561, 3562]},
+    {"key": 15280, "dungeon": 76, "name": "Palacio del Rey Nidas", "monsters": [3654, 3655, 3656, 3657]},
+    {"key": 15278, "dungeon": 77, "name": "Fábrica de Malefíscof", "monsters": [3663, 3664, 3665, 3666, 3667]},
+    {"key": 15279, "dungeon": 79, "name": "Galería de Perfósil", "monsters": [3658, 3659, 3660, 3661, 3662]},
+    {"key": 15162, "dungeon": 80, "name": "Pajarera de Thor Pestruz", "monsters": [3619, 3620, 3621, 3622, 3623]},
+    {"key": 15477, "dungeon": 81, "name": "Ring del Capitán Eskarlata", "monsters": [3730, 3731, 3732, 3733, 3734]},
+    {"key": 15476, "dungeon": 82, "name": "Cueva de Toxoliat", "monsters": [3735, 3736, 3737, 3739]},
+    {"key": 15475, "dungeon": 83, "name": "Trono de la Corte Tenebrosa", "monsters": [3746, 3747, 3748, 3749, 3750]},
+    {"key": 15690, "dungeon": 84, "name": "Vientre de la Ballena", "monsters": [3823, 3824, 3825, 3826, 3827], "also": [3396, 3394, 3393, 3392]},  // Droseral, Dodoxal, Xakal, Nessil
+    {"key": 15806, "dungeon": 85, "name": "Megalito de Fraktal", "monsters": [3854, 3855, 3856, 3857, 3858]},
+    {"key": 15807, "dungeon": 86, "name": "Relojarium de XLII", "monsters": [3840, 3841, 3842, 3843, 3844]},
+    {"key": 15808, "dungeon": 87, "name": "Ojo de Vórtex", "monsters": [3834, 3837, 3839]},
+    {"key": 15991, "dungeon": 88, "name": "Escondrijo de Blatarata", "monsters": [3940, 3941, 3942, 3943, 3944], "also": [498, 496, 495, 5227]},  // Gárgrola, El stropajo, La stropajo, Gárglifo
+    {"key": 16179, "dungeon": 89, "name": "Guarida de Lasoberaña", "monsters": [3991, 3992, 3993, 3994, 3995]},
+    {"key": 8545, "dungeon": 90, "name": "Cripta de Chadalid", "monsters": [4046, 4047, 4048, 4049, 4050], "also": [4106, 4105, 982]},  // Tigrelindre, Ronrotestón, Miaucróbata
+    {"key": 17113, "dungeon": 91, "name": "Navío de Le Chuko", "monsters": [228, 229, 231, 4160, 4161]},
+    {"key": 17112, "dungeon": 92, "name": "Árbol de Moon", "monsters": [215, 216, 217, 4162, 4163]},
+    {"key": 17563, "dungeon": 93, "name": "Miausoleo de Piojoporojo", "monsters": [4291, 4292, 4293, 4294, 4295]},
+    {"key": 17564, "dungeon": 94, "name": "Plataforma de Ush", "monsters": [4265, 4299], "also": [3559, 3558, 3562, 3560, 3561]},  // Highiena, Alhiena, Huerfelino, Tigredón, Kanublú
+    {"key": 17565, "dungeon": 95, "name": "Reto de Miauvizor", "monsters": [4283, 4285, 4286, 4287], "also": [3653, 3655, 3654, 3656]},  // Kamasterix, Levitrof, Barbestrella, Llavoro
+    {"key": 17785, "dungeon": 96, "name": "Templo Maldito de Araknas", "monsters": [], "also": [3737, 3738, 3736, 3735]},  // Lucráneus, Perfácnida, Pulgondo, Escoliopendra
+    {"key": 18066, "dungeon": 97, "name": "Nave del Capitán Meno", "monsters": [4455, 4456, 4457, 4458, 4459]},
+    {"key": 18068, "dungeon": 98, "name": "Templo de Kutulú", "monsters": [4448, 4449, 4450, 4451, 4452]},
+    {"key": 18067, "dungeon": 99, "name": "Palacio de Dientinea", "monsters": [4439, 4440, 4441, 4442, 4443]},
+    {"key": 18421, "dungeon": 100, "name": "Cementerio de los Mastodontes", "monsters": [4615, 4616, 4617, 4619, 4620]},
+    {"key": 18422, "dungeon": 101, "name": "Caverna de El Piko", "monsters": [4604, 4605, 4606, 4607, 4608]},
+    {"key": 18552, "dungeon": 102, "name": "Tripas de Anelidón", "monsters": [4727, 4728, 4729, 4730, 4731]},
+    {"key": 18544, "dungeon": 103, "name": "Cámara de Tal Kasha", "monsters": [4739, 4740, 4741, 4742, 4743], "also": [7205, 7207, 7206, 7208]},  // Reclutallo, Armuguete, Verdedugo, Amapolátigo
+    {"key": 18736, "dungeon": 104, "name": "Campamento del Conde Razof", "monsters": [4804, 4805, 4806, 4807, 4808]},
+    {"key": 19041, "dungeon": 105, "name": "Carpa de los Magik Riktus", "monsters": [4861, 4862, 4863, 4864, 4865]},
+    {"key": 19049, "dungeon": 106, "name": "Mansión de Kuatropatas", "monsters": [4877, 4878, 4879, 4880, 4881]},
+    {"key": 19216, "dungeon": 107, "name": "Mirador de Ilyzaelle", "monsters": [4968, 4969, 4970, 4971, 4972]},
+    {"key": 19515, "dungeon": 108, "name": "Torre de Bethel", "monsters": [5111, 5112, 5113, 5114, 5115], "also": [2862, 2989, 2861, 2988, 2863]},  // Golosote, Golosimiel, Golosorubik, Golornado, Golosojorro
+    {"key": 19514, "dungeon": 109, "name": "Torre de Solar", "monsters": [5101, 5102, 5103, 5104, 5105]},
+    {"key": 19963, "dungeon": 110, "name": "Cervecería del Rey Dazahk", "monsters": [5314, 5315, 5316, 5317, 5318]},
+    {"key": 20920, "dungeon": 111, "name": "Templo del Dios Kao", "monsters": [5668, 5669, 5670, 5671, 5672]},
+    {"key": 20919, "dungeon": 112, "name": "Crocantería", "monsters": [5677, 5678, 5679, 5680, 5681]},
+    {"key": 20918, "dungeon": 113, "name": "Fundición de los Waddictos", "monsters": [5652, 5689, 5690, 5691, 5692]},
+    {"key": 21216, "dungeon": 114, "name": "Santuario de Torkelonia", "monsters": [5807, 5808, 5809, 5810, 5811]},
+    {"key": 21249, "dungeon": 115, "name": "Guarida de Karnozor", "monsters": [858, 878, 879, 905, 5820]},
+    {"key": 8343, "dungeon": 116, "name": "Prueba de Dragenerys", "monsters": [76, 87, 88, 89, 5822]},
+    {"key": 22148, "dungeon": 117, "name": "Árbol de Muerte", "monsters": [6027, 6028, 6029, 6030, 6031], "also": [3836, 3838, 3837, 3834]},  // Arraca, Bubotente, Arpilla, Ikarisko
+    {"key": 22028, "dungeon": 118, "name": "Cadenas de la Tiranía", "monsters": [5978, 5979, 5980, 5983, 5989], "also": [3747, 3746, 3748, 3749]},  // Terroristócrata, Machasesino, Doble, Verdugolista
+    {"key": 22149, "dungeon": 119, "name": "Sentencia de la Balanza", "monsters": [5991, 5992, 5993, 5994, 5995], "also": [5669, 5670, 5672, 5671]},  // Mocasesino, Praliciana, Aplicacao, Temperaturgo
+    {"key": 22147, "dungeon": 120, "name": "Trono de Sangre", "monsters": [6021, 6022, 6023, 6024, 6025], "also": [3656, 3654, 3655, 3653]},  // Llavoro, Barbestrella, Levitrof, Kamasterix
+    {"key": 22401, "dungeon": 121, "name": "Tormenta del Selocalipsis", "monsters": [5979, 5991, 6023, 6027], "also": [3749, 3748, 3747, 3746]},  // Verdugolista, Doble, Terroristócrata, Machasesino
+    {"key": 7309, "dungeon": 122, "name": "Dojo del Viento", "monsters": [6213, 6214, 6215, 6216, 6217]},
+    {"key": 7310, "dungeon": 123, "name": "Valle de la Dama del Agua", "monsters": [6203, 6229, 6230, 6231, 6247]},
+    {"key": 7312, "dungeon": 124, "name": "Fábrica de Fux Artificiales", "monsters": [6251, 6252, 6253, 6254, 6255]},
+    {"key": 12735, "dungeon": 125, "name": "Bambusería de Kodámade", "monsters": [6318, 6320, 6321, 6322, 6323]},
+    {"key": 7311, "dungeon": 126, "name": "Taller de Tanukui San", "monsters": [6219, 6220, 6221, 6222, 6223]},
+    {"key": 23591, "dungeon": 131, "name": "Casa de los Espíritus", "monsters": [6389, 6390, 6391, 6392, 6393]},
+    {"key": 23630, "dungeon": 132, "name": "Tumba del Shogun Tofugawa", "monsters": [6383, 6384, 6385, 6386, 6387]},
+    {"key": 23950, "dungeon": 133, "name": "Memoria de Orukam", "monsters": [6467, 6468, 6470, 6471], "also": [3544, 3543, 3535]},  // Ciclofandra, Dedstraik, Pikoleto
+    {"key": 23951, "dungeon": 134, "name": "Recuerdo de Imagiro", "monsters": [6473, 6474, 6475, 6476, 6477], "also": [3535, 3543, 3542]},  // Pikoleto, Dedstraik, Machangrejo
+    {"key": 25252, "dungeon": 135, "name": "Ritual de Kabaal", "monsters": [6650, 6651, 6652, 6653, 6656], "also": [4456, 4457, 4455, 4458]},  // Cangrejo yolonista, Gambafetada, Mol usko, Mantatáser
+    {"key": 26039, "dungeon": 136, "name": "Batalla de la Aurora Púrpura", "monsters": [6787, 6788, 6789, 6790, 6791], "also": [4881, 4879, 4878, 4880]},  // Murcieguidor, Ghúligan, Kerighula, Ghúltimo
+    {"key": 26680, "dungeon": 138, "name": "Akademia de los Goblins", "monsters": [62, 178, 6900, 6901, 6902]},
+    {"key": 26333, "dungeon": 139, "name": "Túmulo del Largo Sueño", "monsters": [6864, 6871, 6872, 6873, 6874]},
+    {"key": 27404, "dungeon": 140, "name": "Cámara de los Maleficios", "monsters": [7205, 7206, 7207, 7208, 7209]},
+    {"key": 27440, "dungeon": 141, "name": "Bastión de los Martilloseco", "monsters": [7214, 7215, 7216, 7217, 7218], "also": [7205, 7207, 7206, 7208]},  // Reclutallo, Armuguete, Verdedugo, Amapolátigo
+    {"key": 27374, "dungeon": 142, "name": "Refugio Silvestre", "monsters": [7192, 7193, 7194, 7195, 7196]},
+    {"key": 31649, "dungeon": 163, "name": "Puesto de Control del Bzupervibzor", "monsters": [8048, 8049, 8050, 8051], "also": [1158, 1156, 1153, 1154]},  // Seta peleona, Setador, Trompseta, Champáknido
+    {"key": 31650, "dungeon": 164, "name": "Coto del Venerable", "monsters": [8042, 8043, 8044, 8045, 8046], "also": [5105, 5103, 5102, 5104]},  // Alabardiente, Hachérrimo, Funescudo, Moribumdo
+    {"key": 31651, "dungeon": 165, "name": "Altar de la Despedazadora", "monsters": [8039, 8040], "also": [4450, 4449, 4448, 4451]},  // Shorrokh, N'yalg, Pulprofundo, Mie-do
+  ]
+}
