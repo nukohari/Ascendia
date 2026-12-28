@@ -89,6 +89,9 @@ namespace Jondo.Unity.Server.Managers
                 foreach (var (item, percent) in LevelDrops.For(level))
                     Add(item, ChanceOf(percent, false, multiplier, bonus));
 
+                foreach (var (key, percent) in Ascendia.KeyDrops.Of(member.Monster, mapId))
+                    Add(key, ChanceOf(percent, false, multiplier, 0));
+
                 foreach (var row in DatabaseManager.GetMonsterGlobalDrops(member.Monster))
                 {
                     if (row.ObjectId == AnomalyLoot.Fragment || row.ReceiverCriterion.Length > 0) continue;
