@@ -1,8 +1,6 @@
 using System;
 using System.Collections.Generic;
-using System.IO;
 using System.Linq;
-using System.Text.Json;
 using HarmonyLib;
 using Il2CppCore.Services.UI.MainMenu;
 using MelonLoader;
@@ -25,25 +23,18 @@ namespace JondoFix
     {
         private static readonly Color Frame = new Color(0.086f, 0.094f, 0.114f, 0.96f), Tile = new Color(0.165f, 0.145f, 0.231f, 1f),
             TileLit = new Color(0.30f, 0.26f, 0.44f, 1f), TileUnder = new Color(0.24f, 0.21f, 0.35f, 1f), Dots = new Color(0.55f, 0.54f, 0.62f, 1f);
-        /// <summary>How far beside the screen the client's own menu stands, and how far the mouse goes before a press is a drag.</summary>
-        private const float Beside = 20000f, Still = 6f;
+        /// <summary>How far beside the screen the client's own menu stands.</summary>
+        private const float Beside = 20000f;
         /// <summary>Before the number of an entry of the client's menu, in the names of the buttons.</summary>
         private const string Native = "menu:";
 
-        private sealed class Kept
-        {
-            public float? Left { get; set; }
-            public float? Top { get; set; }
-        }
-
-        private static Kept _kept;
+        private static readonly MovableBar Mover = new MovableBar("AscendiaBar.json", MenuBarPlaces.First);
         private static BannerMenu _banner;
         private static VisualElement _putAway;
         private static readonly Dictionary<string, Il2Cpp.lr> Entries = new Dictionary<string, Il2Cpp.lr>();
         /// <summary>The buttons there are, as they were last built.</summary>
         private static string _built = "";
-        private static bool _held, _dragging, _dragged, _entriesOff;
-        private static Vector2 _pressedAt, _grip;
+        private static bool _entriesOff;
 
         internal static void Banner(BannerMenu menu) => _banner = menu;
 
@@ -162,7 +153,7 @@ namespace JondoFix
                     if (Entries.TryGetValue(name, out var entry))
                     {
                         tile.Add(EntryPicture(entry, size));
-                        tile.AddManipulator(new Clickable(AdminItemsUi.Do(() => { if (!_dragged) PressEntry(name); })).Cast<IManipulator>());
+                        tile.AddManipulator(new Clickable(AdminItemsUi.Do(() => { if (!Mover.Dragged) PressEntry(name); })).Cast<IManipulator>());
                         continue;
                     }
                     Shadows[name] = ShadowLayers.Select(s =>
@@ -172,11 +163,12 @@ namespace JondoFix
                         return shadow;
                     }).ToArray();
                     Icons[name] = Piece(tile, 2f, 2f, size - 4f, size - 4f);
-                    tile.AddManipulator(new Clickable(AdminItemsUi.Do(() => { if (!_dragged) Toggle(name); })).Cast<IManipulator>());
+                    tile.AddManipulator(new Clickable(AdminItemsUi.Do(() => { if (!Mover.Dragged) Toggle(name); })).Cast<IManipulator>());
                     Dress(name);
                 }
             AdminItemsUi.KeepEvents(_bar);
             layer.hierarchy.Add(_bar);
+            Mover.Hold(_bar, width, height);
             MelonLogger.Msg($"[JondoFix] Menu bar: {string.Join(" + ", groups.Select(g => g.Count))} buttons of {size:0}, {width:0} x {height:0} on {layer.name} of {layer.layout.width:0} x {layer.layout.height:0}.");
         }
 
@@ -204,7 +196,7 @@ namespace JondoFix
             if (_bar == null || _bar.panel == null || _bar.hierarchy.parent != layer || _built != wanted)
             {
                 // Not under the mouse that is pressing it.
-                if (_held && _bar?.panel != null) return;
+                if (Mover.Held && _bar?.panel != null) return;
                 Build(layer, groups, size);
                 _built = wanted;
             }
@@ -218,7 +210,7 @@ namespace JondoFix
                 else Glow(name, !lit);
             }
             _bar.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
-            if (!_dragging) Stand(null);
+            Mover.Stand();
         }
 
         /// <summary>The gold edge of a button the client has something new behind.</summary>
@@ -232,72 +224,6 @@ namespace JondoFix
         /// <summary>How well a button is seen, when the tutorial does not dim it: less when it cannot be pressed.</summary>
         private static float Seen(string name)
             => name == Home && _state?.Fighting == true || Entries.TryGetValue(name, out var entry) && !entry.IsOn() ? 0.4f : 1f;
-
-        // ─── Dragging it ────────────────────────────────────────────────────────────────
-
-        /// <summary>Puts the bar where it is asked, or where it was left, and always whole on the screen.</summary>
-        private static void Stand(Vector2? at)
-        {
-            var layer = _bar.hierarchy.parent;
-            float across = layer.layout.width, along = layer.layout.height, width = _bar.style.width.value.value, height = _bar.style.height.value.value;
-            if (!(across > 100f) || !(along > 100f)) return;
-            LoadPlace();
-            var (left, top) = at != null ? MenuBarPlaces.Inside(at.Value.x, at.Value.y, width, height, across, along)
-                : _kept.Left != null && _kept.Top != null ? MenuBarPlaces.Inside(_kept.Left.Value, _kept.Top.Value, width, height, across, along)
-                : MenuBarPlaces.First(width, height, across, along);
-            _bar.style.left = new StyleLength(left);
-            _bar.style.top = new StyleLength(top);
-            // Kept as it was asked for by the hand alone: a smaller window for a while does not move it for good.
-            if (at != null) (_kept.Left, _kept.Top) = (left, top);
-        }
-
-        /// <summary>
-        /// Every frame. The bar is taken by its handle, by the room between the buttons or by a button; the mouse is read
-        /// here, since its events end at the button it was pressed on.
-        /// </summary>
-        private static void TickBar()
-        {
-            var button = UnityEngine.InputSystem.Mouse.current?.leftButton;
-            if (button == null || _bar?.panel == null) { _held = _dragging = false; return; }
-            if (button.wasPressedThisFrame)
-            {
-                _held = _dragging = _dragged = false;
-                if (_bar.style.display.value != DisplayStyle.None && AdminItemsUi.PanelPointer(_bar, out var at) && _bar.worldBound.Contains(at))
-                {
-                    var hit = _bar.panel.Pick(at);
-                    while (hit != null && hit.Pointer != _bar.Pointer) hit = hit.hierarchy.parent;
-                    if (hit != null) (_held, _pressedAt, _grip) = (true, at, at - _bar.worldBound.position);
-                }
-            }
-            if (!_held) return;
-            if (!button.isPressed)
-            {
-                if (_dragging) SavePlace();
-                _held = _dragging = false;
-                return;
-            }
-            if (!AdminItemsUi.PanelPointer(_bar, out var now)) return;
-            if (!_dragging && (now - _pressedAt).magnitude < Still) return;
-            if (!_dragging) Tip(null);
-            _dragging = _dragged = true;
-            Stand(_bar.hierarchy.parent.WorldToLocal(now - _grip));
-        }
-
-        private static string PlaceFile => Path.Combine(MelonLoader.Utils.MelonEnvironment.UserDataDirectory, "AscendiaBar.json");
-
-        private static void LoadPlace()
-        {
-            if (_kept != null) return;
-            _kept = new Kept();
-            try { if (File.Exists(PlaceFile)) _kept = JsonSerializer.Deserialize<Kept>(File.ReadAllText(PlaceFile)) ?? _kept; }
-            catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Menu bar: its place could not be read: {ex.Message}"); }
-        }
-
-        private static void SavePlace()
-        {
-            try { File.WriteAllText(PlaceFile, JsonSerializer.Serialize(_kept)); }
-            catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Menu bar: its place could not be kept: {ex.Message}"); }
-        }
     }
 
     [HarmonyPatch(typeof(BannerMenu), nameof(BannerMenu.OnEnable))]

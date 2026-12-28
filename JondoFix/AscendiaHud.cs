@@ -69,7 +69,8 @@ namespace JondoFix
         {
             while (ToUnity.TryDequeue(out var action)) action();
             AscendiaWindow.Tick();
-            TickBar();
+            Mover.Tick();
+            if (Mover.Dragging) Tip(null);
             AscendiaArt.Tick();
             TickLights();
             if (MonsterGroupTooltip.Token.Length == 0 || Time.frameCount % 6 != 0) return;
@@ -214,7 +215,7 @@ namespace JondoFix
         {
             _tip?.RemoveFromHierarchy();
             _tip = null;
-            if (button == null || _dragging) return;
+            if (button == null || Mover.Dragging) return;
             var layer = AdminItemsUi.FindLayer() ?? Layer();
             Rect tile = Tiles[button].worldBound, bar = _bar.worldBound;
             bool upright = bar.height > bar.width;
