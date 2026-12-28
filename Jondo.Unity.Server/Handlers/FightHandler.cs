@@ -1816,6 +1816,8 @@ namespace Jondo.Unity.Server.Handlers
             Poner(85, 0);
             // The damage percentages, as the gear moves their base of 100 (DamagePercentages).
             foreach (int percentage in Managers.DamagePercentages.All) Poner(percentage, 0);
+            // And the final damage (107), the same way: a piece carries it with effect 1171.
+            Poner(DanoFinalInfligidoCaracteristica, 0);
         }
 
         /// <summary>
@@ -11797,8 +11799,9 @@ namespace Jondo.Unity.Server.Handlers
                 damage = Multiplica(damage, PercentageOf(fuente, dealt.Kind, fight.RoundNumber), $"{caster.Id} deals a {(porHechizo ? "spell" : "weapon")} blow");
                 damage = Multiplica(damage, PercentageOf(fuente, dealt.Reach, fight.RoundNumber), $"{caster.Id} deals at {(atMelee ? "melee" : "range")}");
             }
-            // The bestial form puts +20 on characteristic 107, whose base is 100.
-            damage = Multiplica(damage, 100 + fuente.Buffs.De(DanoFinalInfligidoCaracteristica, fight.RoundNumber),
+            // Final damage, from the states (the bestial form puts +20 on 107, whose base is 100) and
+            // from the gear.
+            damage = Multiplica(damage, PercentageOf(fuente, DanoFinalInfligidoCaracteristica, fight.RoundNumber),
                                 $"{caster.Id} hits with final damage");
             // And 150, AllDamageMultiplier in the client's StatId, the striker's on every blow.
             damage = Multiplica(damage, PercentageOf(fuente, Managers.EffectEngine.TodosLosDanos, fight.RoundNumber),

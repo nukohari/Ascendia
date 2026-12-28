@@ -331,6 +331,18 @@ them. To change it, rebuild the mod. Movement points, the pace in fights, monste
 The client reads the pace as `1 + figure / 10`, checked in its own code. The run's drawing keeps its usual rhythm, so the feet may
 seem to slide a little.
 
+## Final damage on gear, for the owner's test ring
+
+The owner asked on 2026-12-28 for +500% final damage on their test ring, on top of what it gives. Effect 1171 ("#1% final damage",
+characteristic 107) says it, but only counted as a spell's state: worn on a piece it did nothing. Now a fight reads it from the gear,
+added to what the states give, and the sheet sent to the client carries it, so its damage preview can count it. The game's own items do
+not use the effect, so no other gear changes.
+
+The ring is a row of `CharacterItems`, not something the code makes: template 787, an ordinary ring anybody can own, with its own
+`Effects`. The bonus is one more entry there, `[1171,500,0,0]`, put with the server stopped.
+
+A blow of 100 becomes 600 in the tests, and 620 with a state's +20%. **Not seen in the real client**: the line on the ring and the preview.
+
 ## Zaaps
 
 Asked for by the owner on 2026-12-28: every zaap known from the start, and free. `RequireZaapDiscovery` is off and `FreeZaaps` on in
