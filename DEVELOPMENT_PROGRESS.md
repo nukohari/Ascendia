@@ -315,7 +315,8 @@ strip over it and sent back with its button; closing the window sends everything
 | The panels | `JondoFix/AscendiaCapsule.cs`. The client's own element is moved to a second interface, drawn into a picture. It is not a copy |
 | The window | `JondoFix/CapsuleHost.cs`, on a thread of its own. It never takes the keyboard: a press on it brings the game forward |
 | The mouse | What it does on the window is told to the second interface directly. The game's own mouse is off meanwhile, so nobody walks |
-| Sizes | The chat and the minimap by their own frame, where the client has one; `-` and `+` draw any panel smaller or larger |
+| Sizes | Any side or corner of a panel, on its rim. The chat, the minimap and game windows by their own frame where the client has one, so they show more; the others are drawn larger. `-` and `+` draw any panel smaller or larger |
+| Places | `JondoFix/CapsulePlaces.cs`: where a new panel goes, and which side is taken hold of. Tested without the game |
 | When it fails | After five errors it sends the panels back, closes, and writes why to the log |
 
 **Seen in the real client on 2026-12-25:** the window opened on the owner's second screen and the panels were drawn in it, at 0.8 ms
@@ -325,11 +326,17 @@ each other's kind of name, and the owner wanted sizes, minimize and maximize.
 The cause was not proved, but fits: the client's event system asks Unity on which display the mouse is, and on a second
 screen that is not the display the panels belonged to. Presses, moves, the wheel and the keys no longer go that way.
 
-The second version compiles against client 3.6.10.11 with no warnings. The window alone was run under Wine: pulled by its left and
-top sides, maximized, pulled off the top, minimized and restored (it said so itself; without a taskbar there, it stayed drawn). **The second version has not been seen in the real client.** To check
-there: presses in each panel, typing in the chat (and that letters typed there do not open the game's windows), the spells and
-items switch, the map's arrows, both ways of resizing, tooltips and menus, the taskbar, a fight, a change of character, and the
-game's own mouse working again after leaving the window.
+**The second version was used in the real client on 2026-12-27**, and the owner says it works well, but could not resize the panels in
+it. The log has no trace of a panel being resized there: the minimap was sent back, made larger in the game, and moved in again.
+What the owner took hold of is not known. The client's own handles, on the sides of its frames, reckon with the edges of the
+game's screen, and only the lower right corner had one of this window's. The action bar was also moved in four times in a row: by its
+place it had been put below the screen, under the minimap and the chat.
+
+The third version takes a panel by any side or corner, with the pointer and a lit rim to show it, takes the client's own handles
+away meanwhile, and draws a panel larger if its frame does not follow. A new panel goes to a free place on the screen. It compiles
+against client 3.6.10.11 with no warnings, and the choice of place and side is tested. **It has not been seen in the real
+client.** The log now says what each panel was pulled from and to. To check there: the minimap and the chat pulled by each side,
+the minimap drawn anew for its size, the action bar pulled larger, and each back at its old size and place in the game.
 
 Known limit: an item cannot be dragged between the two screens.
 

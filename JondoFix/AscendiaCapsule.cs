@@ -25,7 +25,7 @@ namespace JondoFix
     /// </remarks>
     internal static class AscendiaCapsule
     {
-        private const float HeaderHeight = 34f, GripHeight = 24f, Gap = 10f, NarrowestStrip = 172f, Smallest = 0.5f, Largest = 4f, FramesPerSecond = 30f;
+        private const float HeaderHeight = 34f, GripHeight = 24f, Gap = CapsulePlaces.Gap, Rim = CapsulePlaces.Rim, NarrowestStrip = 172f, Smallest = 0.5f, Largest = 4f, FramesPerSecond = 30f;
         private const int MinWidth = 360, MinHeight = 220, MostTrouble = 5, NoDisplay = 7;
         private const string Mine = "JondoCapsule:";
 
@@ -39,6 +39,8 @@ namespace JondoFix
         private static readonly string[] Layers = { "RootLow", "RootMedium", "RootHigh" };
         /// <summary>The client's layers that follow the mouse to the window: what it says of a thing under the mouse, and its menus.</summary>
         private static readonly string[] Following = { "RootTooltip", "RootMenu" };
+        /// <summary>Of the panels above, those that show more when they are made larger. The others are drawn larger.</summary>
+        private static readonly string[] ShowingMore = { "CartographyBanner", "Chat" };
 
         private static readonly Color Ground = new Color(0.10f, 0.10f, 0.14f, 1f), Bar = new Color(0.243f, 0.251f, 0.329f, 1f), Tile = new Color(0.302f, 0.314f, 0.463f, 1f),
             Gold = new Color(0.94f, 0.72f, 0.24f, 1f), Faint = new Color(0.78f, 0.79f, 0.88f, 1f), Dark = new Color(0.12f, 0.09f, 0.03f, 1f);
@@ -104,7 +106,8 @@ namespace JondoFix
             /// <summary>How large it is drawn; and the client's own frame in it that can be made larger, with the size it had.</summary>
             public float Scale = 1f;
             public ResizableWindow Window;
-            public StyleLength Width, Height;
+            public StyleLength Width, Height, Left, Top, Right, Bottom;
+            public StyleEnum<DisplayStyle> Handles;
             /// <summary>Not shown by the client for now, as the turn order is outside fights.</summary>
             public bool Hidden;
         }
@@ -139,8 +142,11 @@ namespace JondoFix
         private static float _took;
         private static string _chips = "";
         private static Cell _dragged, _stretched;
-        private static Vector2 _stretchedFrom, _sizeFrom;
+        private static Vector2 _stretchedFrom, _sizeFrom, _farFrom;
         private static float _scaleFrom;
+        /// <summary>The sides of a panel that are pulled, for how many pictures its frame did not follow, and the panel whose rim is lit.</summary>
+        private static int _sides, _refused;
+        private static Cell _lit;
         private static Vector2 _grip, _mouseAt;
         private static int _clicks;
         private static float _pressedAt;
@@ -289,7 +295,7 @@ namespace JondoFix
             foreach (var cell in Cells.Values.ToList()) Release(cell);
             Cells.Clear();
             ReturnFollowers();
-            _dragged = _stretched = null;
+            _dragged = _stretched = _lit = null;
             _down.Clear();
             Mouse(true);
             _typedIn = IntPtr.Zero;
@@ -581,20 +587,23 @@ namespace JondoFix
             var back = Button(tools, "Back", "back:" + name, false);
             back.style.height = new StyleLength(20f);
             back.style.marginRight = new StyleLength(2f);
+            // The rim it is made larger by, on every side.
+            Edge(cell.Box, Rim, Bar);
+            cell.Box.style.borderTopWidth = new StyleFloat(0f);
             cell.Inner = Box(cell.Box, Color.clear);
             cell.Panel = new Away(element, cell.Inner);
             // Known from here on: whatever goes wrong after this, it can be sent back.
             Cells[name] = cell;
-            cell.Window = Resizable(element, 0);
-            if (cell.Window != null) (cell.Width, cell.Height) = (cell.Window.style.width, cell.Window.style.height);
+            cell.Window = Known.Any(k => k.Name == name) && !ShowingMore.Contains(name) ? null : Resizable(element, 0);
+            if (cell.Window != null) Hold(cell);
             if (at.Length > 2) cell.Scale = Mathf.Clamp(at[2], Smallest, Largest);
             if (at.Length > 4 && at[3] > 1f && cell.Window != null) Stretch(cell, new Vector2(at[3], at[4]));
-            // The corner a panel is made larger by.
+            // Its corner, the easiest to take hold of (SidesAt).
             var pull = Box(cell.Box, Color.clear);
-            pull.name = Mine + "size:" + name;
+            pull.pickingMode = PickingMode.Ignore;
             pull.style.position = new StyleEnum<Position>(Position.Absolute);
-            pull.style.right = pull.style.bottom = new StyleLength(0f);
-            pull.style.width = pull.style.height = new StyleLength(18f);
+            pull.style.right = pull.style.bottom = new StyleLength(-Rim);
+            pull.style.width = pull.style.height = new StyleLength(CapsulePlaces.Corner);
             pull.style.borderRightWidth = pull.style.borderBottomWidth = new StyleFloat(4f);
             pull.style.borderRightColor = pull.style.borderBottomColor = new StyleColor(Gold);
             pull.style.borderBottomRightRadius = new StyleLength(6f);
@@ -603,20 +612,23 @@ namespace JondoFix
             MelonLogger.Msg($"[JondoFix] Panels on another screen: {name} moved in, {bounds.width:0} x {bounds.height:0} from {bounds.x:0},{bounds.y:0}, {(cell.Window == null ? "drawn larger or smaller" : "with a frame of its own to resize")}.");
         }
 
-        /// <summary>A place under the panels that are there.</summary>
+        /// <summary>A place for a panel that has none yet.</summary>
         private static float[] Free(Rect bounds)
         {
-            float top = Gap;
-            foreach (var cell in Cells.Values) top = Math.Max(top, _kept.Panels[cell.Name][1] + GripHeight + cell.Bounds.height * cell.Scale + Gap);
-            return new[] { Gap, top, 1f, 0f, 0f };
+            var taken = Cells.Values.Select(c => new CapsulePlaces.Box(_kept.Panels[c.Name][0], _kept.Panels[c.Name][1], Wide(c), High(c))).ToList();
+            float along = _area.layout.height, most = _host == null || _host.Maximized ? along : CapsuleHost.RoomUnder(_host.X + 60, _host.Y + 20) / _scale - Over;
+            var (left, top) = CapsulePlaces.Free(taken, Math.Max(bounds.width, NarrowestStrip) + 2f * Rim, GripHeight + bounds.height + Rim, _area.layout.width, along, most);
+            return new[] { left, top, 1f, 0f, 0f };
         }
+
+        /// <summary>How much of the window is above the place for the panels.</summary>
+        private static float Over => _area.worldBound.yMin > 1f ? _area.worldBound.yMin : HeaderHeight + 48f;
 
         /// <summary>The window made larger for a panel that does not fit, as far as its screen goes.</summary>
         private static void Room(Cell cell, float[] at)
         {
             if (_host == null || _host.Maximized) return;
-            float over = _area.worldBound.yMin > 1f ? _area.worldBound.yMin : HeaderHeight + 48f;
-            int width = (int)((at[0] + cell.Bounds.width * cell.Scale + Gap) * _scale), height = (int)((over + at[1] + GripHeight + cell.Bounds.height * cell.Scale + Gap) * _scale);
+            int width = (int)((at[0] + cell.Bounds.width * cell.Scale + 2f * Rim + Gap) * _scale), height = (int)((Over + at[1] + GripHeight + cell.Bounds.height * cell.Scale + Rim + Gap) * _scale);
             height = Math.Min(height, Math.Max(MinHeight, CapsuleHost.RoomUnder(_host.X + 60, _host.Y + 20)));
             if (width > _host.Width || height > _host.Height) _host.Resize(Math.Max(width, _host.Width), Math.Max(height, _host.Height));
         }
@@ -635,9 +647,13 @@ namespace JondoFix
         private static bool Same(Rect one, Rect other)
             => Math.Abs(one.x - other.x) < 0.5f && Math.Abs(one.y - other.y) < 0.5f && Math.Abs(one.width - other.width) < 0.5f && Math.Abs(one.height - other.height) < 0.5f;
 
+        private static float Wide(Cell cell) => Math.Max(cell.Bounds.width * cell.Scale, NarrowestStrip) + 2f * Rim;
+
+        private static float High(Cell cell) => GripHeight + cell.Bounds.height * cell.Scale + Rim;
+
         private static void Sized(Cell cell)
         {
-            cell.Box.style.width = new StyleLength(Math.Max(cell.Bounds.width * cell.Scale, NarrowestStrip));
+            cell.Box.style.width = new StyleLength(Wide(cell));
             cell.Inner.style.height = new StyleLength(cell.Bounds.height * cell.Scale);
             cell.Panel.Put(-cell.Bounds.x * cell.Scale, -cell.Bounds.y * cell.Scale, cell.Scale);
         }
@@ -658,10 +674,56 @@ namespace JondoFix
             catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Panels on another screen: {cell.Name} was not drawn again for its size: {ex.Message}"); }
         }
 
+        /// <summary>
+        /// What the client's frame was, for when it goes back. The client's own handles on its sides are taken away
+        /// meanwhile: they lie where this window's are, and reckon with the edges of the game's screen.
+        /// </summary>
+        private static void Hold(Cell cell)
+        {
+            var style = cell.Window.style;
+            (cell.Width, cell.Height, cell.Left, cell.Top, cell.Right, cell.Bottom) = (style.width, style.height, style.left, style.top, style.right, style.bottom);
+            var handles = HandlesOf(cell);
+            if (handles == null) return;
+            cell.Handles = handles.style.display;
+            handles.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.None);
+        }
+
+        /// <summary>What holds the client's own handles; none if what the frame shows were in it as well.</summary>
+        private static VisualElement HandlesOf(Cell cell)
+        {
+            var handles = cell.Window.resizeHandlesContainer;
+            if (handles == null) return null;
+            for (var over = cell.Window.content; over != null; over = over.hierarchy.parent) if (over.Pointer == handles.Pointer) return null;
+            return handles;
+        }
+
+        private static void LetGo(Cell cell)
+        {
+            var style = cell.Window.style;
+            (style.width, style.height, style.left, style.top, style.right, style.bottom) = (cell.Width, cell.Height, cell.Left, cell.Top, cell.Right, cell.Bottom);
+            var handles = HandlesOf(cell);
+            if (handles != null) handles.style.display = cell.Handles;
+            if (cell.Panel.Here) Redrawn(cell);
+        }
+
+        private static Vector2 Allowed(Vector2 size)
+            => new Vector2(Mathf.Clamp(size.x, 100f, _layer.layout.width), Mathf.Clamp(size.y, 60f, _layer.layout.height));
+
         private static void Stretch(Cell cell, Vector2 size)
         {
-            cell.Window.style.width = new StyleLength(Math.Max(100f, size.x));
-            cell.Window.style.height = new StyleLength(Math.Max(60f, size.y));
+            size = Allowed(size);
+            var style = cell.Window.style;
+            // The minimap stands in the corner of the client's screen: made larger from there it would be cut off.
+            var over = cell.Window.hierarchy.parent;
+            if (over != null && cell.Window.resolvedStyle.position == Position.Absolute && over.layout.width >= _layer.layout.width * 0.95f && over.layout.height >= _layer.layout.height * 0.95f)
+            {
+                var at = cell.Window.layout;
+                style.left = new StyleLength(Mathf.Clamp(at.x, 0f, Math.Max(0f, over.layout.width - size.x)));
+                style.top = new StyleLength(Mathf.Clamp(at.y, 0f, Math.Max(0f, over.layout.height - size.y)));
+                style.right = style.bottom = new StyleLength(StyleKeyword.Auto);
+            }
+            style.width = new StyleLength(size.x);
+            style.height = new StyleLength(size.y);
             Redrawn(cell);
         }
 
@@ -676,11 +738,7 @@ namespace JondoFix
         private static void Release(Cell cell)
         {
             // In the game it has its own size again.
-            if (cell.Window != null)
-            {
-                (cell.Window.style.width, cell.Window.style.height) = (cell.Width, cell.Height);
-                if (cell.Panel.Here) Redrawn(cell);
-            }
+            if (cell.Window != null) LetGo(cell);
             cell.Panel.Return();
             Forget(cell);
         }
@@ -689,6 +747,7 @@ namespace JondoFix
         {
             if (_dragged == cell) _dragged = null;
             if (_stretched == cell) _stretched = null;
+            if (_lit == cell) _lit = null;
             cell.Panel.Stage.RemoveFromHierarchy();
             cell.Box.RemoveFromHierarchy();
             Cells.Remove(cell.Name);
@@ -757,7 +816,7 @@ namespace JondoFix
                         Tell(point, WheelEvent.GetPooled(new Vector3(0f, -3f * happened.Notches, 0f), point, Held()));
                         break;
                     case CapsuleHost.Kind.Up:
-                        if (button == 0 && (_dragged != null || _stretched != null)) { _dragged = _stretched = null; _dirty = true; break; }
+                        if (button == 0 && (_dragged != null || _stretched != null)) { Dropped(); break; }
                         // One that began on the window's own buttons is not the panels' affair.
                         if (!_down.Remove(button)) break;
                         Tell(point, PointerEventBase<PointerUpEvent>.GetPooled(EventType.MouseUp, point, Vector2.zero, button, _clicks, Held(), 0));
@@ -773,8 +832,43 @@ namespace JondoFix
                         break;
                 }
             }
-            Move(_host.Inside && !_host.Moving ? at : Outside);
+            var over = _stretched;
+            int sides = _sides;
+            if (over == null && (_dragged != null || _down.Count > 0 || !_host.Inside || _host.Moving || !SidesAt(at, out over, out sides))) (over, sides) = (null, 0);
+            _host.Over(sides);
+            Light(over);
+            // On a rim the mouse is not on the panel in it.
+            Move(over == null && _host.Inside && !_host.Moving ? at : Outside);
         }
+
+        /// <summary>The panel whose rim is there, and the sides of it that a press takes hold of. What lies under another panel is not there.</summary>
+        private static bool SidesAt(Vector2 at, out Cell cell, out int sides)
+        {
+            (cell, sides) = (null, 0);
+            for (int i = _area.hierarchy.childCount - 1; i >= 0; i--)
+            {
+                var box = _area.hierarchy[i];
+                cell = Cells.Values.FirstOrDefault(c => c.Box.Pointer == box.Pointer);
+                if (cell == null || cell.Hidden) continue;
+                var its = box.worldBound;
+                sides = CapsulePlaces.SidesAt(new CapsulePlaces.Box(its.x, its.y, its.width, its.height), at.x, at.y);
+                if (sides < 0) continue;
+                return sides != 0;
+            }
+            return false;
+        }
+
+        /// <summary>The rim under the mouse in another colour, so that it is seen to be one.</summary>
+        private static void Light(Cell cell)
+        {
+            if (_lit == cell) return;
+            if (_lit != null) Coloured(_lit, Bar);
+            _lit = cell;
+            if (cell != null) Coloured(cell, Gold);
+        }
+
+        private static void Coloured(Cell cell, Color colour)
+            => cell.Box.style.borderLeftColor = cell.Box.style.borderRightColor = cell.Box.style.borderBottomColor = new StyleColor(colour);
 
         private static readonly HashSet<int> _down = new HashSet<int>();
 
@@ -880,6 +974,18 @@ namespace JondoFix
         /// <summary>A press on the window's own buttons and handles. False when it is for the game's panels.</summary>
         private static bool Press(Vector2 at)
         {
+            if (SidesAt(at, out var pulled, out int sides) && at.y > _area.worldBound.yMin)
+            {
+                _stretched = pulled;
+                _stretchedFrom = at;
+                _sides = sides;
+                _refused = 0;
+                _scaleFrom = pulled.Scale;
+                _sizeFrom = pulled.Window != null ? new Vector2(pulled.Window.layout.width, pulled.Window.layout.height) : pulled.Bounds.size;
+                _farFrom = new Vector2(Of(pulled)[0] + Wide(pulled), Of(pulled)[1] + High(pulled));
+                pulled.Box.BringToFront();
+                return true;
+            }
             string does = null;
             for (var hit = _root.panel.Pick(at); hit != null && does == null; hit = hit.hierarchy.parent)
                 if (hit.name != null && hit.name.StartsWith(Mine, StringComparison.Ordinal)) does = hit.name.Substring(Mine.Length);
@@ -888,14 +994,6 @@ namespace JondoFix
             if (does == "close") Toggle();
             else if (does == "minimize") _host.Minimize();
             else if (does == "maximize") _host.Maximize();
-            else if (does.StartsWith("size:", StringComparison.Ordinal) && Cells.TryGetValue(on, out var pulled))
-            {
-                if (pulled.Hidden) return true;
-                _stretched = pulled;
-                _stretchedFrom = at;
-                _scaleFrom = pulled.Scale;
-                _sizeFrom = pulled.Window != null ? new Vector2(pulled.Window.layout.width, pulled.Window.layout.height) : pulled.Bounds.size;
-            }
             else if ((does.StartsWith("smaller:", StringComparison.Ordinal) || does.StartsWith("larger:", StringComparison.Ordinal)) && Cells.TryGetValue(on, out var zoomed))
             {
                 if (zoomed.Hidden) return true;
@@ -935,20 +1033,53 @@ namespace JondoFix
             (kept[0], kept[1]) = (left, top);
         }
 
-        /// <summary>A panel pulled by its corner: by its own frame where it has one, else drawn larger.</summary>
+        /// <summary>A panel pulled by its rim: made larger by its own frame where it has one, else drawn larger.</summary>
         private static void Pull(Vector2 at)
         {
+            var cell = _stretched;
             var by = at - _stretchedFrom;
-            if (_stretched.Window == null)
+            by.x = (_sides & CapsulePlaces.OnRight) != 0 ? by.x : (_sides & CapsulePlaces.OnLeft) != 0 ? -by.x : 0f;
+            by.y = (_sides & CapsulePlaces.OnBottom) != 0 ? by.y : (_sides & CapsulePlaces.OnTop) != 0 ? -by.y : 0f;
+            if (cell.Window != null)
             {
-                Zoom(_stretched, _scaleFrom * Math.Max(0.1f, 1f + by.x / Math.Max(1f, _sizeFrom.x * _scaleFrom)));
-                return;
+                var size = Allowed(_sizeFrom + by / cell.Scale);
+                Stretch(cell, size);
+                float[] kept = Of(cell);
+                (kept[3], kept[4]) = (size.x, size.y);
+                var now = cell.Window.layout;
+                bool grown = Math.Abs(now.width - _sizeFrom.x) > 2f || Math.Abs(now.height - _sizeFrom.y) > 2f;
+                // A frame that stays as it is, whatever it is told: then the panel is drawn larger instead.
+                if (grown || size.x - _sizeFrom.x < 24f && size.y - _sizeFrom.y < 24f) _refused = 0;
+                else if (++_refused > 10)
+                {
+                    MelonLogger.Msg($"[JondoFix] Panels on another screen: {cell.Name} keeps its {now.width:0} x {now.height:0} when told {size.x:0} x {size.y:0}; drawn larger instead.");
+                    LetGo(cell);
+                    cell.Window = null;
+                    kept[3] = kept[4] = 0f;
+                    _sizeFrom = cell.Bounds.size;
+                }
             }
-            var size = _sizeFrom + by / _stretched.Scale;
-            Stretch(_stretched, size);
-            float[] kept = Of(_stretched);
-            (kept[3], kept[4]) = (Math.Max(100f, size.x), Math.Max(60f, size.y));
-            Fit(_stretched);
+            else
+            {
+                float across = by.x / Math.Max(1f, _sizeFrom.x * _scaleFrom), along = by.y / Math.Max(1f, _sizeFrom.y * _scaleFrom);
+                // By a corner the wider way leads: a low, wide panel would leap with every pixel down.
+                bool wide = (_sides & (CapsulePlaces.OnLeft | CapsulePlaces.OnRight)) != 0 && ((_sides & (CapsulePlaces.OnTop | CapsulePlaces.OnBottom)) == 0 || _sizeFrom.x >= _sizeFrom.y);
+                Zoom(cell, _scaleFrom * Math.Max(0.1f, 1f + (wide ? across : along)));
+            }
+            Fit(cell);
+            // The side that is not pulled stays where it is.
+            float[] place = Of(cell);
+            if ((_sides & CapsulePlaces.OnLeft) != 0) cell.Box.style.left = new StyleLength(place[0] = Math.Max(0f, _farFrom.x - Wide(cell)));
+            if ((_sides & CapsulePlaces.OnTop) != 0) cell.Box.style.top = new StyleLength(place[1] = Math.Max(0f, _farFrom.y - High(cell)));
+        }
+
+        /// <summary>The panel that was moved or pulled let go of.</summary>
+        private static void Dropped()
+        {
+            if (_stretched != null)
+                MelonLogger.Msg($"[JondoFix] Panels on another screen: {_stretched.Name} pulled from {_sizeFrom.x * _scaleFrom:0} x {_sizeFrom.y * _scaleFrom:0} to {_stretched.Bounds.width * _stretched.Scale:0} x {_stretched.Bounds.height * _stretched.Scale:0}, {(_stretched.Window != null ? "by its own frame" : $"drawn {_stretched.Scale:0.##} times as large")}.");
+            _dragged = _stretched = null;
+            _dirty = true;
         }
 
         private static void Zoom(Cell cell, float scale)
