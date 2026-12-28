@@ -58,6 +58,9 @@ namespace JondoFix
         internal static System.Collections.Generic.IEnumerable<bool> ReadWorld(TravelRoute route, System.Collections.Generic.HashSet<long> barred) { yield break; }
         internal static bool RoadIsOpen(int id) => false;
 
+        /// <summary>Where this client keeps a player's pace is not known yet: it stays the usual one.</summary>
+        internal static bool HookPace(HarmonyLib.Harmony harmony, System.Func<float, float> pace) => false;
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bjwr);
         internal const string MenuShopPressed = nameof(BannerMenu.bjyn);

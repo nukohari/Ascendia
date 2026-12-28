@@ -733,6 +733,16 @@ namespace JondoFix
                     LoggerInstance.Error($"[JondoFix] Failed to skip the chat service's check: {ex.Message}");
                 }
 
+                try
+                {
+                    if (ClientNames.HookPace(harmony, PlayerPace.Faster))
+                        LoggerInstance.Msg(FormattableString.Invariant($"[JondoFix] Players move at {PlayerPace.Times} times the usual pace on the maps."));
+                }
+                catch (Exception ex)
+                {
+                    LoggerInstance.Error($"[JondoFix] Failed to change the players' pace: {ex.Message}");
+                }
+
             }
             catch (Exception ex)
             {

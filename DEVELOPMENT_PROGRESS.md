@@ -320,6 +320,17 @@ answer was a chat line, which the open map can hide.
 Corrected the same day, and the mod's log now has a `Travel:` line for each double click and each reason to stop.
 With it, the double click works in the owner's game.
 
+## Players move half as fast again
+
+Asked for by the owner on 2026-12-28: players walk, run and ride 1.5 times as fast on the maps, the double click's journeys included.
+**Not seen in the real client yet.**
+
+The server can only send a whole number of times the usual pace, so the half is added by the client mod: `JondoFix/PlayerPace.cs` holds
+the figure (`Times`), and `HookPace` in `JondoFix/Clients/3.6.10.11.cs` applies it to every player drawn, and to the pets that follow
+them. To change it, rebuild the mod. Movement points, the pace in fights, monsters and NPCs stay as they were, and so does 3.8.2.5.
+The client reads the pace as `1 + figure / 10`, checked in its own code. The run's drawing keeps its usual rhythm, so the feet may
+seem to slide a little.
+
 ## Zaaps
 
 Asked for by the owner on 2026-12-28: every zaap known from the start, and free. `RequireZaapDiscovery` is off and `FreeZaaps` on in
