@@ -135,7 +135,20 @@ namespace Jondo.Unity.Server.Managers
             public long LastRoom { get; internal set; }
 
             /// <summary>The room you start in.</summary>
-            public long FirstRoom => Rooms.Count == 0 ? 0 : Rooms[0];
+            public long FirstRoom => ShortRun is { } run ? run.Rooms[0] : Rooms.Count == 0 ? 0 : Rooms[0];
+
+            /// <summary>
+            /// Ascendia's shorter way through it (Ascendia/ShortDungeons.cs), or null for a dungeon walked whole.
+            /// <see cref="Rooms"/> keeps every room, so one passed over is still a room of the dungeon.
+            /// </summary>
+            internal Ascendia.ShortRun? ShortRun { get; set; }
+
+            /// <summary>How many rooms a run goes through.</summary>
+            public int RunLength => ShortRun?.Rooms.Count ?? Rooms.Count;
+
+            /// <summary>How far into the run a room is, for its monsters' grade: its place, and out of how many.</summary>
+            internal (int Index, int Count) PlaceInRun(int index)
+                => ShortRun is { } run && run.PlaceOf(Rooms[index]) is >= 0 and var at ? (at, run.Rooms.Count) : (index, Rooms.Count);
 
             /// <summary>
             /// The monsters, not bosses, that a quest asks to beat in one of its rooms: room → them.
@@ -301,6 +314,7 @@ namespace Jondo.Unity.Server.Managers
             if (!ReadFromFiles(catalogue, authored)) return false;
             GiveExpeditionsTheirBosses();
             int reordenadas = OrderRooms();
+            Ascendia.ShortDungeons.Shorten(_byId.Values);
             store();
 
             if (reordenadas > 0)
@@ -1444,6 +1458,7 @@ namespace Jondo.Unity.Server.Managers
         {
             if (dungeon == null) return 0;
             if (dungeon.LastRoom != 0 && currentMapId == dungeon.LastRoom) return 0;
+            if (dungeon.ShortRun?.After(currentMapId) is { } shorter) return shorter;
             if (dungeon.WrittenNext.TryGetValue(currentMapId, out long written)) return written;
 
             int at = dungeon.Rooms.IndexOf(currentMapId);

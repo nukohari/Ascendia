@@ -1,0 +1,48 @@
+{
+  "_comment": [
+    "How long a dungeon is (owner, 2026-12-28): three fights and then the boss. A dungeon that is no longer than «rooms»",
+    "stays as it is, and 0 leaves every dungeon at its original length. Read once, when the server starts.",
+    "",
+    "The three fights are the rooms of «keep» and then the dungeon's first ones, in the order they were always walked. The rooms",
+    "with nobody in them are passed over. Where the boss is chosen in a room after the last fight (Blop Fields, the Snowfoux Den,",
+    "the Jellith Dimension), the boss chosen is the fourth room.",
+    "",
+    "«keep»: dungeon -> the rooms not to pass over, because a quest, a character or a monster is only there.",
+    "«detours»: a quest that needs more rooms than fit. While someone in the winning team has it, the run passes by that room too."
+  ],
+  "rooms": 4,
+  "keep": {
+    "6":   { "rooms": [72358912, 72359936], "why": "A monster met only there, and the mini-boss alone in his room" },
+    "10":  { "rooms": [149426176], "why": "Quest 121 and its character" },
+    "15":  { "rooms": [155715584], "why": "Quest 112: the chest of the third room" },
+    "22":  { "rooms": [182327297, 182326273, 182325249], "why": "Quest 1866; its fourth room is a detour" },
+    "30":  { "rooms": [107218944, 107224064], "why": "Quest 109" },
+    "32":  { "rooms": [64750592, 64751616, 64752640], "why": "So that a player alone meets every monster of it" },
+    "35":  { "rooms": [176947200, 176948224, 176949248], "why": "Quest 1861; its fourth room is a detour" },
+    "43":  { "rooms": [218892288], "why": "The character after quest 2432" },
+    "44":  { "rooms": [102763009, 102764033], "why": "So that a player alone meets every monster of it" },
+    "57":  { "rooms": [57148161, 57152769], "why": "Quests 1789 and 594" },
+    "60":  { "rooms": [61998084, 61998338, 61998340], "why": "Every monster of the caverns; those of the fourth relic room are in the Icy Room too" },
+    "61":  { "rooms": [62132744], "why": "Quest 1318" },
+    "62":  { "rooms": [57935617], "why": "Quest 1461" },
+    "66":  { "rooms": [101192704], "why": "The Devhorror, and quest 2034" },
+    "67":  { "rooms": [110103552], "why": "Quest 1337" },
+    "68":  { "rooms": [110364672], "why": "Quest 1338" },
+    "71":  { "rooms": [112198145, 112199169, 112200193], "why": "The halls of the castle, not the balconies the catalogue lists first" },
+    "72":  { "rooms": [118228992, 118230016], "why": "The levers to the backstage, and Dramak (quest 1425)" },
+    "80":  { "rooms": [132910080], "why": "Quests 272 to 274" },
+    "84":  { "rooms": [140775424], "why": "Quest 1569" },
+    "100": { "rooms": [174326272, 174328320, 174329344], "why": "Quests 1799 and 1819" },
+    "103": { "rooms": [176163840], "why": "Quest 1838" },
+    "110": { "rooms": [195038208], "why": "So that a player alone meets every monster of it" },
+    "125": { "rooms": [208669696], "why": "Quest 2151" },
+    "136": { "rooms": [220466176], "why": "Quest 2488 and its character" }
+  },
+  "detours": [
+    { "quest": 1866, "dungeon": 22, "room": 182191105 },
+    { "quest": 1861, "dungeon": 35, "room": 176950272 },
+    { "quest": 2014, "dungeon": 59, "room": 62918656 },
+    { "quest": 597,  "dungeon": 60, "room": 61868034 },
+    { "quest": 1443, "dungeon": 73, "room": 119276035 }
+  ]
+}

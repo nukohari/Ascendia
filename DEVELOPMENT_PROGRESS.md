@@ -398,6 +398,29 @@ restarted, and the panel still there; and the first layout, with `UserData/Ascen
 
 Known limit: an item cannot be dragged between the two screens.
 
+## Dungeons of four rooms
+
+The owner asked on 2026-12-28 for every dungeon to be four rooms long: three fights, then the boss. `Ascendia/ShortDungeons.cs` does
+it when the server starts, from `content/ascendia/dungeons.json`; `"rooms": 0` there gives the original lengths back. 104 dungeons are
+shorter. Those that had four rooms or fewer are as they were.
+
+- The rooms passed over stay rooms of their dungeon. A character saved in one goes on from it, and it only shows if a door leads there.
+- The three fights are the rooms that a quest, a character or a monster needs (`keep`), then the first ones. The monsters' grades rise
+  over the four rooms as they did over the whole dungeon.
+- Quests 597, 1443, 1861, 1866 and 2014 need a room more than fits. While someone in the winning team has one, the run passes by it.
+- Blop Fields, the Snowfoux Den and the Jellith Dimension choose their boss after the last fight, so they have three rooms and the boss
+  chosen. In the Jellith Dimension three different colours now open the four royal jellies together, where it took four.
+- The keys, the entrances and the way out are unchanged. Whether the client's own dungeon window still shows the old number of rooms
+  was not checked, and no dungeon has been played in the real client since.
+
+`ShortDungeonsTests` walks every dungeon from its door to its boss, looks for every room a quest names, and checks that no monster
+lives only in a room passed over. Nine inherited tests describe the original walk and still run on it.
+
+Results on Linux: `Jondo.Unity.Tests` 9,969 passed and 2 failed. One described the Crackler's Rocky Peaks as they were and passes now;
+the other, `GroupDreamTests`, only fails on a test database that a whole run has filled, with this change or without it.
+`Jondo.Unity.Server.Tests` 1,329 passed. In `Jondo.Unity.Replay.Tests` 1 passed and 2 failed, the same two as before this change: the
+giver of quest 2085 is hidden on the map of the tutorial island.
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are

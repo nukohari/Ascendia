@@ -25,6 +25,8 @@ namespace Jondo.Unity.Tests.World
         {
             if (MapManager.GetMapInfo(First) == null) MapManager.Initialize();
             DungeonManager.Initialize();
+            // The dungeon as the game has it. Ascendia's shorter run is ShortDungeonsTests'.
+            DungeonManager.Get(13)!.ShortRun = null;
             MobSpawnManager.EnsureMonsterData();
             return DungeonManager.Get(Id)!;
         }

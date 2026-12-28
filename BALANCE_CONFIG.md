@@ -110,6 +110,11 @@ Under `forge`. Items are those of [items.json](content/ascendia/items.json).
 
 An item's rank is the highest whose figures it reaches. After raising a rank's figures, the items made before count as a lower one.
 
+## `content/ascendia/dungeons.json`
+
+How long the dungeons are: `rooms` 4 is three fights and then the boss, the owner's figure, and 0 is every dungeon as the game has it.
+`keep` lists the rooms of a dungeon not to pass over, and `detours` the quests that need one room more. The file explains both.
+
 ## `config/server_settings.json`
 
 The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress`, `AscensionLevels`, `AscendedMonsters` and `JondoAdditions`, which are only in the file.

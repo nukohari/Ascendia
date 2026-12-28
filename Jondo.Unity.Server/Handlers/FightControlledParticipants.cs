@@ -112,7 +112,7 @@ public static partial class FightHandler
         using (SessionContext.Push(session)) return SheetFromState();
     }
 
-    private static GameSession? SessionToPay(Fighter fighter)
+    internal static GameSession? SessionToPay(Fighter fighter)
         => SessionRegistry.FindByCharacter(fighter.Id)
            ?? (_controlledCharacters.TryGetValue(fighter, out var participant) ? participant.Session : null);
 
@@ -143,7 +143,7 @@ public static partial class FightHandler
                 session.State.FightId = 0;
                 bool won = fight.SigueVivo(fighter.TeamId);
                 if (fight.Reglas.AvanzaDeSala && (won || DefeatCostsIn(fight)))
-                    DungeonHandler.RecordFightProgress(fighter.Id, fight.RoleplayMapId, won);
+                    DungeonHandler.RecordFightProgress(fighter.Id, fight.RoleplayMapId, won, fight);
                 if (SessionRegistry.FindByCharacter(fighter.DrivenBy) is { } controller)
                 {
                     session.State.MapId = fight.RoleplayMapId;

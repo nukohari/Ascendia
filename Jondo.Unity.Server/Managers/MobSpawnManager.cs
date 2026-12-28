@@ -823,13 +823,14 @@ namespace Jondo.Unity.Server.Managers
         {
             long room = dungeon.Rooms[index];
             if (dungeon.EmptyRooms.Contains(room)) return null;
+            var (place, places) = dungeon.PlaceInRun(index);
             if (cell is int seeded && !MapManager.IsCellWalkable(room, seeded)) cell = null;
             // An adventure room (AdventureMode): its monsters and its boss at their adventure grade.
             bool adventure = AdventureMode.IsAdventureMap(room);
             if (dungeon.AloneRooms.TryGetValue(room, out var alone))
             {
                 var them = alone.Where(m => _monsters.TryGetValue(m, out var d) && d.Grades.Count > 0)
-                                .Select(m => MemberAt(_monsters[m], RoomGrade(index, dungeon.Rooms.Count))).ToList();
+                                .Select(m => MemberAt(_monsters[m], RoomGrade(place, places))).ToList();
                 if (them.Count == 0) return null;
                 if (adventure) them = AtAdventureGrade(them);
                 return new MobGroup
@@ -859,8 +860,8 @@ namespace Jondo.Unity.Server.Managers
 
             // A boss fought alone (DungeonManager.BossFightsAlone): his room is him and nobody else.
             var members = bossAlone
-                ? ComposeRoom(Array.Empty<int>(), dungeon.Bosses, index, dungeon.Rooms.Count, room)
-                : ComposeRoom(roster, bosses, index, dungeon.Rooms.Count, room,
+                ? ComposeRoom(Array.Empty<int>(), dungeon.Bosses, place, places, room)
+                : ComposeRoom(roster, bosses, place, places, room,
                               QuarryOf(dungeon, room, bossRoom), capacity);
             if (members.Count == 0) return null;
             if (adventure) members = AtAdventureGrade(members);
@@ -899,7 +900,8 @@ namespace Jondo.Unity.Server.Managers
 
             var colours = rule.Monsters.Where(m => _monsters.TryGetValue(m, out var d) && d.Grades.Count > 0).ToList();
             var cells = SpreadCells(room, colours.Count);
-            int grade = RoomGrade(index, dungeon.Rooms.Count);
+            var (place, places) = dungeon.PlaceInRun(index);
+            int grade = RoomGrade(place, places);
             for (int k = 0; k < colours.Count; k++)
             {
                 groups.Add(new MobGroup

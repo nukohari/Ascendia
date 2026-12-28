@@ -195,12 +195,18 @@ public sealed class DungeonSessionTests
         using var other = new MatchmakingClient(53);
         using var context = SessionContext.Push(other.Session);
         long last = hub.Rooms.Keys.First();
+        var shorter = caverns.ShortRun;
         try
         {
+            caverns.ShortRun = null;
             foreach (long room in hub.Rooms.Keys.Skip(1)) DungeonProgress.SetHubWin(winner.Id, caverns, room);
             Assert.Equal(hub.Then, DungeonHandler.AfterAWinIn(winner.Id, last).Map);
             Assert.Equal(hub.Room, DungeonHandler.AfterAWinIn(other.Id, last).Map);
         }
-        finally { DungeonProgress.SetHubWin(winner.Id, caverns, 0); }
+        finally
+        {
+            caverns.ShortRun = shorter;
+            DungeonProgress.SetHubWin(winner.Id, caverns, 0);
+        }
     }
 }
