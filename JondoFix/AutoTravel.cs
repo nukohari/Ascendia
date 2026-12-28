@@ -92,7 +92,12 @@ namespace JondoFix
         private static bool Clicked(List<long> maps)
         {
             var keys = Keyboard.current;
-            if (keys != null && keys.shiftKey.isPressed || MonsterGroupTooltip.Token.Length == 0) return false;
+            bool shift = keys != null && keys.shiftKey.isPressed;
+            if (shift || MonsterGroupTooltip.Token.Length == 0)
+            {
+                MelonLogger.Msg("[JondoFix] Travel: left to the client, " + (shift ? "as Shift is held." : "as the server has given no session yet."));
+                return false;
+            }
             _journey++;
             _step = Step.None;
             if (maps.Count == 0)
@@ -111,6 +116,7 @@ namespace JondoFix
                 if (code == 200) _answer = Read(body);
                 if (_answer != null) return;
                 _step = Step.None;
+                MelonLogger.Msg($"[JondoFix] Travel: the server answered {code}.");
                 if (code != 409) ClientNames.Say("The server did not answer. Try again.");
             });
             return true;
@@ -133,6 +139,7 @@ namespace JondoFix
                     else if (waited > ToAnswer)
                     {
                         _step = Step.None;
+                        MelonLogger.Msg($"[JondoFix] Travel: given up after {waited:0} s: world read {_world != null}, server answered {_answer != null}.");
                         ClientNames.Say("The way could not be worked out. Try again.");
                     }
                     break;
@@ -168,6 +175,7 @@ namespace JondoFix
                     else if (!ClientNames.LooksForTheWay && waited > ToStart)
                     {
                         _step = Step.None;
+                        MelonLogger.Msg($"[JondoFix] Travel: the client found no way to {_way.Destination} from {_loaded}.");
                         ClientNames.Say("You cannot run there from here.");
                     }
                     break;
@@ -190,6 +198,7 @@ namespace JondoFix
             _step = Step.None;
             if (_way == null)
             {
+                MelonLogger.Msg($"[JondoFix] Travel: no way from {_answer.Map}, zone {zone}, to {string.Join(", ", _wanted)}.");
                 ClientNames.Say("You cannot run there: no road leads to it from here, nor from a zaap you can take.");
                 return;
             }
@@ -215,7 +224,11 @@ namespace JondoFix
             {
                 if (journey != _journey || _step != Step.AtZaap) return;
                 if (code == 200) Go(Step.Arriving);
-                else _step = Step.None;
+                else
+                {
+                    _step = Step.None;
+                    MelonLogger.Msg($"[JondoFix] Travel: the server answered {code} for the zaap.");
+                }
             });
         }
 

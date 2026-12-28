@@ -309,6 +309,11 @@ already takes zaaps. `TravelRouteTests`, `AutoTravelTests` and `AscendiaTutorial
 370 of 370 passed on 2026-12-28 with
 the rest of Ascendia's and the zaaps' tests. The click and the runs themselves are only compiled against the 3.6.10.11 client.
 
+The owner's first try, on 2026-12-28, did nothing: no request reached the server. The click's place was read inside the element pressed,
+where the client's own conversion takes the place on the whole interface, so the coordinates were wrong, most of all on the small map.
+Corrected the same day, and the mod's log now has a `Travel:` line for each double click and each reason to stop.
+**The correction is not seen in the real client yet.**
+
 ## Zaaps
 
 Asked for by the owner on 2026-12-28: every zaap known from the start, and free. `RequireZaapDiscovery` is off and `FreeZaaps` on in

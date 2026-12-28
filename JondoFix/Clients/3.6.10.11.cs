@@ -148,9 +148,12 @@ namespace JondoFix
             _mapReady = mapReady;
             HarmonyLib.HarmonyMethod Own(string name) => new HarmonyLib.HarmonyMethod(typeof(ClientNames).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
             harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eng), nameof(Il2Cpp.eng.zxo)), postfix: Own(nameof(MapReady)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eng), nameof(Il2Cpp.eng.zxf)), postfix: Own(nameof(PilotReady)));
             harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eui), nameof(Il2Cpp.eui.bcon)), prefix: Own(nameof(WorldMapPressed)));
             return true;
         }
+
+        private static void PilotReady(Il2Cpp.eng __instance) => _pilot = __instance;
 
         private static void MapReady(Il2Cpp.eng __instance, long __0)
         {
@@ -158,17 +161,37 @@ namespace JondoFix
             _mapReady(__0);
         }
 
+        private static bool _pressSeen;
+
         private static bool WorldMapPressed(Il2Cpp.eui __instance, MouseDownEvent __0)
         {
             try
             {
-                if (_pilot == null || __0 == null || __0.button != 0 || UnityEngine.Time.time >= __instance.dqwg + DoubleClick) return true;
+                if (__0 == null || __0.button != 0) return true;
+                float since = UnityEngine.Time.time - __instance.dqwg;
+                if (!_pressSeen)
+                {
+                    _pressSeen = true;
+                    MelonLoader.MelonLogger.Msg("[JondoFix] Travel: the presses on the world map are seen.");
+                }
+                if (since >= DoubleClick)
+                {
+                    if (since < 1f) MelonLoader.MelonLogger.Msg($"[JondoFix] Travel: two presses on the world map {since:0.00} s apart are not a double click.");
+                    return true;
+                }
                 var world = __instance.dqvv;
-                if (world == null || __instance.dqwl == null) return true;
-                var at = Il2Cpp.etx.esg(__0.localMousePosition, world, __instance.dqwd);
+                if (_pilot == null || world == null || __instance.dqwl == null)
+                {
+                    MelonLoader.MelonLogger.Warning($"[JondoFix] Travel: a double click on the world map was left to the client: autopilot {_pilot != null}, world {world != null}, maps {__instance.dqwl != null}.");
+                    return true;
+                }
+                // The place on the whole interface, as the client's own double click gives it: this takes the map's own place off itself.
+                var pressed = __0.mousePosition;
+                var at = Il2Cpp.etx.esg(pressed, world, __instance.dqwd);
                 var found = __instance.dqwl.xbj((int)at.x, (int)at.y, world.id);
                 var maps = new System.Collections.Generic.List<long>();
                 for (int i = (found?.Count ?? 0) - 1; i >= 0; i--) maps.Add(found[i]);
+                MelonLoader.MelonLogger.Msg($"[JondoFix] Travel: a double click at {pressed.x:0},{pressed.y:0}, which is [{(int)at.x},{(int)at.y}] of world {world.id}: {maps.Count} maps.");
                 if (!_mapDoubleClicked(maps)) return true;
                 __instance.dqwg = -DoubleClick; // A third press is not another double click.
                 __0.StopPropagation();
