@@ -15,7 +15,7 @@ namespace JondoFix
 {
     /// <summary>
     /// Ascendia's buttons, in a box attached to the game's menu bar, each with its window: the world difficulty, the
-    /// character's Ascension and its spells' (AscendiaSpells.cs). With them, the tutorial's guide (AscendiaGuide.cs).
+    /// character's Ascension, its spells' (AscendiaSpells.cs) and the dungeons (AscendiaDungeons.cs). With them, the tutorial's guide (AscendiaGuide.cs).
     /// </summary>
     /// <remarks>
     /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>); this asks as the
@@ -30,7 +30,7 @@ namespace JondoFix
         private static readonly Color Frame = new Color(0.243f, 0.251f, 0.329f, 1f), Tile = new Color(0.302f, 0.314f, 0.463f, 1f), TileLit = new Color(0.40f, 0.42f, 0.60f, 1f), TileUnder = new Color(0.47f, 0.49f, 0.70f, 1f);
         private static readonly Color Gold = new Color(0.94f, 0.72f, 0.24f), Sapphire = new Color(0.27f, 0.51f, 0.94f), Faint = new Color(0.78f, 0.79f, 0.88f);
         private const float Again = 2f, WhenOff = 60f;
-        private static readonly string[] Buttons = { "difficulty", "ascension", "spells", Home, Screens };
+        private static readonly string[] Buttons = { "difficulty", "ascension", "spells", Dungeons, Home, Screens };
         /// <summary>The one without a window: it takes the character to the island.</summary>
         private const string Home = "home";
         /// <summary>The one whose window is Windows' own: the game's panels on another screen (AscendiaCapsule.cs).</summary>
@@ -39,7 +39,7 @@ namespace JondoFix
         private sealed class State
         {
             public string Said = "", Difficulty = "", Leaders = "", Ascension = "";
-            public bool Fighting, AscensionOn, SpellsOn;
+            public bool Fighting, AscensionOn, SpellsOn, DungeonsOn;
             public int Level = -1;
             public float Progress;
             public Guide Guide;
@@ -60,6 +60,7 @@ namespace JondoFix
             ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 976f, 730f),
             ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 520f, 494f),
             ["spells"] = new AscendiaWindow("JondoAscendiaSpells", "Spell Ascension", 1080f, 820f),
+            [Dungeons] = new AscendiaWindow("JondoAscendiaDungeons", "Dungeons", 780f, 760f),
         };
         /// <summary>What each window shows, to draw it again only when that changes.</summary>
         private static readonly Dictionary<string, string> Drawn = new Dictionary<string, string>();
@@ -88,6 +89,7 @@ namespace JondoFix
                 return;
             }
             TickSpells();
+            TickDungeons();
             if (!_asking && Time.realtimeSinceStartup - _askedAt >= (_off ? WhenOff : Again)) Ask("ascendia/hud");
             TickGuide(shown);
             if (!shown)
@@ -221,7 +223,7 @@ namespace JondoFix
             float between = 4f;
             if (slots.Count > 1) between = Mathf.Clamp(upright ? slots[1].yMin - slots[0].yMax : slots[1].xMin - slots[0].xMax, 2f, 12f);
 
-            var names = Buttons.Where(n => n switch { "ascension" => _state.AscensionOn, "spells" => _state.SpellsOn, _ => true }).ToList();
+            var names = Buttons.Where(n => n switch { "ascension" => _state.AscensionOn, "spells" => _state.SpellsOn, Dungeons => _state.DungeonsOn, _ => true }).ToList();
             float along = names.Count * size + (names.Count + 1) * between, across = upright ? frame.width : frame.height;
             // Across, where the menu has its own: so the tiles stay in line with its buttons.
             float inset = slots.Count == 0 ? (across - size) / 2f : upright ? slots[0].xMin - frame.xMin : slots[0].yMin - frame.yMin;
@@ -270,7 +272,7 @@ namespace JondoFix
             if (Shadows.TryGetValue(name, out var shadows))
                 foreach (var shadow in shadows) AscendiaArt.Back(shadow, name, Color.clear);
             if (Icons.TryGetValue(name, out var icon))
-                AscendiaArt.Back(icon, name, name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : name == "spells" ? new Color(0.45f, 0.24f, 0.72f) : name == Home ? new Color(0.22f, 0.55f, 0.36f) : name == Screens ? new Color(0.20f, 0.45f, 0.55f) : new Color(0.16f, 0.36f, 0.80f));
+                AscendiaArt.Back(icon, name, name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : name == "spells" ? new Color(0.45f, 0.24f, 0.72f) : name == Dungeons ? new Color(0.60f, 0.27f, 0.20f) : name == Home ? new Color(0.22f, 0.55f, 0.36f) : name == Screens ? new Color(0.20f, 0.45f, 0.55f) : new Color(0.16f, 0.36f, 0.80f));
         }
 
         // ─── What lights up under the mouse ─────────────────────────────────────────────
@@ -390,6 +392,12 @@ namespace JondoFix
                     Place();
                     return;
                 }
+                if (which == Dungeons)
+                {
+                    OpenDungeons();
+                    Place();
+                    return;
+                }
                 Drawn.Remove(which);
                 _state.Said = "";
                 Draw();
@@ -403,7 +411,7 @@ namespace JondoFix
         {
             foreach (var pair in Windows)
             {
-                if (!pair.Value.IsOpen || pair.Key == "spells") continue;
+                if (!pair.Value.IsOpen || pair.Key == "spells" || pair.Key == Dungeons) continue;
                 string now = AscendiaArt.Version + "|" + (pair.Key == "difficulty"
                     ? string.Join("|", SaidIn("difficulty"), _state.Difficulty, _state.Leaders, _state.Fighting, AskedFor("difficulty"), string.Join(",", _state.Difficulties))
                     : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension));
@@ -634,6 +642,7 @@ namespace JondoFix
             return new State
             {
                 SpellsOn = root.TryGetProperty("spells", out var spells) && spells.GetBoolean(),
+                DungeonsOn = root.TryGetProperty(Dungeons, out var dungeons) && dungeons.GetBoolean(),
                 Guide = GuideOf(root),
                 Said = root.GetProperty("said").GetString() ?? "",
                 Fighting = root.GetProperty("fighting").GetBoolean(),

@@ -1,0 +1,118 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Threading.Tasks;
+using Jondo.Unity.Server;
+using Jondo.Unity.Server.Ascendia;
+using Jondo.Unity.Server.Handlers;
+using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Jondo.Unity.Tests.Economy;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Jondo.Unity.Tests.Ascendia
+{
+    /// <summary>The dungeon window: what it lists, and the trip to a dungeon's door.</summary>
+    [Collection("MapManager")]
+    public sealed class DungeonTravelTests(ITestOutputHelper output)
+    {
+        private const long Character = 8_862_100_061;
+        private const int Court = 1, BlopFields = 11, RoyalBlops = 9003, Jellith = 24, Kwismas = 36;
+
+        [Fact]
+        public Task Every_dungeon_with_a_door_is_listed_once_by_level() => InTheWorldAsync(pipe =>
+        {
+            var all = DungeonTravel.All();
+            foreach (var e in all) output.WriteLine($"{e.Level} {e.Name} [{e.X},{e.Y}] {e.Area} / {string.Join(", ", e.Bosses)} -> {DungeonTravel.DoorFor(pipe.Session, e).Said}, "
+                + $"keeper {DungeonTravel.KeeperOf(DungeonManager.Get(e.Id)!, e.Map)?.NpcId}, id {e.Id}");
+            Assert.Equal(all.Select(e => e.Level).Order(), all.Select(e => e.Level));
+            Assert.Equal(all.Count, all.Select(e => e.Id).Distinct().Count());
+            var left = DungeonManager.All.Values.Where(d => all.All(e => e.Id != d.Id)).ToList();
+            Assert.All(left, d => Assert.True(Expeditions.CatalogueKey(d.Name) != null || DungeonTravel.Current.Hidden.Contains(d.Id) || DungeonTravel.ParentOf(d) != null, $"{d.Id} {d.Name}"));
+            Assert.Contains(all, e => e.Id == Court);
+            Assert.True(all.Count > 120, $"{all.Count}");
+            return Task.CompletedTask;
+        });
+
+        [Fact]
+        public Task A_boss_chosen_at_the_end_of_a_dungeon_is_on_that_ones_line() => InTheWorldAsync(pipe =>
+        {
+            var all = DungeonTravel.All();
+            Assert.DoesNotContain(all, e => e.Id == RoyalBlops);
+            foreach (int parent in new[] { BlopFields, Jellith }) Assert.True(all.Single(e => e.Id == parent).Bosses.Count >= 4);
+            return Task.CompletedTask;
+        });
+
+        [Fact]
+        public Task A_click_lands_beside_the_keeper_of_every_door_and_costs_nothing() => InTheWorldAsync(async pipe =>
+        {
+            var state = pipe.Session.State;
+            long start = state.MapId;
+            foreach (var to in DungeonTravel.All())
+            {
+                state.MapId = start;
+                Assert.Equal(("", true), await DungeonTravel.GoAsync(pipe.Session, to.Id));
+                Assert.Equal((to.Map, 10_000L), (state.MapId, state.Kamas));
+                Assert.True(MapManager.IsCellWalkable(to.Map, state.CellId), $"{to.Id} {to.Name}: cell {state.CellId}");
+                Assert.Equal(("You are already at its door.", false), await DungeonTravel.GoAsync(pipe.Session, to.Id));
+            }
+        });
+
+        [Fact]
+        public Task Nobody_leaves_a_fight_or_an_exchange_nor_for_a_dungeon_that_is_not_there() => InTheWorldAsync(async pipe =>
+        {
+            var state = pipe.Session.State;
+            long start = state.MapId;
+            state.IsInFight = true;
+            Assert.False((await DungeonTravel.GoAsync(pipe.Session, Court)).Gone);
+            state.IsInFight = false;
+            state.SpectatingFightId = 7;
+            Assert.False((await DungeonTravel.GoAsync(pipe.Session, Court)).Gone);
+            state.SpectatingFightId = 0;
+            foreach (int id in new[] { -1, 999_999, RoyalBlops, DungeonManager.All.Values.First(d => Expeditions.CatalogueKey(d.Name) != null).Id })
+                Assert.False((await DungeonTravel.GoAsync(pipe.Session, id)).Gone, $"{id}");
+            Assert.Equal(start, state.MapId);
+        });
+
+        [Fact]
+        public Task The_line_tells_whether_the_door_would_open() => InTheWorldAsync(pipe =>
+        {
+            var court = DungeonTravel.All().Single(e => e.Id == Court);
+            var state = pipe.Session.State;
+            Assert.Equal(("You need its key", false), DungeonTravel.DoorFor(pipe.Session, court));
+            state.CharacterLevel = 5;
+            Assert.Equal(("From level 20", false), DungeonTravel.DoorFor(pipe.Session, court));
+
+            state.CharacterLevel = 200;
+            var kwismas = DungeonTravel.All().Single(e => e.Id == Kwismas);
+            var (said, _) = DungeonTravel.DoorFor(pipe.Session, kwismas);
+            Assert.Equal(!SeasonalEvents.IsOn(SeasonalEvents.Kwismas, DateTime.Now), said == "Only during Kwismas");
+            return Task.CompletedTask;
+        });
+
+        [Fact]
+        public void The_file_names_only_dungeons_and_events_there_are()
+        {
+            DungeonManager.Initialize();
+            var figures = DungeonTravel.Current;
+            Assert.All(figures.Hidden.Concat(figures.Names.Keys).Concat(figures.Notes.Keys).Concat(figures.Seasons.SelectMany(s => s.Dungeons)), id => Assert.NotNull(DungeonManager.Get(id)));
+            Assert.All(figures.Seasons, s => Assert.True(SeasonalEvents.IsEvent(s.Event)));
+        }
+
+        private static async Task InTheWorldAsync(Func<ClientPipe, Task> body)
+        {
+            MapManager.Initialize();
+            Interactives.Initialize();
+            DungeonManager.Initialize();
+            Npcs.Initialize();
+            await using var pipe = await ClientPipe.OpenAsync(Character, Character, 191105026, "DungeonTravel");
+            using var context = SessionContext.Push(pipe.Session);
+            // Off the tutorial island, whose rules are its own.
+            pipe.Session.State.MapId = Interactives.Waypoints.First(w => w.Activated && AscendiaGrounds.Of(w.MapId) == null).MapId;
+            pipe.Session.State.Kamas = 10_000;
+            pipe.Session.State.CharacterLevel = 200;
+            await body(pipe);
+        }
+    }
+}

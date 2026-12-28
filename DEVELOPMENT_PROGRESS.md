@@ -432,6 +432,26 @@ restarted, and the panel still there; and the first layout, with `UserData/Ascen
 
 Known limit: an item cannot be dragged between the two screens.
 
+## The dungeon window
+
+Asked for by the owner on 2026-12-28: a window with every dungeon of the game, where a click leads straight to the dungeon's
+door. It has a button of its own (`content/ascendia/icons/dungeons.png`) in Ascendia's menu, after the spells'.
+
+| What | Where and how |
+|---|---|
+| The list, the words and the trip | `Jondo.Unity.Server/Ascendia/DungeonTravel.cs`, answered at `ascendia/dungeons` |
+| The window | `JondoFix/AscendiaDungeons.cs`: search by dungeon, boss or place, four ranges of levels, and it opens at the character's own level |
+| What is left out, named, seasonal or special | `content/ascendia/dungeon_window.json`, read again when it changes |
+
+- The trip is free, from anywhere, and ends beside the guardian. The key and the level are still asked at the door; each line
+  says whether the character has the key.
+- It is refused in a fight or while watching one, in the tutorial, in jail, and wherever Ascendia holds a character in place.
+  Frigost follows the zaaps' own rule.
+- Left out: the guild's expeditions, which begin in its hall, three fights that belong to quests (9001, 9002 and 9014), and the
+  bosses chosen at the end of another dungeon, which are named on that one's line.
+- The English names come from the client's own texts. Without them the names stay in Spanish.
+- Nothing changes in the database or the settings. **The window itself has not been seen in the real client yet.**
+
 ## Dungeons of four rooms
 
 The owner asked on 2026-12-28 for every dungeon to be four rooms long: three fights, then the boss. `Ascendia/ShortDungeons.cs` does

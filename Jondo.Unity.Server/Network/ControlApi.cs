@@ -101,6 +101,7 @@ namespace Jondo.Unity.Server.Network
                     // Its double click on the world map (ControlApiAscendiaHud.cs).
                     case Prefijo + "ascendia/travel": return ConSesion(cuerpo, PlanTravel);
                     case Prefijo + "ascendia/travel/zaap": return ConSesion(cuerpo, cuenta => TravelByZaap(cuerpo, cuenta));
+                    case Prefijo + "ascendia/dungeons": return ConSesion(cuerpo, cuenta => Dungeons(cuerpo, cuenta));
                     case Prefijo + "ascendia/spells": return ConSesion(cuerpo, cuenta => AscendSpells(cuerpo, cuenta));
                     case Prefijo + "ascendia/difficulty": return ConSesion(cuerpo, cuenta => ChooseDifficulty(cuerpo, cuenta));
                     case Prefijo + "palette/save": return ConSesion(cuerpo, cuenta => SavePalette(cuerpo, cuenta));

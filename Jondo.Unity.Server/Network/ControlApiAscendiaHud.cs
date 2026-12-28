@@ -89,6 +89,20 @@ namespace Jondo.Unity.Server.Network
             finally { me.UnoCadaVez.Release(); }
         }
 
+        /// <summary>{ go }: the dungeon window's list, after the trip to the door of the one asked for, if one is.</summary>
+        private static Respuesta Dungeons(string cuerpo, long account)
+        {
+            if (InTheWorld(account) is not { } me) return Mal(409, "world");
+            int go = (int)Math.Clamp(Numero(cuerpo, "go"), 0, int.MaxValue);
+            if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
+            try
+            {
+                var (said, gone) = go == 0 ? ("", false) : DungeonTravel.GoAsync(me, go).GetAwaiter().GetResult();
+                return Bien(DungeonTravel.Window(me, said, gone));
+            }
+            finally { me.UnoCadaVez.Release(); }
+        }
+
         /// <param name="act">What to tell the player once done; null when it is not the moment for it.</param>
         private static Respuesta InItsTurn(long account, Func<GameSession, Task<string?>> act)
         {
@@ -115,6 +129,7 @@ namespace Jondo.Unity.Server.Network
                 leaders = counts == chosen ? "" : counts.Name,
                 difficulties = AscendiaBalance.Current.Difficulties.Select(d => new { id = d.Id, name = d.Name, life = d.Life, damage = d.Damage, experience = d.Experience }),
                 spells = SpellAscension.Enabled,
+                dungeons = true,
                 tutorial = AscendiaTutorial.Hud(me),
                 ascension = new
                 {
