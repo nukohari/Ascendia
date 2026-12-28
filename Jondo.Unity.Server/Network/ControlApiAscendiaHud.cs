@@ -63,6 +63,32 @@ namespace Jondo.Unity.Server.Network
         /// <summary>The home button. Why it did not is told in the chat, as the button has no window.</summary>
         private static Respuesta GoHome(long account) => InItsTurn(account, async me => await AscendiaGrounds.HomeAsync(me));
 
+        /// <summary>Where the character is and the zaaps it can take, for JondoFix to choose the way. Why it cannot leave is told in the chat.</summary>
+        private static Respuesta PlanTravel(long account)
+        {
+            if (InTheWorld(account) is not { } me) return Mal(409, "world");
+            if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
+            try
+            {
+                return AutoTravel.PlanAsync(me).GetAwaiter().GetResult() is { } plan
+                    ? Bien(new { map = plan.Map, cell = plan.Cell, from = plan.From, to = plan.To, fares = plan.Fares }) : Mal(409, "held");
+            }
+            finally { me.UnoCadaVez.Release(); }
+        }
+
+        /// <summary>{ from, to }: the trip from the zaap of the map the character has run to.</summary>
+        private static Respuesta TravelByZaap(string cuerpo, long account)
+        {
+            if (InTheWorld(account) is not { } me) return Mal(409, "world");
+            if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
+            try
+            {
+                return AutoTravel.TakeZaapAsync(me, Numero(cuerpo, "from"), Numero(cuerpo, "to")).GetAwaiter().GetResult()
+                    ? Bien(new { map = me.State.MapId }) : Mal(409, "zaap");
+            }
+            finally { me.UnoCadaVez.Release(); }
+        }
+
         /// <param name="act">What to tell the player once done; null when it is not the moment for it.</param>
         private static Respuesta InItsTurn(long account, Func<GameSession, Task<string?>> act)
         {

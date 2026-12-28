@@ -49,6 +49,15 @@ namespace JondoFix
         /// <summary>Not known in this client: it keeps every cell of its own map.</summary>
         internal static bool HookMapCells(HarmonyLib.Harmony harmony, System.Action<long, Il2CppSystem.Collections.Generic.List<Il2CppEditor.AleCore.Data.ClientCellData>> arrives) => false;
 
+        // Running across the world: this client's own autopilot already takes the zaaps, and is left alone.
+        internal static bool HookTravel(HarmonyLib.Harmony harmony, System.Func<System.Collections.Generic.List<long>, bool> doubleClicked, System.Action<long> mapReady) => false;
+        internal static bool Running => false;
+        internal static bool LooksForTheWay => false;
+        internal static void RunTo(long map) { }
+        internal static void Say(string text) { }
+        internal static System.Collections.Generic.IEnumerable<bool> ReadWorld(TravelRoute route, System.Collections.Generic.HashSet<long> barred) { yield break; }
+        internal static bool RoadIsOpen(int id) => false;
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bjwr);
         internal const string MenuShopPressed = nameof(BannerMenu.bjyn);

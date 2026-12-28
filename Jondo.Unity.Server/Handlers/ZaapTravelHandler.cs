@@ -110,12 +110,7 @@ namespace Jondo.Unity.Server.Handlers
             // while a normal zaap's carries forty-eight --. It makes sense: a vestige is not a zaap,
             // it is where an anomaly surfaces.
             bool vestige = Interactives.IsVestige(here, zaap);
-            if (!vestige && ZaapDiscoveries.Discover(session.CharacterId, here))
-            {
-                await EntryEnvironmentMessages.Live.SendKnownAsync(session);
-                // The player is told, as the real server does, that the zaap is now known.
-                await session.SendAsync(EntryEnvironmentMessages.ZaapMemorized());
-            }
+            if (!vestige) await DiscoverAsync(session, here);
             var destinations = vestige ? AnomalyDestinations(here) : Destinations(here);
 
             // f2 is the character's saved zaap, the same wherever the window is opened (eight captures).
@@ -124,6 +119,14 @@ namespace Jondo.Unity.Server.Handlers
 
             Console.WriteLine($"[{(vestige ? "Vestige" : "Zaap")}] Opened on map {here}: " +
                               $"{destinations.Count} destinations.");
+        }
+
+        internal static async Task DiscoverAsync(GameSession session, long here)
+        {
+            if (!ZaapDiscoveries.Discover(session.CharacterId, here)) return;
+            await EntryEnvironmentMessages.Live.SendKnownAsync(session);
+            // The player is told, as the real server does, that the zaap is now known.
+            await session.SendAsync(EntryEnvironmentMessages.ZaapMemorized());
         }
 
         /// <summary>The list of zaaps from one that is no element of the client's map: the tutorial island's (Ascendia.AscendiaGrounds).</summary>
@@ -149,7 +152,11 @@ namespace Jondo.Unity.Server.Handlers
         /// offers, or, where the version lets a known zaap be reached from anywhere, a zaap asked with no
         /// teleporter open (<see cref="NoTeleporter"/>).
         /// </summary>
-        public static async Task TravelAsync(GameSession session, Game.TeleportRequest request, Action onMapChange)
+        public static Task TravelAsync(GameSession session, Game.TeleportRequest request, Action onMapChange)
+            => TravelAsync(session, request, onMapChange, null);
+
+        /// <param name="straight">The offer taken without its window, from the zaap of the map one is on: Ascendia.AutoTravel's.</param>
+        internal static async Task TravelAsync(GameSession session, Game.TeleportRequest request, Action onMapChange, TravelOption? straight)
         {
             using var context = SessionContext.Push(session);
             int kind = (int)request.DestinationType;
@@ -159,7 +166,8 @@ namespace Jondo.Unity.Server.Handlers
             bool windowOpen = session.State.TravelWindow != null;
             TravelOption offer;
             long from;
-            if (fromAfar)
+            if (straight != null) (offer, from) = (straight, session.MapId);
+            else if (fromAfar)
             {
                 if (FarZaapOffer(session, request) is not { } far)
                 {
@@ -310,7 +318,7 @@ namespace Jondo.Unity.Server.Handlers
         /// Active, discovered zaaps that have a usable departure element.
         /// The current zaap is included at zero cost.
         /// </summary>
-        private static List<TravelOption> Destinations(long from)
+        internal static List<TravelOption> Destinations(long from)
         {
             var salida = new List<TravelOption>();
             var known = ZaapDiscoveries.KnownMaps(SessionContext.State.CharacterId).ToHashSet();

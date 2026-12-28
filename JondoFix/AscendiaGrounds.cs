@@ -106,7 +106,7 @@ namespace JondoFix
                 {
                     _hooked = true;
                     Read();
-                    ClientNames.HookMapCells(new HarmonyLib.Harmony("jondo.ascendiagrounds"), Close);
+                    ClientNames.HookMapCells(new HarmonyLib.Harmony("jondo.ascendiagrounds"), (map, cells) => { AutoTravel.MapArrives(map, cells); Close(map, cells); });
                 }
                 if (Time.frameCount % 120 == 0) Read();
                 if (_shownMap != 0 && (_shownMap != _map || !_grounds.ContainsKey(_map))) Leave();

@@ -783,6 +783,7 @@ namespace JondoFix
             catch (Exception ex) { if (_hudErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Ascendia buttons: {ex.Message}"); }
             AscendiaCapsule.Tick();
             MapMouse.Tick();
+            AutoTravel.Tick();
             MapInfoRefresh.Tick();
             InitialHudViewportGuard.Tick();
 

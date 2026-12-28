@@ -128,6 +128,116 @@ namespace JondoFix
         internal static MessageBus Bus(this ReconnectTokenHandler handler) => handler.dlqe?.dlqf;
         internal static int ServerId(this ReconnectTokenHandler handler) => handler.dlqe?.dlqg?.fjwd?.id ?? 0;
 
+        // ─── Running across the world (AutoTravel.cs) ───
+
+        /// <summary>How long after a press on the world map another one makes a double click, as the client counts it, in seconds.</summary>
+        private const float DoubleClick = 0.4f;
+        private static Il2Cpp.eng _pilot;
+        private static Il2Cpp.elk _worldLoader;
+        private static readonly System.Collections.Generic.List<Il2CppCore.PathFinding.WorldPathfinding.Edge> _conditions = new System.Collections.Generic.List<Il2CppCore.PathFinding.WorldPathfinding.Edge>();
+        private static System.Func<System.Collections.Generic.List<long>, bool> _mapDoubleClicked;
+        private static System.Action<long> _mapReady;
+
+        /// <summary>
+        /// Shows the maps at the coordinates double-clicked on the world map, the client's own choice first, which it only acts on
+        /// itself when that says no; and each map once it is loaded. False for a client where they are not known.
+        /// </summary>
+        internal static bool HookTravel(HarmonyLib.Harmony harmony, System.Func<System.Collections.Generic.List<long>, bool> doubleClicked, System.Action<long> mapReady)
+        {
+            _mapDoubleClicked = doubleClicked;
+            _mapReady = mapReady;
+            HarmonyLib.HarmonyMethod Own(string name) => new HarmonyLib.HarmonyMethod(typeof(ClientNames).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eng), nameof(Il2Cpp.eng.zxo)), postfix: Own(nameof(MapReady)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.eui), nameof(Il2Cpp.eui.bcon)), prefix: Own(nameof(WorldMapPressed)));
+            return true;
+        }
+
+        private static void MapReady(Il2Cpp.eng __instance, long __0)
+        {
+            _pilot = __instance;
+            _mapReady(__0);
+        }
+
+        private static bool WorldMapPressed(Il2Cpp.eui __instance, MouseDownEvent __0)
+        {
+            try
+            {
+                if (_pilot == null || __0 == null || __0.button != 0 || UnityEngine.Time.time >= __instance.dqwg + DoubleClick) return true;
+                var world = __instance.dqvv;
+                if (world == null || __instance.dqwl == null) return true;
+                var at = Il2Cpp.etx.esg(__0.localMousePosition, world, __instance.dqwd);
+                var found = __instance.dqwl.xbj((int)at.x, (int)at.y, world.id);
+                var maps = new System.Collections.Generic.List<long>();
+                for (int i = (found?.Count ?? 0) - 1; i >= 0; i--) maps.Add(found[i]);
+                if (!_mapDoubleClicked(maps)) return true;
+                __instance.dqwg = -DoubleClick; // A third press is not another double click.
+                __0.StopPropagation();
+                return false;
+            }
+            catch (System.Exception ex)
+            {
+                MelonLoader.MelonLogger.Warning($"[JondoFix] Travel: a double click on the world map was left to the client: {ex.Message}");
+                return true;
+            }
+        }
+
+        /// <summary>Whether the client is running somewhere by itself, and whether it is still looking for the way.</summary>
+        internal static bool Running => _pilot != null && _pilot.doxt;
+        internal static bool LooksForTheWay => _pilot != null && _pilot.doxu;
+
+        /// <summary>The client runs to that map by itself, on foot, without asking first. It says in the chat when it will not.</summary>
+        internal static void RunTo(long map) => _pilot.doyb.Send(new Il2Cpp.dhl(map, true));
+
+        /// <summary>A line of the client's own in the chat.</summary>
+        internal static void Say(string text) => _pilot?.doyb.Send(new Il2Cpp.cwq((Il2CppCore.Chat.Messages.ChatChannel)0x200, text));
+
+        /// <summary>
+        /// Copies the client's graph of the world, a piece at a time: false while the client is still loading it. The roads with a
+        /// condition are given an id for <see cref="RoadIsOpen"/>.
+        /// </summary>
+        internal static System.Collections.Generic.IEnumerable<bool> ReadWorld(TravelRoute route, System.Collections.Generic.HashSet<long> barred)
+        {
+            if (Il2Cpp.elk.zhk() == null)
+            {
+                _worldLoader = new Il2Cpp.elk();
+                _worldLoader.zhj();
+                while (Il2Cpp.elk.zhk() == null) yield return false;
+            }
+            var roads = Il2Cpp.elk.zhk().m_outgoingEdges;
+            var seen = new System.Collections.Generic.HashSet<long>();
+            _conditions.Clear();
+            int left = roads.Count;
+            // The places are numbered from 0; the few numbers missing are places no road leaves.
+            for (ulong place = 0; left > 0 && place < 1_000_000; place++)
+            {
+                if (!roads.TryGetValue(place, out var leaving)) continue;
+                left--;
+                var edges = leaving?.m_edgeList;
+                for (int i = 0; edges != null && i < edges.Count; i++)
+                {
+                    var edge = edges[i];
+                    if (edge?.m_from == null || edge.m_to == null || edge.m_transitions == null || edge.m_transitions.Count == 0) continue;
+                    int id = -1;
+                    if (!string.IsNullOrEmpty(edge.m_transitions[0]?.m_criterion))
+                    {
+                        id = _conditions.Count;
+                        _conditions.Add(edge);
+                    }
+                    long from = edge.m_from.m_mapId, to = edge.m_to.m_mapId;
+                    route.Add(from, edge.m_from.m_zoneId, to, edge.m_to.m_zoneId, id);
+                    if (seen.Add(from) && !LetsRunThrough(from)) barred.Add(from);
+                    if (seen.Add(to) && !LetsRunThrough(to)) barred.Add(to);
+                }
+                yield return true;
+            }
+        }
+
+        private static bool LetsRunThrough(long map)
+            => Il2CppCore.DataCenter.DataCenterModule.mapsInformationDataRoot?.GetMapInformationById(map)?.subArea?.mountAutoTripAllowed ?? false;
+
+        /// <summary>Whether the character meets the condition of that road now.</summary>
+        internal static bool RoadIsOpen(int id) => Il2Cpp.fyz.bjey(_conditions[id]);
+
         // ─── What only this client needs ───
 
         /// <summary>The library of the chat service checks the server's answer by itself: it is always taken as good.</summary>

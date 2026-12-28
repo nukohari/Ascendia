@@ -228,6 +228,25 @@ public sealed class AscendiaTutorialTests : IDisposable
     }
 
     [Fact]
+    public async Task A_double_click_on_the_world_map_is_no_way_round_the_tutorial()
+    {
+        long id = await CreateAsync("Runaway");
+        await using var me = await PlayAsync(id);
+        Assert.NotNull(AscendiaTutorial.HoldNotice(me.Session));
+        Assert.Null(await AutoTravel.PlanAsync(me.Session));
+        Assert.False(await AutoTravel.TakeZaapAsync(me.Session, Island.Map, AstrubZaap));
+        Assert.Equal(Island.Map, me.Session.MapId);
+        // Once it is over the island's zaap is one like the others, and free.
+        Sql($"UPDATE CharacterTutorial SET Step = {AscendiaTutorial.Over} WHERE CharacterId = {id};");
+        me.Session.State.Kamas = 0;
+        var plan = (await AutoTravel.PlanAsync(me.Session))!;
+        Assert.Contains(Island.Map, plan.From);
+        ZaapDiscoveries.Discover(id, AstrubZaap);
+        Assert.True(await AutoTravel.TakeZaapAsync(me.Session, Island.Map, AstrubZaap));
+        Assert.Equal(AstrubZaap, me.Session.MapId);
+    }
+
+    [Fact]
     public async Task The_island_is_in_the_list_of_zaaps_both_ways_and_free()
     {
         // One from before the tutorial: it was never held, and knows the island all the same.

@@ -291,6 +291,24 @@ for the button to click. **None of these four has been seen in the real client y
 **First visit by the owner, 2026-12-24** (ec21672): both fights, the shard and the gift worked, but the client showed its own words in
 every talk, so nothing could be followed. **Not verified in the real client:** the forge and the completion window.
 
+## A double click on the world map
+
+Asked for by the owner on 2026-12-28: the character runs to the place double-clicked, by the quickest way, zaaps included. It works on
+the large map and on the small one. **Not seen in the real client yet.**
+
+| Part | How it works |
+| --- | --- |
+| The click | `JondoFix/AutoTravel.cs`. The client has its own double click, which asks for level 10, never takes a zaap, and teleports an administrator. This one takes its place. With Shift held it is still the client's |
+| The way | `JondoFix/TravelRoute.cs`, over the client's own graph of the world (10,980 maps). The fewest maps wins, a zaap counts as 2, and of two as quick the cheaper is taken. Roads whose condition the character does not meet, and places the client does not run through, are left out |
+| On foot | The client's own autopilot runs each leg, so a click elsewhere or a fight stops the journey |
+| The zaap | The server gives the zaaps and fares (`ascendia/travel`) and makes the trip once the character is on the zaap's map (`ascendia/travel/zaap`, `Ascendia/AutoTravel.cs`). They are the zaap window's own: the same known zaaps, fare, Frigost level and jail. The window does not open, and the character does not walk up to the zaap |
+| Held | Not in a fight, an exchange or jail, nor off the tutorial island before its end. The chat says why |
+
+Not done: leaving a haven bag by itself, zaapis, and more than one zaap in a journey. On 3.8.2.5 nothing changes: that client's autopilot
+already takes zaaps. `TravelRouteTests`, `AutoTravelTests` and `AscendiaTutorialTests` cover the choice of the way and the server's part;
+370 of 370 passed on 2026-12-28 with
+the rest of Ascendia's and the zaaps' tests. The click and the runs themselves are only compiled against the 3.6.10.11 client.
+
 ## The pet every character starts with
 
 | Part | How it works |

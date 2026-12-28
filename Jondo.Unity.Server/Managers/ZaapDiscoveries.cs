@@ -31,7 +31,7 @@ namespace Jondo.Unity.Server.Managers
                 .Select(waypoint => waypoint.MapId);
         }
 
-        private static bool HasTravelZaap(long mapId)
+        internal static bool HasTravelZaap(long mapId)
             => Interactives.ZaapElements(mapId).Exists(element => !Interactives.IsVestige(mapId, element));
 
         private static HashSet<long> Read(long characterId)
