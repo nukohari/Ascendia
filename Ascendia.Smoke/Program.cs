@@ -576,6 +576,7 @@ await Step("dungeons: the window lists them all, and a click leads to the door o
     Failure.Unless(status == HttpStatusCode.OK && !seen.GetProperty("gone").GetBoolean(), $"the list was answered {status}");
     var listed = seen.GetProperty("dungeons").EnumerateArray().ToList();
     Failure.Unless(listed.Count > 100, $"only {listed.Count} dungeons");
+    Failure.Unless(seen.GetProperty("groups").GetArrayLength() == 3 && seen.GetProperty("together").GetInt32() >= 1, "solo, duo and team are missing");
     var to = listed.First(d => d.GetProperty("level").GetInt32() >= 50);
     int id = to.GetProperty("id").GetInt32();
     long left = ana.Map;

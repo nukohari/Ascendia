@@ -451,6 +451,10 @@ door. It has a button of its own (`content/ascendia/icons/dungeons.png`) in Asce
 - Left out: the guild's expeditions, which begin in its hall, three fights that belong to quests (9001, 9002 and 9014), and the
   bosses chosen at the end of another dungeon, which are named on that one's line.
 - Each line shows the picture of the dungeon's first boss, drawn by the client from its own files; nothing of it is copied here.
+- Playing together pays (owner, 2026-12-28): a dungeon fight won by two players gives each +25% experience and drops, and by three
+  or more +50% (`dungeonGroups` in `balance.json`, `Ascendia/DungeonGroups.cs`). Nobody chooses it: players are counted when the fight
+  is won, without those who left it, and a player's own extra characters count as one. The window shows the three with the present
+  party's lit, and the winners read the bonus in the chat. The client's own estimate over a monster group does not include it.
 - The English names come from the client's own texts. Without them the names stay in Spanish.
 - Nothing changes in the database or the settings. **The window itself has not been seen in the real client yet.**
 

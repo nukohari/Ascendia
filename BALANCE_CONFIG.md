@@ -39,6 +39,18 @@ Each difficulty has:
 | `ascendant` | 4 | 2.5 | 4 | 100 |
 | `transcendent` | 5 | 3 | 5 | 150 |
 
+### Dungeons together
+
+`dungeonGroups` is what every fight of a dungeon pays more, by how many players win it together: the last line whose `players`
+is reached counts. The list is replaced whole; an empty one turns it off. `experience` multiplies with every other bonus, and
+`drops` multiplies each item's chance, up to 100%. Kamas, anomaly fragments and Ascension Shards are not raised.
+
+| name | players | experience | drops |
+|---|---|---|---|
+| `Solo` | 1 | 0 | 0 |
+| `Duo` | 2 | 25 | 25 |
+| `Team` | 3 | 50 | 50 |
+
 ### Ascended Monsters
 
 Under `ascendedMonsters`. The lists `rarities`, `chances` and `modifiers` are each replaced whole.

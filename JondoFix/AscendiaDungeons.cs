@@ -39,13 +39,14 @@ namespace JondoFix
             public VisualElement Line, Star;
         }
 
+        private static readonly List<(string Name, int Players, int Experience, int Drops)> DungeonGroups = new List<(string, int, int, int)>();
         private static readonly List<DungeonRow> DungeonRows = new List<DungeonRow>();
         private static VisualElement _favoriteButton, _filterRows, _dungeonCount, _dungeonCard, _dungeonHint;
         private static TextInput _dungeonSearch;
         private static ScrollView _dungeonList;
         private static HashSet<int> _favorites;
         private static string _dungeonsText = "", _dungeonsSaid = "", _dungeonTyped = "";
-        private static int _band, _dungeonFor, _dungeonChosen;
+        private static int _band, _dungeonFor, _dungeonChosen, _dungeonTogether;
         private static bool _dungeonsAsking, _dungeonGoing, _dungeonsToLevel, _onlyFavorites, _onlyOpen, _filtering;
 
         private static void OpenDungeons()
@@ -162,10 +163,14 @@ namespace JondoFix
                             }
                             _dungeonsSaid = root.GetProperty("said").GetString() ?? "";
                             _dungeonFor = root.GetProperty("level").GetInt32();
-                            string list = root.GetProperty("dungeons").GetRawText();
+                            _dungeonTogether = root.GetProperty("together").GetInt32();
+                            string list = root.GetProperty("dungeons").GetRawText() + root.GetProperty("groups").GetRawText() + _dungeonTogether;
                             if (list != _dungeonsText)
                             {
                                 _dungeonsText = list;
+                                DungeonGroups.Clear();
+                                foreach (var g in root.GetProperty("groups").EnumerateArray())
+                                    DungeonGroups.Add((g.GetProperty("name").GetString() ?? "", g.GetProperty("players").GetInt32(), g.GetProperty("experience").GetInt32(), g.GetProperty("drops").GetInt32()));
                                 DrawDungeons(root.GetProperty("dungeons"));
                                 DrawChosen();
                             }
@@ -436,6 +441,7 @@ namespace JondoFix
             key.Add(about);
 
             DrawAchievements(into, row);
+            DrawGroups(into);
 
             var go = new VisualElement();
             go.style.height = new StyleLength(46f);
@@ -492,6 +498,36 @@ namespace JondoFix
             Line(words, title, 13f, Faint);
             Cut(Line(words, text, 15f, Color.white, true));
             fact.Add(words);
+        }
+
+        /// <summary>What the dungeons pay for playing them together. Not buttons: the server counts who wins the fight.</summary>
+        private static void DrawGroups(VisualElement into)
+        {
+            if (DungeonGroups.Count == 0) return;
+            int now = DungeonGroups.FindLastIndex(g => _dungeonTogether >= g.Players);
+            var cards = AdminItemsUi.Row();
+            cards.style.height = new StyleLength(62f);
+            cards.style.flexShrink = new StyleFloat(0f);
+            cards.style.marginBottom = new StyleLength(9f);
+            into.Add(cards);
+            for (int i = 0; i < DungeonGroups.Count; i++)
+            {
+                var (name, players, experience, drops) = DungeonGroups[i];
+                var card = new VisualElement();
+                card.pickingMode = PickingMode.Ignore;
+                card.style.flexGrow = new StyleFloat(1f);
+                card.style.flexBasis = new StyleLength(0f);
+                card.style.minWidth = new StyleLength(0f);
+                card.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+                card.style.marginRight = new StyleLength(i < DungeonGroups.Count - 1 ? 8f : 0f);
+                Framed(card, i == now ? AchievementTile : Raised, i == now ? Gold : Edge, 6f);
+                cards.Add(card);
+                bool last = i == DungeonGroups.Count - 1;
+                int most = last ? players : DungeonGroups[i + 1].Players - 1;
+                string who = last && players > 1 ? $"{players}+ players" : most > players ? $"{players}-{most} players" : players == 1 ? "1 player" : $"{players} players";
+                Centred(card, $"{name} - {who}", 14f, i == now ? Gold : Color.white, true);
+                Centred(card, experience <= 0 && drops <= 0 ? "No bonus" : experience == drops ? $"+{experience}% XP and drops" : $"+{experience}% XP, +{drops}% drops", 13f, experience > 0 || drops > 0 ? Good : Faint);
+            }
         }
 
         private static void DrawAchievements(VisualElement into, DungeonRow row)

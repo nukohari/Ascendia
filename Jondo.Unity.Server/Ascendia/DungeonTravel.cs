@@ -103,6 +103,8 @@ namespace Jondo.Unity.Server.Ascendia
                 said,
                 gone,
                 level = me.State.CharacterLevel,
+                together = DungeonGroups.PlayersWith(me),
+                groups = AscendiaBalance.Current.DungeonGroups.Select(g => new { name = g.Name, players = g.Players, experience = g.Experience, drops = g.Drops }),
                 dungeons = All().Select(e =>
                 {
                     var (door, open) = DoorFor(me, e);

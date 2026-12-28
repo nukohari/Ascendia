@@ -41,6 +41,8 @@ public sealed class AscendiaBalanceTests
     [InlineData("""{ "difficulties": [] }""")]
     [InlineData("""{ "difficulties": [ { "id": "a", "name": "A", "life": 0, "damage": 1, "experience": 1 } ] }""")]
     [InlineData("""{ "difficulties": [ { "id": "a", "name": "A", "life": 1, "damage": 1, "experience": 1 }, { "id": "A", "name": "B", "life": 1, "damage": 1, "experience": 1 } ] }""")]
+    [InlineData("""{ "dungeonGroups": [ { "name": "Duo", "players": 2, "experience": -5, "drops": 0 } ] }""")]
+    [InlineData("""{ "dungeonGroups": [ { "name": "Duo", "players": 2 }, { "name": "Solo", "players": 1 } ] }""")]
     public void A_figure_that_makes_no_sense_is_refused(string changes)
         => Assert.Throws<InvalidDataException>(() => AscendiaBalance.Parse(Shipped, changes));
 }

@@ -30,6 +30,9 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>The world difficulties, weakest first. The first is where everybody starts.</summary>
         public IReadOnlyList<Difficulty> Difficulties { get; init; } = [];
 
+        /// <summary>What the dungeons pay more to those who play them together, fewest players first.</summary>
+        public IReadOnlyList<DungeonGroup> DungeonGroups { get; init; } = [];
+
         /// <summary>The Ascended Monsters: rarities, how often each appears, and what their modifiers do.</summary>
         public AscendedFigures AscendedMonsters { get; init; } = new();
 
@@ -89,6 +92,9 @@ namespace Jondo.Unity.Server.Ascendia
             foreach (var d in Difficulties)
                 Require(d.Id.Length > 0 && d.Name.Length > 0 && d.Life > 0 && d.Damage > 0 && d.Experience >= 0 && d.ExtraShardChance >= 0,
                     $"difficulty \"{d.Id}\" has a figure out of range");
+            Require(DungeonGroups.Zip(DungeonGroups.Skip(1)).All(p => p.First.Players < p.Second.Players), "dungeonGroups must go from fewest players to most");
+            foreach (var g in DungeonGroups)
+                Require(g.Name?.Length > 0 && g.Players >= 1 && g.Experience is >= 0 and <= 1000 && g.Drops is >= 0 and <= 1000, $"dungeon group \"{g.Name}\" has a figure out of range");
             AscendedMonsters.Check(Require);
             SpellAscension.Check(Require, AscendedMonsters);
             Forge.Check(Require, AscendedMonsters, SpellAscension);

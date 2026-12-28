@@ -14489,6 +14489,7 @@ namespace Jondo.Unity.Server.Handlers
                 kamas = suyo.Kamas;
                 loot = suyo.Loot;
                 EntregarBotin(Managers.GuildRaidManager.ForTheBag(GameState.CharacterId, loot), out caidos, suyo.Perfect, fight);
+                if (Ascendia.DungeonGroups.Say(suyo.Group) is { Length: > 0 } together) await session.SendAsync(InfoMessages.Notice(together));
             }
             else
             {

@@ -9,6 +9,11 @@
     { "id": "ascendant",    "name": "Ascendant",    "life": 4.0, "damage": 2.5,  "experience": 4.0, "extraShardChance": 100 },
     { "id": "transcendent", "name": "Transcendent", "life": 5.0, "damage": 3.0,  "experience": 5.0, "extraShardChance": 150 }
   ],
+  "dungeonGroups": [
+    { "name": "Solo", "players": 1, "experience": 0,  "drops": 0 },
+    { "name": "Duo",  "players": 2, "experience": 25, "drops": 25 },
+    { "name": "Team", "players": 3, "experience": 50, "drops": 50 }
+  ],
   "ascendedMonsters": {
     "shardsForNext": 100,
     "rarities": [
