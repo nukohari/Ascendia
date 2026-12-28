@@ -231,6 +231,7 @@ namespace Jondo.Unity.Server.Managers
             invocado.ControlledFromState = SteamerTurrets.Contains(receta.Plantilla) ? EvolutionIII : 0;
             invocado.Autonomous = AutonomousSummons.Contains(receta.Plantilla) || OwnSideBiters.Is(receta.Hechizos);
             invocado.Dominable = quienInvoca.MastersSummons && IsDominable(receta.Plantilla);
+            invocado.LeftToItself = Ascendia.QuickActions.LeavesSummons(quienInvoca);
 
             // A Steamer's turret fights with his characteristics on top of its own: its blows grow
             // with his build and its «best element» is his (the arponera's Espadon). Measured by the

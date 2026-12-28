@@ -451,10 +451,28 @@ namespace Jondo.Unity.World.Fights
         /// hand of its own for them -- so the row only matters to one that has neither. On
         /// somebody else's fighter it is not honoured: no class spell lays it there.
         /// </remarks>
-        public bool PlaysOnItsOwn => EsInvocado && !ControlTaken
-                                     && (Autonomous || Dominable
-                                         || MaxMP <= 0 && HechizosDeInvocado.Count == 0
-                                         || ControlledFromState != 0 && !Buffs.TieneEstado(ControlledFromState));
+        public bool PlaysOnItsOwn => EsInvocado
+                                     && (LeftToItself || !ControlTaken
+                                         && (Autonomous || Dominable
+                                             || MaxMP <= 0 && HechizosDeInvocado.Count == 0
+                                             || ControlledFromState != 0 && !Buffs.TieneEstado(ControlledFromState)));
+
+        /// <summary>
+        /// A summon whose owner has switched off playing his summons by hand (Ascendia's quick-action bar): it plays by itself
+        /// whatever else would make it his.
+        /// </summary>
+        public bool LeftToItself
+        {
+            get;
+            set
+            {
+                field = value;
+                OwnerSwitches |= value;
+            }
+        }
+
+        /// <summary>Whether it has ever been left to itself: its bar goes to the owner once he takes it back.</summary>
+        public bool OwnerSwitches { get; private set; }
 
         /// <summary>
         /// A «maîtrisable» summon of an owner who knows Dominio de Invocaciones: his to play only

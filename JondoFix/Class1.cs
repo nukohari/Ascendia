@@ -794,6 +794,8 @@ namespace JondoFix
             catch (Exception ex) { if (UnityEngine.Time.frameCount % 3600 == 0) MelonLogger.Warning($"[JondoFix] Ascendia items: {ex.Message}"); }
             try { AscendiaHud.Tick(); }
             catch (Exception ex) { if (_hudErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Ascendia buttons: {ex.Message}"); }
+            try { AscendiaQuickBar.Tick(); }
+            catch (Exception ex) { if (_hudErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Quick-action bar: {ex.Message}"); }
             try { AscendiaWidgets.Tick(); }
             catch (Exception ex) { if (_hudErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Ascendia buttons: {ex.Message}"); }
             AscendiaCapsule.Tick();

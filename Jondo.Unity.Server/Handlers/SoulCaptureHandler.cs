@@ -77,18 +77,20 @@ namespace Jondo.Unity.Server.Handlers
             if (souls.Count == 0) return null;
 
             bool shared = souls.Any(s => s.Archmonster);
-            if (!me.Buffs.TieneEstado(SoulCapture.SeekerState)
+            // Cast in time, or left to Ascendia's automatic capture, which spares whoever knows the spell the cast.
+            bool seeks = me.Buffs.TieneEstado(SoulCapture.SeekerState) || Ascendia.QuickActions.CapturesSouls(who);
+            if (!seeks
                 && (!shared || !ItemCriteria.Holds("PT=413")
                     || maxLevel != SoulCapture.MinimumPowerFor(souls.Max(s => s.Level))
                     || !fight.Aliados(who).Any(f => !f.IsMonster && !f.EsInvocado && !f.IsCompanion
                         && !fight.Gone.Contains(f.Id) && f.Buffs.TieneEstado(SoulCapture.SeekerState))))
                 return null;
 
-            int questItem = HordemonSoul(souls, maxLevel, me.Buffs.TieneEstado(SoulCapture.SeekerState),
+            int questItem = HordemonSoul(souls, maxLevel, seeks,
                 DatabaseManager.GetMonsterSouls, (monster, criterion) =>
                     FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster));
             if (questItem == 0 && !souls.Any(s => s.Guardian || s.Archmonster))
-                questItem = BanditSoul(souls, me.Buffs.TieneEstado(SoulCapture.SeekerState),
+                questItem = BanditSoul(souls, seeks,
                     DatabaseManager.GetMonsterSouls, (monster, criterion) =>
                         FightHandler.SeLoLleva(fight, AsCarried(criterion), monsterId: monster), _dice);
             var stones = SoulCapture.Capture(souls, maxLevel, AlwaysSucceeds ? 100 : chance, _dice, questItem);

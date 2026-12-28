@@ -281,7 +281,7 @@ namespace JondoFix
         /// One line of text, as high as its letters. The client gives a text the height of its own small ones, whatever its
         /// style says, and a larger one was drawn over the lines around it: so the height is that of what holds the text.
         /// </summary>
-        private static VisualElement Line(VisualElement into, string text, float size, Color colour, bool bold = false)
+        internal static VisualElement Line(VisualElement into, string text, float size, Color colour, bool bold = false)
         {
             var line = new VisualElement();
             line.pickingMode = PickingMode.Ignore;

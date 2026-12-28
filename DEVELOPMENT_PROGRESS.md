@@ -454,6 +454,25 @@ door. It has a button of its own (`content/ascendia/icons/dungeons.png`) in Asce
 - The English names come from the client's own texts. Without them the names stay in Spanish.
 - Nothing changes in the database or the settings. **The window itself has not been seen in the real client yet.**
 
+## The quick-action bar
+
+Seven flat symbols on dark tiles in a slim bar of their own (`JondoFix/AscendiaQuickBar.cs`), light blue while what they switch
+is on. It is dragged by any part of it and stays where it is put (`AscendiaQuickBar.json` in UserData). Asked for by the owner on
+2026-12-28. The server does the work (`Ascendia/QuickActions.cs`, `Handlers/FightQuickActions.cs`, `ascendia/quick`), and each
+character's switches are kept among its marks (`CharacterAscendiaMarks`, `quick:...`), so they outlast a restart.
+
+| Button | What it does |
+|---|---|
+| Saved zaap | To the zaap the character saved, or the starting one without any. Free. Not in a fight, an exchange, a conquest war, jail or the tutorial |
+| Bank | Opens the bank anywhere outside a fight, on the banker's terms (level 10, a kama a stack). Pressed again, it closes |
+| Loot mode | Dropped gear has its lowest stats and goes onto the bag's stack of the same. Pets and the random loot's perfect pieces stay as they are |
+| Summon control | On at first. Off, the character's summons play by themselves, those already in the fight too |
+| Soul capture | Souls are captured on a win without the cast. The spell has to be known and an empty stone equipped, and what can be captured is as usual |
+| Skip turns | The character's own turns end after 0.6 seconds. Not those of its summons |
+| Auto ready | Ready after 1.2 seconds, or 8 while somebody of the party on the same map could still join |
+
+**Not seen in the real client yet.**
+
 ## Dungeons of four rooms
 
 The owner asked on 2026-12-28 for every dungeon to be four rooms long: three fights, then the boss. `Ascendia/ShortDungeons.cs` does

@@ -152,8 +152,9 @@ namespace Jondo.Unity.Tests.World
         [InlineData(0, 2)]
         [InlineData(0, 98)]
         [InlineData(97, 1, true)]
+        [InlineData(3, 1, false, true)]
         public async Task Sunflower_capture_lists_one_stone_and_equips_an_identical_spare_when_available(
-            int spareCount, int equippedCount = 1, bool duplicateSlot = false)
+            int spareCount, int equippedCount = 1, bool duplicateSlot = false, bool automatic = false)
         {
             const long bossRoom = 190318592, account = 8_923_000_623;
             if (!File.Exists(Jondo.Unity.Launcher.Paths.WorldDb)) return;
@@ -184,7 +185,9 @@ namespace Jondo.Unity.Tests.World
                 var fight = new FightInstance(character, bossRoom);
                 var player = new Fighter { Id = character, TeamId = 0, CellId = 300,
                     Level = 20, MaxHP = 100, CurrentHP = 100 };
-                player.Buffs.PonerEstado(SoulCapture.SeekerState);
+                // Ascendia's automatic capture does without the cast.
+                if (automatic) Jondo.Unity.Server.Ascendia.QuickActions.Set(character, Jondo.Unity.Server.Ascendia.QuickActions.Souls, true);
+                else player.Buffs.PonerEstado(SoulCapture.SeekerState);
                 fight.AddPlayer(player);
                 fight.AddMonster(new Fighter { Id = -1, TeamId = 1, CellId = 314,
                     MonsterId = 799, GradeIndex = 0, IsMonster = true, Level = 20, MaxHP = 100, CurrentHP = 0 });
