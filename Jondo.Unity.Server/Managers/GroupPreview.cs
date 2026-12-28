@@ -110,6 +110,10 @@ namespace Jondo.Unity.Server.Managers
         /// (EH: a dungeon boss's «Duo», «Zombie»...). The ones of another game type (SC) are left out.
         /// </summary>
         public static List<Unlock> Unlocks(IReadOnlyList<Member> group, AchievementCatalogue? book, AchievementLog? log)
+            => About(group.Select(m => m.Monster), book).Where(u => log?.Has(u.Achievement) != true).Take(MostUnlocks).ToList();
+
+        /// <summary>All the achievements beating those monsters counts towards, had or not.</summary>
+        internal static List<Unlock> About(IEnumerable<int> monsters, AchievementCatalogue? book)
         {
             var found = new List<Unlock>();
             if (book == null || !book.Ready) return found;
@@ -117,14 +121,14 @@ namespace Jondo.Unity.Server.Managers
             var seen = new HashSet<int>();
             void Consider(int achievementId, int monster)
             {
-                if (!seen.Add(achievementId) || log?.Has(achievementId) == true) return;
+                if (!seen.Add(achievementId)) return;
                 var achievement = book.Of(achievementId);
                 if (achievement == null || !OfThisServer(achievement)) return;
                 found.Add(new Unlock(achievementId, achievement.Points, monster));
             }
 
             // The boss first: its achievements are the ones a player looks for on the tooltip.
-            foreach (int monster in group.Select(m => m.Monster).Where(m => m > 0).Distinct()
+            foreach (int monster in monsters.Where(m => m > 0).Distinct()
                          .OrderByDescending(m => DungeonManager.IsBoss(m)))
             {
                 foreach (var challenge in Challenges.CarriedBy(monster))
@@ -133,7 +137,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (int id in book.WaitingOn("Ef", monster)) Consider(id, monster);
             }
 
-            return found.Take(MostUnlocks).ToList();
+            return found;
         }
 
         /// <summary>Whether nothing in it asks for another game type than this server's (SC).</summary>

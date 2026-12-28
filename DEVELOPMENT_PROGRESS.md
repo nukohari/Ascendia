@@ -440,12 +440,12 @@ door. It has a button of its own (`content/ascendia/icons/dungeons.png`) in Asce
 | What | Where and how |
 |---|---|
 | The list, the words and the trip | `Jondo.Unity.Server/Ascendia/DungeonTravel.cs`, answered at `ascendia/dungeons` |
-| The window | `JondoFix/AscendiaDungeons.cs`: search by dungeon, boss or place, four ranges of levels, and it opens at the character's own level |
+| The window | `JondoFix/AscendiaDungeons.cs`: the list on the left with a search, favorites and filters, opened at the character's own level; the chosen dungeon on the right with its key, guardian and achievements, and the button that goes there (the owner's layout, 2026-12-28). The favorites are in `UserData/AscendiaDungeons.json` on the player's computer |
 | What is left out, named, seasonal or special | `content/ascendia/dungeon_window.json`, read again when it changes |
 
 - The trip is free, from anywhere, and ends beside the guardian, at the open place where he has one (`open_dungeons.json`).
-  Where several guardians share the map, the chat says whom to talk to. The key and the level are still asked at the door; each line
-  says whether the character has the key.
+  Where several guardians share the map, the chat says whom to talk to. The key and the level are still asked at the door; a green
+  dot says that the character could go in now.
 - It is refused in a fight or while watching one, in the tutorial, in jail, and wherever Ascendia holds a character in place.
   Frigost follows the zaaps' own rule.
 - Left out: the guild's expeditions, which begin in its hall, three fights that belong to quests (9001, 9002 and 9014), and the

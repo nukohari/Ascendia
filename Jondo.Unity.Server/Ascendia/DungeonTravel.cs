@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -29,7 +30,8 @@ namespace Jondo.Unity.Server.Ascendia
         /// <param name="Level">The one it is made for; <paramref name="From"/> is the one its door asks.</param>
         /// <param name="Bosses">Its own, and those it lets one choose.</param>
         /// <param name="Portrait">The monster whose picture stands for it: the file's, or the first of its bosses; 0 for one without any.</param>
-        internal sealed record Entry(int Id, string Name, int Level, int From, long Map, int X, int Y, string Area, IReadOnlyList<string> Bosses, int Portrait);
+        /// <param name="Beaten">The monsters of <paramref name="Bosses"/>.</param>
+        internal sealed record Entry(int Id, string Name, int Level, int From, long Map, int X, int Y, string Area, IReadOnlyList<string> Bosses, int Portrait, IReadOnlyList<int> Beaten);
 
         private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
         private static readonly object Gate = new();
@@ -79,7 +81,8 @@ namespace Jondo.Unity.Server.Ascendia
                 .Select(d => new Entry(d.Dungeon.Id, NameOf(d.Dungeon), Math.Max(1, Math.Max(d.Dungeon.OptimalLevel, d.Dungeon.MinLevel)), d.Dungeon.MinLevel,
                     d.Map!.MapId, d.Map.PosX, d.Map.PosY, English.Value.Areas.GetValueOrDefault(d.Map.SubAreaId, ""),
                     [.. d.Dungeon.Bosses.Concat(chosen[d.Dungeon.Id].SelectMany(c => c.Bosses)).Distinct().Select(AscendedMonsters.NameOf).Distinct()],
-                    figures.Portraits.TryGetValue(d.Dungeon.Id, out int own) ? own : d.Dungeon.Bosses.Concat(chosen[d.Dungeon.Id].SelectMany(c => c.Bosses)).FirstOrDefault()))
+                    figures.Portraits.TryGetValue(d.Dungeon.Id, out int own) ? own : d.Dungeon.Bosses.Concat(chosen[d.Dungeon.Id].SelectMany(c => c.Bosses)).FirstOrDefault(),
+                    [.. d.Dungeon.Bosses.Concat(chosen[d.Dungeon.Id].SelectMany(c => c.Bosses)).Distinct()]))
                 .OrderBy(e => e.Level).ThenBy(e => e.Name, StringComparer.OrdinalIgnoreCase)];
         }
 
@@ -103,7 +106,15 @@ namespace Jondo.Unity.Server.Ascendia
                 dungeons = All().Select(e =>
                 {
                     var (door, open) = DoorFor(me, e);
-                    return new { id = e.Id, name = e.Name, level = e.Level, area = e.Area, x = e.X, y = e.Y, bosses = string.Join(", ", e.Bosses), portrait = e.Portrait, door, open };
+                    var dungeon = DungeonManager.Get(e.Id)!;
+                    int key = dungeon.Required.Select(r => r.Item).FirstOrDefault();
+                    return new
+                    {
+                        id = e.Id, name = e.Name, level = e.Level, area = e.Area, x = e.X, y = e.Y, bosses = string.Join(", ", e.Bosses), portrait = e.Portrait, door, open,
+                        stars = Math.Clamp(dungeon.Difficulty, 0, 5), keeper = KeeperNameOf(GuardianOf(dungeon, e.Map)), key, percent = key == 0 ? 0 : KeyDrops.PercentOf(key),
+                        achievements = GroupPreview.About(e.Beaten, Achievements.Book)
+                            .Select(a => new { id = a.Achievement, points = a.Points, monster = a.Monster, had = me.State.Achievements?.Has(a.Achievement) == true }),
+                    };
                 }),
             };
         }
@@ -178,12 +189,18 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>The name the player reads over that keeper; empty for none.</summary>
         private static string KeeperNameOf(Npcs.Spawn? keeper)
         {
-            if (keeper == null) return "";
+            return keeper == null ? "" : KeeperNames.GetOrAdd(keeper.NpcId, ReadKeeperName);
+        }
+
+        private static readonly ConcurrentDictionary<int, string> KeeperNames = new();
+
+        private static string ReadKeeperName(int npc)
+        {
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();
             using var command = db.CreateCommand();
             command.CommandText = "SELECT n.NameId, t.Text FROM NpcTemplates n LEFT JOIN Translations t ON t.Key = CAST(n.NameId AS TEXT) WHERE n.Id = $id;";
-            command.Parameters.AddWithValue("$id", keeper.NpcId);
+            command.Parameters.AddWithValue("$id", npc);
             using var reader = command.ExecuteReader();
             if (!reader.Read() || reader.IsDBNull(0)) return "";
             return Texts.Value?.Of(reader.GetInt64(0)) is { Length: > 0 } english ? english : reader.IsDBNull(1) ? "" : reader.GetString(1);

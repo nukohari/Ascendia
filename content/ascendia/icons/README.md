@@ -12,6 +12,10 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `spells.png` | 256 x 256, transparent | The Spell Ascension button |
 | `home.png` | 256 x 256, transparent | The home button, which leads to the tutorial island. Drawn for Ascendia |
 | `dungeons.png` | 256 x 256, transparent | The button of the dungeon window. Drawn for Ascendia |
+| `dungeon_hall.png` | 1200 x 420 | The hall behind the chosen dungeon in the dungeon window. Drawn for Ascendia, and one for them all |
+| `dungeon_ring.png` | 256 x 256, transparent | The ring round its boss. Drawn for Ascendia |
+| `dungeon_star.png`, `dungeon_star_empty.png` | 64 x 64, transparent | A favorite and how hard a dungeon is, and the same not lit |
+| `dungeon_filter.png`, `dungeon_key.png`, `dungeon_trophy.png`, `dungeon_done.png`, `dungeon_level.png`, `dungeon_place.png`, `dungeon_keeper.png` | 64 x 64, transparent | The dungeon window's small pictures. Drawn for Ascendia |
 | `screens.png` | 256 x 256, transparent | The button that moves the game's panels to another screen. Drawn for Ascendia |
 | `menu_box.png` | twice the size the game's log gives for the menu bar | The box behind the buttons |
 | `menu_tile.png` | 64 x 64 | The square behind each button |

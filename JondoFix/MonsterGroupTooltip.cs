@@ -645,6 +645,13 @@ namespace JondoFix
         /// <summary>A spell's picture, or an empty square of its size.</summary>
         internal static VisualElement SpellIcon(int icon, float size) => Icon(IconsAt("spells/sort_") ?? IconsOf(Il2CppCore.UILogic.Admin.AdminSelectItemUI.ResourceType.Spell), icon, size);
 
+        /// <summary>An achievement's name in the client's language.</summary>
+        internal static string AchievementName(int id)
+        {
+            try { return DataCenterModule.achievementsDataRoot?.GetAchievementById(id)?.name ?? $"#{id}"; }
+            catch { return $"#{id}"; }
+        }
+
         /// <summary>A monster's picture out of the client, or an empty square of its size.</summary>
         internal static VisualElement MonsterIcon(int monster, float size)
         {
