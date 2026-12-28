@@ -110,7 +110,7 @@ namespace Jondo.Unity.Server.Ascendia
             return run.After(room, quests.Contains) ?? DungeonManager.NextRoom(dungeon, room);
         }
 
-        private static HashSet<int> QuestsOf(FightInstance fight, IEnumerable<int> wanted)
+        internal static HashSet<int> QuestsOf(FightInstance fight, IEnumerable<int> wanted)
         {
             var logs = fight.Azul.Concat(fight.Rojo).Where(f => !f.IsMonster)
                 .Select(f => FightHandler.SessionToPay(f)?.State.Quests).OfType<World.Quests.QuestLog>().ToList();

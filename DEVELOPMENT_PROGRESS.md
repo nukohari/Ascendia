@@ -475,6 +475,25 @@ the other, `GroupDreamTests`, only fails on a test database that a whole run has
 `Jondo.Unity.Server.Tests` 1,329 passed. In `Jondo.Unity.Replay.Tests` 1 passed and 2 failed, the same two as before this change: the
 giver of quest 2085 is hidden on the map of the tutorial island.
 
+## Dungeons entered with nothing but their key
+
+The owner asked on 2026-12-28 to enter the dungeons that needed something else first, like the Minotoror and the Minotot, and fight their
+bosses without that work. 44 dungeons had such a way in, or a door nobody could walk to: a labyrinth, another boss, a quest, a hunt.
+Their own guardian now also stands on a map anybody gets to, mostly a zaap's, and lets in for the dungeon's key or the keyring.
+`content/ascendia/open_dungeons.json` lists the dungeons and the places, and `Ascendia/OpenDungeons.cs` reads it.
+
+- The original doors stay, so the quests that go through them still work. Lorkos no longer takes the two relics for the Minotot, Virgil no
+  longer asks for the three feathers, and the doors of Vulkania no longer ask for a quest. Vulkania and the Kwismas and Al Howin dungeons
+  still open only in their season.
+- Leaving one of the 44, or losing in it, leads back to that guardian. The Skeletons', the Royal Rainbow Blop's and Blatarat's keep their
+  own way out, and whoever wins with a quest that needs the room past the boss still goes there.
+- The levels, the keys and the bosses' own fights are unchanged. The Giant Kralove and Cire Momore's Cavern have no key.
+- The Crackler's Rocky Peaks had a guardian who took the keyring but not the key. He takes both now.
+
+`OpenDungeonsTests` walks a character with only the key into each of the 44, checks that nobody gets in without it, and tries the key at the
+door of every other dungeon that has one, except the Gelexta's (entered by using a Multijely) and the Trankitronko's (whose keeper only
+speaks to whoever stands in front of him). **It has not been tried in the real client yet.**
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are

@@ -115,6 +115,11 @@ An item's rank is the highest whose figures it reaches. After raising a rank's f
 How long the dungeons are: `rooms` 4 is three fights and then the boss, the owner's figure, and 0 is every dungeon as the game has it.
 `keep` lists the rooms of a dungeon not to pass over, and `detours` the quests that need one room more. The file explains both.
 
+## `content/ascendia/open_dungeons.json`
+
+Where the guardians of the dungeons that needed more than a key also stand: dungeon, guardian, map and cell. Take a line out and that
+dungeon is only entered by its original way. The file explains the rest. Read when the server starts.
+
 ## `config/server_settings.json`
 
 The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress`, `AscensionLevels`, `AscendedMonsters` and `JondoAdditions`, which are only in the file.

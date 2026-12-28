@@ -173,7 +173,9 @@ namespace Jondo.Unity.Tests.Quests
                 Assert.Equal(entrance, DungeonHandler.ExitForReply(npc, room, 69743));
                 Assert.Equal(0L, DungeonHandler.ExitForReply(npc, room, 73343));
                 await NpcHandler.ReplyAsync(pipe.Session, new(69743));
-                Assert.Equal(entrance, state.MapId);
+                // Ascendia lets out before the second place of its guardian (content/ascendia/open_dungeons.json).
+                long doorstep = Jondo.Unity.Server.Ascendia.OpenDungeons.WayOut(140);
+                Assert.Equal(doorstep != 0 ? doorstep : entrance, state.MapId);
                 Assert.Equal(0, Equipment.HowMany(pipe.Session, collar));
 
                 var step = QuestEngine.Book!.Step(QuestEngine.Book.Objective(objective)!.StepId)!;

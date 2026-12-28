@@ -1393,6 +1393,9 @@ namespace Jondo.Unity.Server.Managers
         public static Dungeon? AtEntrance(long mapId, int npcId = 0)
         {
             if (mapId == 0) return null;
+            // Ascendia: a guardian away from his own door keeps the same dungeon.
+            foreach (int kept in Ascendia.OpenDungeons.KeptBy(npcId, mapId))
+                if (_byId.TryGetValue(kept, out var here) && (!here.Authored || here.KeepsADoor)) return here;
 
             Dungeon? best = null, named = null;
             foreach (var dungeon in _byId.Values)
@@ -1477,6 +1480,8 @@ namespace Jondo.Unity.Server.Managers
         public static long WayOut(Dungeon dungeon)
         {
             if (dungeon == null) return 0;
+            // Ascendia: a guardian who also stands elsewhere is where the way out is, unless the dungeon has one in the open.
+            if (Ascendia.OpenDungeons.WayOut(dungeon.Id) is not 0 and var doorstep) return doorstep;
             long exit = dungeon.ExitMapId;
             if (exit != 0 && MapManager.Maps.Count > 0 && MapManager.GetMapInfo(exit) == null
                 && MapManager.GetMapInfo(dungeon.EntranceMapId) != null)

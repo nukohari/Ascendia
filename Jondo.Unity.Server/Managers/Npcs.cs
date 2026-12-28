@@ -422,6 +422,19 @@ namespace Jondo.Unity.Server.Managers
                     puestos++;
                 }
 
+                foreach (var one in Ascendia.OpenDungeons.Guardians)
+                {
+                    if (!templates.Contains(one.Npc) || !maps.Contains(one.Map)) continue;
+                    if (!_byMap.TryGetValue(one.Map, out var there)) _byMap[one.Map] = there = new List<Spawn>();
+                    if (there.Any(s => s.NpcId == one.Npc)) continue;
+                    there.Add(new Spawn
+                    {
+                        MapId = one.Map, NpcId = one.Npc, Cell = one.Cell, Orientation = one.Orientation,
+                        ContextualId = ActorIds.NpcDelMapa(there.Count),
+                    });
+                    puestos++;
+                }
+
                 Count += puestos;
                 var censo = spawns.Census();
                 Console.WriteLine($"[NPCs] {puestos} from the world, where Ankama had them" +

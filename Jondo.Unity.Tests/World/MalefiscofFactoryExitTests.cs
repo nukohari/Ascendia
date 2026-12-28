@@ -41,7 +41,9 @@ namespace Jondo.Unity.Tests.World
             Load();
             if (DungeonManager.Get(77) == null) return;   // no data
 
-            Assert.Equal(Outside, DungeonHandler.ExitForReply(Ines, ExitRoom, Leave));
+            // Ascendia lets out before the second place of its guardian (content/ascendia/open_dungeons.json).
+            long doorstep = Jondo.Unity.Server.Ascendia.OpenDungeons.WayOut(77);
+            Assert.Equal(doorstep != 0 ? doorstep : Outside, DungeonHandler.ExitForReply(Ines, ExitRoom, Leave));
             Assert.Equal(0, DungeonHandler.ExitForReply(Ines, Hall, Leave));
             Assert.Equal(0, DungeonHandler.ExitForReply(Malefiscof, ExitRoom, Leave));
         }

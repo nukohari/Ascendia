@@ -175,7 +175,7 @@ namespace Jondo.Unity.Server.Handlers
             // A keeper is one whose replies the client words as the door's or whose written
             // conversation names them: Lorkos keeps the Minotot's door in the antechamber, and the
             // Minotot's «¿Qué relación tienes tú con el dofus Púrpura?» took the character in.
-            bool Keeps(int npc) => DungeonDoor.For(npc).Asks || NamesItsDoors(npc, mapId);
+            bool Keeps(int npc) => Ascendia.OpenDungeons.KeptBy(npc, mapId).Any() || DungeonDoor.For(npc).Asks || NamesItsDoors(npc, mapId);
             if (!Keeps(state.OpenDialogueNpcId) && Npcs.Of(mapId).Any(s => s.NpcId != state.OpenDialogueNpcId && Keeps(s.NpcId)))
                 return false;
 
@@ -509,7 +509,7 @@ namespace Jondo.Unity.Server.Handlers
 
         private static long WayBackAfterADefeat(DungeonManager.Dungeon dungeon, long characterId)
         {
-            long entrance = Expeditions.IsExpedition(dungeon.Id) ? 0 : dungeon.EntranceMapId;
+            long entrance = Expeditions.IsExpedition(dungeon.Id) || Ascendia.OpenDungeons.MapOf(dungeon.Id) != 0 ? 0 : dungeon.EntranceMapId;
             if (entrance != 0 && !DungeonManager.IsRoom(entrance) && MapManager.GetMapInfo(entrance) != null)
                 return entrance;
             long exit = Expeditions.WayOut(dungeon, characterId);
@@ -545,6 +545,8 @@ namespace Jondo.Unity.Server.Handlers
 
             long next = Ascendia.ShortDungeons.Next(dungeon, roomMapId, fight);
             if (next != 0) return (next, TeleportHandler.MapCentre);
+
+            if (Ascendia.OpenDungeons.QuestExit(dungeon, fight) is not 0 and var quested) return (quested, TeleportHandler.MapCentre);
 
             // The last room. Out through the exit, which for most of them is the door they came
             // in by.
@@ -662,7 +664,7 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Dungeon] A written reply names dungeon {dungeonId}, which this world lacks.");
                 return null;
             }
-            if (dungeon.EntranceMapId != mapId)
+            if (dungeon.EntranceMapId != mapId && Ascendia.OpenDungeons.MapOf(dungeonId) != mapId)
             {
                 Console.WriteLine($"[Dungeon] A written reply names {dungeon.Name} ({dungeonId}), whose door is " +
                                   $"{dungeon.EntranceMapId}, from map {mapId}. It does not open.");
