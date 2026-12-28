@@ -376,9 +376,22 @@ fourth version answers them:
 | The action bar has no slots back in the game | Likely: the client's slots leave their grid when it is taken out of an interface (`SlotGrid`, on `DetachFromPanelEvent`) | The grid is made to fill itself again after every move, and the log says how many slots it has |
 | On one screen the game goes over the window | A press on a game that already had the keyboard raised it, and nothing raised the window | The window stays over the game while the game is used, and under any other program that is |
 
-The last was repeated and then seen mended under Wine, with stand-ins for the game and another program. The fourth version compiles against
-client 3.6.10.11 with no warnings. **The chat's size and the slots have not been seen in the real client since.** To check there: both, on
-the way to the window and back, and each panel at its old size and place in the game.
+The last was repeated and then seen mended under Wine, with stand-ins for the game and another program.
+
+**The fourth version was used in the real client on 2026-12-28.** The chat and the minimap keep their sizes, and the window stays over the
+game: both confirmed by the owner. The action bar still came back without slots. The log says why: making its slots again on the way to
+the window emptied the client's own list of what is in them ("12 slots for 0"), so on the way back there was nothing to make them from.
+
+The fifth version puts that list back after clearing the grid. It also has what the owner asked for next:
+
+- **A first layout.** The first time the window is opened it fills the other screen, with all seven panels where the owner had them on
+  2026-12-28 (`CapsulePlaces.FirstLayout`). With one screen it opens small and empty, as it would cover the game. A file from before
+  counts as the player's own layout.
+- **Every place saved at once**, when a panel is let go of. One that is sent back returns to its place when it is moved in again.
+
+It compiles against client 3.6.10.11 with no warnings, and the first layout is tested against the owner's places. **It has not been seen
+in the real client.** To check there: the slots and what is in them, in the window and back in the game; a panel moved, the game
+restarted, and the panel still there; and the first layout, with `UserData/AscendiaCapsule.json` put aside.
 
 Known limit: an item cannot be dragged between the two screens.
 
