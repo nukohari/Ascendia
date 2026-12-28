@@ -106,9 +106,6 @@ namespace JondoFix
 
         internal void Close() { if (_window != IntPtr.Zero) PostMessage(_window, WmClosing, IntPtr.Zero, IntPtr.Zero); }
 
-        /// <summary>Over the other windows again, without taking the keyboard.</summary>
-        internal void Raise() { if (_window != IntPtr.Zero) PostMessage(_window, WmRaise, IntPtr.Zero, IntPtr.Zero); }
-
         /// <summary>To the taskbar.</summary>
         internal void Minimize() { if (_window != IntPtr.Zero) PostMessage(_window, WmMinimize, IntPtr.Zero, IntPtr.Zero); }
 
@@ -153,6 +150,7 @@ namespace JondoFix
                 if (RegisterClassEx(ref kind) == 0) throw new InvalidOperationException($"its kind was refused ({Marshal.GetLastWin32Error()})");
                 _window = CreateWindowEx(ExLayered | ExNoActivate | ExAppWindow, name, "Ascendia panels", StylePopup | StyleMenu | StyleMinimize, _x, _y, _wantedWidth, _wantedHeight, IntPtr.Zero, IntPtr.Zero, instance, IntPtr.Zero);
                 if (_window == IntPtr.Zero) throw new InvalidOperationException($"Windows refused it ({Marshal.GetLastWin32Error()})");
+                SetTimer(_window, (IntPtr)1, 150, IntPtr.Zero);
                 _ready.Set();
                 while (GetMessage(out var message, IntPtr.Zero, 0, 0) > 0)
                 {
@@ -185,7 +183,7 @@ namespace JondoFix
                 {
                     case WmFrame: Paint(); return IntPtr.Zero;
                     case WmClosing: DestroyWindow(window); return IntPtr.Zero;
-                    case WmRaise: SetWindowPos(window, IntPtr.Zero, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate); return IntPtr.Zero;
+                    case WmTimer: Order(); return IntPtr.Zero;
                     case WmMinimize: ShowWindow(window, SwMinimizeNoActivate); return IntPtr.Zero;
                     case WmRestore: ShowWindow(window, SwShowNoActivate); return IntPtr.Zero;
                     case WmMaximize: Fill(); return IntPtr.Zero;
@@ -199,7 +197,7 @@ namespace JondoFix
                         return IntPtr.Zero;
                     case WmGiveBack:
                         SetForegroundWindow(_game);
-                        SetWindowPos(window, IntPtr.Zero, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
+                        Order();
                         return IntPtr.Zero;
                     case WmDestroy: PostQuitMessage(0); return IntPtr.Zero;
                     case WmMouseActivate: return (IntPtr)MaNoActivate;
@@ -230,6 +228,25 @@ namespace JondoFix
             }
             catch { }
             return DefWindowProc(window, message, w, l);
+        }
+
+        private bool _front;
+
+        /// <summary>
+        /// Over the game for as long as the game is what is used: on one screen every press on the game would otherwise
+        /// bring it over this window. When another program is used it goes back among the ordinary windows, under that one.
+        /// </summary>
+        private void Order()
+        {
+            if (_minimized || !_shown) return;
+            var used = GetForegroundWindow();
+            if (used == IntPtr.Zero) return;
+            GetWindowThreadProcessId(used, out uint process);
+            bool front = process == (uint)Environment.ProcessId;
+            if (front == _front) return;
+            _front = front;
+            SetWindowPos(_window, front ? Topmost : NotTopmost, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
+            if (!front) SetWindowPos(_window, used, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
         }
 
         /// <summary>The sides a press there takes hold of; none while it fills the screen.</summary>
@@ -315,8 +332,7 @@ namespace JondoFix
             if (_game != IntPtr.Zero && GetForegroundWindow() != _game)
             {
                 SetForegroundWindow(_game);
-                // On one screen the game would now lie over it.
-                SetWindowPos(_window, IntPtr.Zero, 0, 0, 0, 0, SwpNoSize | SwpNoMove | SwpNoActivate);
+                Order();
             }
             SetCapture(_window);
             if (button == 1 && _buttons == 0)
@@ -470,9 +486,10 @@ namespace JondoFix
 
         private const int ExLayered = 0x80000, ExNoActivate = 0x8000000, ExAppWindow = 0x40000, StyleMenu = 0x80000, StyleMinimize = 0x20000, StylePopup = unchecked((int)0x80000000);
         private const uint WmDestroy = 0x2, WmSetCursor = 0x20, WmMouseActivate = 0x21, WmMouseMove = 0x200, WmLeftDown = 0x201, WmLeftUp = 0x202, WmRightDown = 0x204,
-            WmRightUp = 0x205, WmMiddleDown = 0x207, WmMiddleUp = 0x208, WmWheel = 0x20A, WmCaptureChanged = 0x215, WmMouseLeave = 0x2A3, WmFrame = 0x8001, WmClosing = 0x8002, WmRaise = 0x8003,
+            WmRightUp = 0x205, WmMiddleDown = 0x207, WmMiddleUp = 0x208, WmWheel = 0x20A, WmCaptureChanged = 0x215, WmMouseLeave = 0x2A3, WmFrame = 0x8001, WmClosing = 0x8002, WmTimer = 0x113,
             WmMinimize = 0x8004, WmRestore = 0x8005, WmMaximize = 0x8006, WmGiveBack = 0x8007, WmSize = 0x5, WmActivate = 0x6;
         private const int MaNoActivate = 3, SwShowNoActivate = 4, SwMinimizeNoActivate = 7, SizeMinimized = 1, GameIcon = -14, Arrow = 32512, TmeLeave = 2, UlwAlpha = 2;
+        private static readonly IntPtr Topmost = (IntPtr)(-1), NotTopmost = (IntPtr)(-2);
         private const uint SwpNoSize = 1, SwpNoMove = 2, SwpNoZOrder = 4, SwpNoActivate = 0x10;
 
         private delegate IntPtr WndProc(IntPtr window, uint message, IntPtr w, IntPtr l);
@@ -519,6 +536,7 @@ namespace JondoFix
         [DllImport("user32")] private static extern bool GetCursorPos(out Point at);
         [DllImport("user32")] private static extern bool TrackMouseEvent(ref Track track);
         [DllImport("user32")] private static extern IntPtr GetForegroundWindow();
+        [DllImport("user32")] private static extern IntPtr SetTimer(IntPtr window, IntPtr which, uint every, IntPtr proc);
         [DllImport("user32")] private static extern bool SetForegroundWindow(IntPtr window);
         [DllImport("user32")] private static extern bool EnumWindows(EnumWindowsProc each, IntPtr data);
         [DllImport("user32")] private static extern uint GetWindowThreadProcessId(IntPtr window, out uint process);

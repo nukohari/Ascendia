@@ -358,11 +358,19 @@ What the owner took hold of is not known. The client's own handles, on the sides
 game's screen, and only the lower right corner had one of this window's. The action bar was also moved in four times in a row: by its
 place it had been put below the screen, under the minimap and the chat.
 
-The third version takes a panel by any side or corner, with the pointer and a lit rim to show it, takes the client's own handles
-away meanwhile, and draws a panel larger if its frame does not follow. A new panel goes to a free place on the screen. It compiles
-against client 3.6.10.11 with no warnings, and the choice of place and side is tested. **It has not been seen in the real
-client.** The log now says what each panel was pulled from and to. To check there: the minimap and the chat pulled by each side,
-the minimap drawn anew for its size, the action bar pulled larger, and each back at its old size and place in the game.
+**The third version was used in the real client on 2026-12-28.** Panels are taken by any side or corner, new ones go to a free place,
+and the log says what each was pulled from and to: the minimap, the health and the widgets were resized. Three things were wrong, and the
+fourth version answers them:
+
+| What the owner saw | Why, as far as known | Now |
+|---|---|---|
+| The chat snaps back to its size | Seen in the log: it was 769 wide while pulled, and 381 again by the next pull. The minimap lost its size too, later. The client gives them the size it has kept | Both size limits of the frame are set with the size, so another size given by the client changes nothing |
+| The action bar has no slots back in the game | Likely: the client's slots leave their grid when it is taken out of an interface (`SlotGrid`, on `DetachFromPanelEvent`) | The grid is made to fill itself again after every move, and the log says how many slots it has |
+| On one screen the game goes over the window | A press on a game that already had the keyboard raised it, and nothing raised the window | The window stays over the game while the game is used, and under any other program that is |
+
+The last was repeated and then seen mended under Wine, with stand-ins for the game and another program. The fourth version compiles against
+client 3.6.10.11 with no warnings. **The chat's size and the slots have not been seen in the real client since.** To check there: both, on
+the way to the window and back, and each panel at its old size and place in the game.
 
 Known limit: an item cannot be dragged between the two screens.
 

@@ -9,6 +9,7 @@ using MelonLoader;
 using UnityEngine;
 using UnityEngine.UIElements;
 using Il2CppCore.UILogic.Components;
+using Il2CppCore.UILogic.Components.Slots;
 
 namespace JondoFix
 {
@@ -106,7 +107,7 @@ namespace JondoFix
             /// <summary>How large it is drawn; and the client's own frame in it that can be made larger, with the size it had.</summary>
             public float Scale = 1f;
             public ResizableWindow Window;
-            public StyleLength Width, Height, Left, Top, Right, Bottom;
+            public StyleLength Width, Height, Left, Top, Right, Bottom, LeastWide, MostWide, LeastHigh, MostHigh;
             public StyleEnum<DisplayStyle> Handles;
             /// <summary>Not shown by the client for now, as the turn order is outside fights.</summary>
             public bool Hidden;
@@ -137,7 +138,7 @@ namespace JondoFix
         private static Texture2D _read;
         private static float _scale = 1f, _drawnAt, _focusAsked;
         private static int _pictures, _trouble;
-        private static bool _olderReady, _off, _focused = true, _told, _dirty;
+        private static bool _olderReady, _off, _told, _dirty;
         private static double _cost;
         private static float _took;
         private static string _chips = "";
@@ -185,9 +186,11 @@ namespace JondoFix
         /// <summary>From the mod's OnUpdate, every frame.</summary>
         internal static void Tick()
         {
-            if (_off) return;
+            if (_off && _emptied.Count == 0) return;
             try
             {
+                Refill();
+                if (_off) return;
                 Load();
                 if (_host == null)
                 {
@@ -203,9 +206,6 @@ namespace JondoFix
                 Follow();
                 Keys();
                 Draw();
-                bool focused = Application.isFocused;
-                if (focused && !_focused) _host.Raise();
-                _focused = focused;
                 if (Time.frameCount % 120 == 0) Remember();
             }
             catch (Exception ex)
@@ -609,6 +609,7 @@ namespace JondoFix
             pull.style.borderBottomRightRadius = new StyleLength(6f);
             Sized(cell);
             Room(cell, at);
+            Emptied(name, element);
             MelonLogger.Msg($"[JondoFix] Panels on another screen: {name} moved in, {bounds.width:0} x {bounds.height:0} from {bounds.x:0},{bounds.y:0}, {(cell.Window == null ? "drawn larger or smaller" : "with a frame of its own to resize")}.");
         }
 
@@ -682,6 +683,7 @@ namespace JondoFix
         {
             var style = cell.Window.style;
             (cell.Width, cell.Height, cell.Left, cell.Top, cell.Right, cell.Bottom) = (style.width, style.height, style.left, style.top, style.right, style.bottom);
+            (cell.LeastWide, cell.MostWide, cell.LeastHigh, cell.MostHigh) = (style.minWidth, style.maxWidth, style.minHeight, style.maxHeight);
             var handles = HandlesOf(cell);
             if (handles == null) return;
             cell.Handles = handles.style.display;
@@ -701,6 +703,7 @@ namespace JondoFix
         {
             var style = cell.Window.style;
             (style.width, style.height, style.left, style.top, style.right, style.bottom) = (cell.Width, cell.Height, cell.Left, cell.Top, cell.Right, cell.Bottom);
+            (style.minWidth, style.maxWidth, style.minHeight, style.maxHeight) = (cell.LeastWide, cell.MostWide, cell.LeastHigh, cell.MostHigh);
             var handles = HandlesOf(cell);
             if (handles != null) handles.style.display = cell.Handles;
             if (cell.Panel.Here) Redrawn(cell);
@@ -722,8 +725,10 @@ namespace JondoFix
                 style.top = new StyleLength(Mathf.Clamp(at.y, 0f, Math.Max(0f, over.layout.height - size.y)));
                 style.right = style.bottom = new StyleLength(StyleKeyword.Auto);
             }
-            style.width = new StyleLength(size.x);
-            style.height = new StyleLength(size.y);
+            // The client gives the chat and the minimap the size it has kept for them again, soon after. Between these
+            // limits that changes nothing.
+            style.width = style.minWidth = style.maxWidth = new StyleLength(size.x);
+            style.height = style.minHeight = style.maxHeight = new StyleLength(size.y);
             Redrawn(cell);
         }
 
@@ -740,6 +745,7 @@ namespace JondoFix
             // In the game it has its own size again.
             if (cell.Window != null) LetGo(cell);
             cell.Panel.Return();
+            Emptied(cell.Name, cell.Panel.Element);
             Forget(cell);
         }
 
@@ -751,6 +757,67 @@ namespace JondoFix
             cell.Panel.Stage.RemoveFromHierarchy();
             cell.Box.RemoveFromHierarchy();
             Cells.Remove(cell.Name);
+        }
+
+        // ─── Slots ──────────────────────────────────────────────────────────────────────
+
+        private const int FramesToSettle = 4;
+        private static readonly List<(string Name, SlotGrid Grid, int At, bool Again)> _emptied = new List<(string, SlotGrid, int, bool)>();
+
+        /// <summary>
+        /// The client's slots leave their grid when it is taken out of an interface, as every panel is on its way to the
+        /// window and back: the action bar came back without any. They are made again once the panel stands.
+        /// </summary>
+        private static void Emptied(string name, VisualElement panel)
+        {
+            if (panel.panel == null) return;
+            void Look(VisualElement element, int depth)
+            {
+                var grid = element.TryCast<SlotGrid>();
+                if (grid != null) { _emptied.Add((name, grid, Time.frameCount + FramesToSettle, false)); return; }
+                for (int i = 0; depth < 24 && i < element.hierarchy.childCount; i++) Look(element.hierarchy[i], depth + 1);
+            }
+            Look(panel, 0);
+        }
+
+        private static void Refill()
+        {
+            for (int i = _emptied.Count - 1; i >= 0; i--)
+            {
+                var (name, grid, at, again) = _emptied[i];
+                if (Time.frameCount < at) continue;
+                _emptied.RemoveAt(i);
+                if (grid.panel == null) continue;
+                int wanted = grid.slotDataList?.Count ?? 0, had = Slots(grid, 0);
+                if (wanted == 0 || again && had > 0) { if (again) MelonLogger.Msg($"[JondoFix] Panels on another screen: {name} has {had} slots for {wanted} again."); continue; }
+                try
+                {
+                    if (!again)
+                    {
+                        // Those put by for later use may be in it twice by now, once for each time they left.
+                        var data = grid.slotDataList;
+                        grid.ClearGrid();
+                        grid.m_slotPool?.Clear();
+                        if ((grid.slotDataList?.Count ?? 0) != wanted) grid.slotDataList = data;
+                        grid.Refresh();
+                        _emptied.Add((name, grid, Time.frameCount + FramesToSettle, true));
+                    }
+                    else
+                    {
+                        grid.RefreshSlots();
+                        MelonLogger.Msg($"[JondoFix] Panels on another screen: {name} had no slot for its {wanted}; asked once more, it has {Slots(grid, 0)}.");
+                    }
+                }
+                catch (Exception ex) { MelonLogger.Warning($"[JondoFix] Panels on another screen: the slots of {name} were not made again: {ex.Message}"); }
+            }
+        }
+
+        private static int Slots(VisualElement element, int depth)
+        {
+            if (element.TryCast<Slot>() != null) return 1;
+            int found = 0;
+            for (int i = 0; depth < 12 && i < element.hierarchy.childCount; i++) found += Slots(element.hierarchy[i], depth + 1);
+            return found;
         }
 
         // ─── What the client says of a thing under the mouse ────────────────────────────
