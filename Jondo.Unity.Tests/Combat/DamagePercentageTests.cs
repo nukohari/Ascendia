@@ -2,6 +2,7 @@ using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Fights;
 using Jondo.Unity.World.Maps;
 using Xunit;
@@ -99,6 +100,40 @@ namespace Jondo.Unity.Tests.Combat
             Assert.Equal(100, await SpellBlow(3, (caster, _) => caster.Otras[DamagePercentages.Melee] = 50));
             Assert.Equal(130, await SpellBlow(3, (caster, _) => caster.Otras[DamagePercentages.Ranged] = 30));
             Assert.Equal(100, await SpellBlow(1, (caster, _) => caster.Otras[DamagePercentages.Ranged] = 30));
+        }
+
+        /// <summary>
+        /// "+500 % final damage" on a ring (effect 1171, characteristic 107) makes the wearer's blow
+        /// six times as big, adds to what a state gives, and is in the sheet the client draws from.
+        /// </summary>
+        [Fact]
+        public async Task Final_damage_on_the_gear_multiplies_the_blow()
+        {
+            const int FinalDamage = 107;
+            var session = GameSession.SinSocket();
+            session.State.CharacterLevel = 200;
+            var ring = new Equipment.Item { Uid = 1, Template = 787, Position = 2 };
+            ring.Effects.AddRange(Equipment.ParseEffects("[[1171,500,0,0]]"));
+            session.State.EquipmentItems[1] = ring;
+
+            Fighter Wearer()
+            {
+                using var context = SessionContext.Push(session);
+                return FightHandler.BuildPlayerFighter(new FightInstance(1, 1));
+            }
+
+            var worn = Wearer();
+            Assert.Equal(500, worn.Otra(FinalDamage));
+            Assert.Contains((FinalDamage, 100L, 500L), FightHandler.FichaParaLaGuardia(worn));
+            Assert.Equal(600, await SpellBlow(3, (caster, _) => caster.Otras[FinalDamage] = worn.Otra(FinalDamage)));
+            Assert.Equal(620, await SpellBlow(3, (caster, _) =>
+            {
+                caster.Otras[FinalDamage] = worn.Otra(FinalDamage);
+                caster.Buffs.Poner(new Buff { Caracteristica = FinalDamage, Cuanto = 20, CaducaEnRonda = -1 }, () => 1);
+            }));
+
+            ring.Position = Equipment.Bag;
+            Assert.Equal(0, Wearer().Otra(FinalDamage));
         }
 
         /// <summary>

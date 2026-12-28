@@ -339,6 +339,18 @@ The client plays a fight's sequences one at a time, so the clock is back to norm
 Damage, the number of attacks, enemies' steps, players' spells and their summons' stay as they were, and so does 3.8.2.5. What an attack
 sets off in a sequence of its own, such as a trap, is drawn at the usual pace. Sounds are not sped up.
 
+## Final damage on gear, for the owner's test ring
+
+The owner asked on 2026-12-28 for +500% final damage on their test ring, on top of what it gives. Effect 1171 ("#1% final damage",
+characteristic 107) says it, but only counted as a spell's state: worn on a piece it did nothing. Now a fight reads it from the gear,
+added to what the states give, and the sheet sent to the client carries it, so its damage preview can count it. The game's own items do
+not use the effect, so no other gear changes.
+
+The ring is a row of `CharacterItems`, not something the code makes: template 787, an ordinary ring anybody can own, with its own
+`Effects`. The bonus is one more entry there, `[1171,500,0,0]`, put with the server stopped.
+
+A blow of 100 becomes 600 in the tests, and 620 with a state's +20%. **Not seen in the real client**: the line on the ring and the preview.
+
 ## Zaaps
 
 Asked for by the owner on 2026-12-28: every zaap known from the start, and free. `RequireZaapDiscovery` is off and `FreeZaaps` on in

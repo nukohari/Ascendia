@@ -26,6 +26,12 @@ namespace Jondo.Unity.Server.Managers
             public int Sign { get; }
         }
 
+        /// <summary>
+        /// «#1% de daños finales» and its «-#1%», which the catalogue leaves at zero though they move
+        /// characteristic 107. No piece of the game's own carries them; one of Ascendia's does.
+        /// </summary>
+        private static readonly Dictionary<int, int> FinalDamage = new() { [1171] = 1, [1172] = -1 };
+
         private static readonly Dictionary<int, Effect> _byId = new Dictionary<int, Effect>();
 
         /// <summary>
@@ -80,6 +86,7 @@ namespace Jondo.Unity.Server.Managers
                     if (characteristic < 0) continue;
 
                     int bonus = reader.IsDBNull(2) ? 1 : reader.GetInt32(2);
+                    bonus = FinalDamage.GetValueOrDefault(reader.GetInt32(0), bonus);
                     // Zero describes an action (for example a weapon's AP cost), not a bonus.
                     if (bonus == 0) continue;
                     _byId[reader.GetInt32(0)] = new Effect(characteristic, bonus < 0 ? -1 : 1);
