@@ -443,7 +443,8 @@ door. It has a button of its own (`content/ascendia/icons/dungeons.png`) in Asce
 | The window | `JondoFix/AscendiaDungeons.cs`: search by dungeon, boss or place, four ranges of levels, and it opens at the character's own level |
 | What is left out, named, seasonal or special | `content/ascendia/dungeon_window.json`, read again when it changes |
 
-- The trip is free, from anywhere, and ends beside the guardian. The key and the level are still asked at the door; each line
+- The trip is free, from anywhere, and ends beside the guardian, at the open place where he has one (`open_dungeons.json`).
+  Where several guardians share the map, the chat says whom to talk to. The key and the level are still asked at the door; each line
   says whether the character has the key.
 - It is refused in a fight or while watching one, in the tutorial, in jail, and wherever Ascendia holds a character in place.
   Frigost follows the zaaps' own rule.

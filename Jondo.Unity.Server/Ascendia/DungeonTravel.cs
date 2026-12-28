@@ -9,7 +9,9 @@ using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Client;
+using Jondo.Unity.World.Maps;
 using Microsoft.Data.Sqlite;
+using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Ascendia
 {
@@ -35,6 +37,8 @@ namespace Jondo.Unity.Server.Ascendia
         private static DateTime _readAt;
 
         private static readonly Lazy<(Dictionary<string, string> Dungeons, Dictionary<int, string> Areas)> English = new(ReadEnglish);
+        private static readonly Lazy<ClientText?> Texts = new(() => ClientText.Open(Paths.ClientTextFile(ClientText.TagOf(GameLanguage.English)), GameLanguage.English,
+            why => Console.WriteLine($"[Ascendia] Dungeon names stay in Spanish: {why}")));
 
         /// <summary>The file as it is now, and the last good one while it cannot be read.</summary>
         internal static Figures Current
@@ -84,8 +88,9 @@ namespace Jondo.Unity.Server.Ascendia
             => dungeon.Required.Count > 0 ? null
              : (DungeonManager.ChosenFrom(dungeon) ?? DungeonManager.ColouredTo(dungeon.FirstRoom)) is { } within && within.Id != dungeon.Id ? within : null;
 
-        /// <summary>The map its keeper is on.</summary>
-        internal static long DoorOf(DungeonManager.Dungeon dungeon) => dungeon.EntranceMapId;
+        /// <summary>The map its keeper is on: the one anybody gets to, where he has two.</summary>
+        internal static long DoorOf(DungeonManager.Dungeon dungeon)
+            => OpenDungeons.MapOf(dungeon.Id) is var open and not 0 && MapManager.GetMapInfo(open) != null ? open : dungeon.EntranceMapId;
 
         internal static object Window(GameSession me, string said, bool gone = false)
         {
@@ -125,7 +130,8 @@ namespace Jondo.Unity.Server.Ascendia
             string? why = me.State.IsInFight || me.State.FightId != 0 || me.State.SpectatingFightId != 0 ? "You cannot travel during a fight."
                 : Jail.HoldNotice(me) ?? AscensionShards.Hindrance(me);
             if (why != null) return (why, false);
-            if (me.State.MapId == to.Map) return ("You are already at its door.", false);
+            string keeper = KeeperNameOf(GuardianOf(DungeonManager.Get(id)!, to.Map));
+            if (me.State.MapId == to.Map) return (keeper.Length > 0 ? $"You are already there: talk to {keeper}." : "You are already at its door.", false);
             // As the zaaps: what they are not free for is closed to them too.
             if (!ServerSettings.Current.FreeZaaps && ZaapTravelHandler.ClosedToLevel(DatabaseManager.SubAreaOfMap(to.Map), me.State.CharacterLevel))
                 return ($"Frigost opens at level {ZaapTravelHandler.FrigostLevel}.", false);
@@ -141,19 +147,46 @@ namespace Jondo.Unity.Server.Ascendia
             int landed = await TeleportHandler.ToMapAsync(me, to.Map, CellAt(DungeonManager.Get(id)!, to.Map));
             if (landed < 0) return ("That place cannot be reached.", false);
             Console.WriteLine($"[Ascendia] {me.State.CharacterName} goes to the door of {to.Name} ({id}), map {to.Map}, cell {landed}.");
+            // Up to sixteen of them share a zaap's map.
+            if (keeper.Length > 0 && Npcs.OnMap(to.Map).Count(n => DungeonDoor.For(n.NpcId).Asks) > 1)
+                await me.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, InfoMessages.FreeText, [$"{to.Name}: talk to {keeper} to go in."]));
             return ("", true);
         }
 
         /// <summary>In front of whoever keeps the door, or in the middle of the map.</summary>
         internal static int CellAt(DungeonManager.Dungeon dungeon, long map)
-            => KeeperOf(dungeon, map) is { } keeper ? FightHandler.CellBeside(map, keeper.Cell) : TeleportHandler.MapCentre;
+        {
+            if (KeeperOf(dungeon, map) is not { } keeper) return TeleportHandler.MapCentre;
+            int beside = FightHandler.CellBeside(map, keeper.Cell);
+            // Where they stand close together that cell can be another one's.
+            var taken = Npcs.OnMap(map).Select(n => n.Cell).ToHashSet();
+            if (!taken.Contains(beside)) return beside;
+            return Enumerable.Range(0, 560).Where(c => !taken.Contains(c) && MapManager.IsCellWalkable(map, c)).DefaultIfEmpty(beside).MinBy(c => MapGeometry.Distance(c, keeper.Cell));
+        }
 
-        internal static Npcs.Spawn? KeeperOf(DungeonManager.Dungeon dungeon, long map)
+        internal static Npcs.Spawn? KeeperOf(DungeonManager.Dungeon dungeon, long map) => GuardianOf(dungeon, map) ?? Npcs.OnMap(map).FirstOrDefault();
+
+        /// <summary>Who lets one in there; null where nobody of that map is known to.</summary>
+        private static Npcs.Spawn? GuardianOf(DungeonManager.Dungeon dungeon, long map)
         {
             var here = Npcs.OnMap(map);
-            return here.FirstOrDefault(n => DungeonDoor.For(n.NpcId).Asks && DungeonManager.AtEntrance(map, n.NpcId)?.Id == dungeon.Id)
-                ?? here.FirstOrDefault(n => DungeonDoor.For(n.NpcId).Asks || DungeonHandler.NamesItsDoors(n.NpcId, map))
-                ?? here.FirstOrDefault();
+            return here.FirstOrDefault(n => OpenDungeons.KeptBy(n.NpcId, map).Contains(dungeon.Id))
+                ?? here.FirstOrDefault(n => DungeonDoor.For(n.NpcId).Asks && DungeonManager.AtEntrance(map, n.NpcId)?.Id == dungeon.Id)
+                ?? here.FirstOrDefault(n => DungeonDoor.For(n.NpcId).Asks || DungeonHandler.NamesItsDoors(n.NpcId, map));
+        }
+
+        /// <summary>The name the player reads over that keeper; empty for none.</summary>
+        private static string KeeperNameOf(Npcs.Spawn? keeper)
+        {
+            if (keeper == null) return "";
+            using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "SELECT n.NameId, t.Text FROM NpcTemplates n LEFT JOIN Translations t ON t.Key = CAST(n.NameId AS TEXT) WHERE n.Id = $id;";
+            command.Parameters.AddWithValue("$id", keeper.NpcId);
+            using var reader = command.ExecuteReader();
+            if (!reader.Read() || reader.IsDBNull(0)) return "";
+            return Texts.Value?.Of(reader.GetInt64(0)) is { Length: > 0 } english ? english : reader.IsDBNull(1) ? "" : reader.GetString(1);
         }
 
         // ─── The names ──────────────────────────────────────────────────────────────────
@@ -169,8 +202,7 @@ namespace Jondo.Unity.Server.Ascendia
         {
             var names = new Dictionary<string, string>();
             var areas = new Dictionary<int, string>();
-            var texts = ClientText.Open(Paths.ClientTextFile(ClientText.TagOf(GameLanguage.English)), GameLanguage.English,
-                why => Console.WriteLine($"[Ascendia] Dungeon names stay in Spanish: {why}"));
+            var texts = Texts.Value;
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();
             using (var command = db.CreateCommand())

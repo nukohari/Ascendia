@@ -584,7 +584,7 @@ await Step("dungeons: the window lists them all, and a click leads to the door o
     await Player.UntilAsync(() => ana.Map != left, "the map of the dungeon's door");
     long door = ana.Map;
     (_, seen) = await Host.PostAsync("ascendia/dungeons", new { token = anaToken, go = id });
-    Failure.Unless(seen.GetProperty("said").GetString()!.Contains("already at its door"), "it left again from the door it is at");
+    Failure.Unless(seen.GetProperty("said").GetString()!.Contains("You are already"), "it left again from the door it is at");
     (_, seen) = await Host.PostAsync("ascendia/dungeons", new { token = beaToken, go = id });
     Failure.Unless(!seen.GetProperty("gone").GetBoolean() && seen.GetProperty("said").GetString()!.Length > 0 && bea.Map == TutorialIsland, "a character in the tutorial was let go");
     return $"{listed.Count} dungeons; from map {left} to {door}, the door of {to.GetProperty("name").GetString()}";

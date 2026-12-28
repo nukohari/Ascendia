@@ -56,8 +56,27 @@ namespace Jondo.Unity.Tests.Ascendia
                 Assert.Equal(("", true), await DungeonTravel.GoAsync(pipe.Session, to.Id));
                 Assert.Equal((to.Map, 10_000L), (state.MapId, state.Kamas));
                 Assert.True(MapManager.IsCellWalkable(to.Map, state.CellId), $"{to.Id} {to.Name}: cell {state.CellId}");
-                Assert.Equal(("You are already at its door.", false), await DungeonTravel.GoAsync(pipe.Session, to.Id));
+                var keeper = DungeonTravel.KeeperOf(DungeonManager.Get(to.Id)!, to.Map);
+                output.WriteLine($"{to.Id} {to.Name}: {string.Join(' ', (await DungeonTravel.GoAsync(pipe.Session, to.Id)).Said)} open {OpenDungeons.MapOf(to.Id)}");
+                Assert.False((await DungeonTravel.GoAsync(pipe.Session, to.Id)).Gone);
+                Assert.DoesNotContain(Npcs.OnMap(to.Map), n => n.Cell == state.CellId);
             }
+        });
+
+        [Fact]
+        public Task A_dungeon_whose_guardian_also_stands_in_the_open_is_reached_there_beside_its_own() => InTheWorldAsync(pipe =>
+        {
+            var all = DungeonTravel.All();
+            Assert.NotEmpty(OpenDungeons.All);
+            foreach (var step in OpenDungeons.All)
+            {
+                var to = all.Single(e => e.Id == step.Dungeon);
+                Assert.Equal(step.Map, to.Map);
+                var keeper = DungeonTravel.KeeperOf(DungeonManager.Get(step.Dungeon)!, to.Map);
+                output.WriteLine($"{step.Dungeon} {to.Name} {step.Npc} {keeper?.NpcId} here {string.Join(',', Npcs.OnMap(to.Map).Select(n => n.NpcId))}");
+                Assert.Equal(step.Npc, keeper?.NpcId);
+            }
+            return Task.CompletedTask;
         });
 
         [Fact]
@@ -107,6 +126,7 @@ namespace Jondo.Unity.Tests.Ascendia
             Interactives.Initialize();
             DungeonManager.Initialize();
             Npcs.Initialize();
+            DungeonDoor.Initialize();
             await using var pipe = await ClientPipe.OpenAsync(Character, Character, 191105026, "DungeonTravel");
             using var context = SessionContext.Push(pipe.Session);
             // Off the tutorial island, whose rules are its own.
