@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Server;
 using Jondo.Unity.Server.Ascendia;
@@ -76,6 +77,26 @@ namespace Jondo.Unity.Tests.Ascendia
                 output.WriteLine($"{step.Dungeon} {to.Name} {step.Npc} {keeper?.NpcId} here {string.Join(',', Npcs.OnMap(to.Map).Select(n => n.NpcId))}");
                 Assert.Equal(step.Npc, keeper?.NpcId);
             }
+            return Task.CompletedTask;
+        });
+
+        [Fact]
+        public Task The_window_tells_the_key_the_guardian_and_the_achievements_of_each() => InTheWorldAsync(pipe =>
+        {
+            Achievements.Load();
+            Challenges.Initialize();
+            var seen = JsonSerializer.SerializeToElement(DungeonTravel.Window(pipe.Session, ""));
+            if (Environment.GetEnvironmentVariable("ASCENDIA_WINDOW_JSON") is { Length: > 0 } file) System.IO.File.WriteAllText(file, seen.ToString());
+            var rows = seen.GetProperty("dungeons").EnumerateArray().ToList();
+            Assert.All(rows, r => Assert.InRange(r.GetProperty("stars").GetInt32(), 0, 5));
+            var court = rows.Single(r => r.GetProperty("id").GetInt32() == Court);
+            Assert.Equal(1568, court.GetProperty("key").GetInt32());
+            Assert.True(court.GetProperty("percent").GetDouble() > 0);
+            Assert.NotEqual("", court.GetProperty("keeper").GetString());
+            var achievements = court.GetProperty("achievements").EnumerateArray().ToList();
+            Assert.NotEmpty(achievements);
+            Assert.All(achievements, a => Assert.False(a.GetProperty("had").GetBoolean()));
+            Assert.Equal(achievements.Count, achievements.Select(a => a.GetProperty("id").GetInt32()).Distinct().Count());
             return Task.CompletedTask;
         });
 

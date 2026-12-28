@@ -55,7 +55,7 @@ namespace JondoFix
             ["difficulty"] = new AscendiaWindow("JondoAscendiaDifficulty", "World difficulty", 976f, 730f),
             ["ascension"] = new AscendiaWindow("JondoAscendiaAscension", "Ascension", 520f, 494f),
             ["spells"] = new AscendiaWindow("JondoAscendiaSpells", "Spell Ascension", 1080f, 820f),
-            [Dungeons] = new AscendiaWindow("JondoAscendiaDungeons", "Dungeons", 780f, 760f),
+            [Dungeons] = new AscendiaWindow("JondoAscendiaDungeons", "Dungeons", DungeonsWide, DungeonsHigh),
         };
         /// <summary>What each window shows, to draw it again only when that changes.</summary>
         private static readonly Dictionary<string, string> Drawn = new Dictionary<string, string>();

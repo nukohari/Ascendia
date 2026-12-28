@@ -33,6 +33,9 @@ namespace Jondo.Unity.Server.Ascendia
         internal static IEnumerable<(int Key, double Percent)> Of(int monster, long map)
             => DungeonManager.IsRoom(map) || Dreams.IsDreamMap(map) ? [] : Current[monster];
 
+        /// <summary>The chance of that key for each of its monsters; 0 for one that does not drop.</summary>
+        internal static double PercentOf(int key) => Current.SelectMany(monster => monster).FirstOrDefault(d => d.Key == key).Percent;
+
         internal static ILookup<int, (int Key, double Percent)> Index(Listing listing)
             => listing.Keys.SelectMany(row => row.Monsters.Concat(row.Also ?? []).Distinct().Select(m => (Monster: m, row.Key, Percent: row.Percent ?? listing.Percent)))
                 .Where(d => d.Percent > 0).ToLookup(d => d.Monster, d => (d.Key, d.Percent));
