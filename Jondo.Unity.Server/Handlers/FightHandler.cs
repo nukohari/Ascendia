@@ -15536,6 +15536,13 @@ namespace Jondo.Unity.Server.Handlers
                     loot[gear] = q + 1;
                 }
 
+                // And the dungeon keys (Ascendia.KeyDrops): one roll each, raised like the gear's.
+                foreach (var (key, percent) in Ascendia.KeyDrops.Of(monster.MonsterId, fight.RoleplayMapId))
+                {
+                    double chance = WithAlmanax(Math.Min(100.0, percent * prospecting * (100.0 + Math.Max(0, extra)) / 100.0));
+                    if (TirarPorcentaje() < chance) loot[key] = loot.GetValueOrDefault(key) + 1;
+                }
+
                 // And the server's random loot (its settings), which the challenges and the drop
                 // bonus make likelier like any other drop: a handful of items around its level.
                 if (ServerSettings.Current.RandomLoot)

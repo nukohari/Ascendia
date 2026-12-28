@@ -496,6 +496,21 @@ Their own guardian now also stands on a map anybody gets to, mostly a zaap's, an
 door of every other dungeon that has one, except the Gelexta's (entered by using a Multijely) and the Trankitronko's (whose keeper only
 speaks to whoever stands in front of him). **It has not been tried in the real client yet.**
 
+## Dungeon keys that drop
+
+The owner asked on 2026-12-28 to keep the keys and have them drop. Before, no whole dungeon key dropped in the open. Now every dungeon
+that asks for one has monsters in the open world that drop it, 5% for each monster beaten; prospecting, challenges and the Almanax raise
+that, and the server's drop bonus does not. Every winner rolls his own. `content/ascendia/key_drops.json` has the rate and the monsters,
+and `Ascendia/KeyDrops.cs` reads it again when it changes. The window of a group of monsters shows the key with its chance.
+
+- The monsters are the dungeon's own, but its boss, where they also walk about outside. Where those live only past a quest or a labyrinth,
+  or hardly anywhere, monsters of about the same level that anybody gets to drop it as well.
+- No key drops inside a dungeon. The keys can still be made and bought.
+- The keys of the Kwismas and Al Howin dungeons drop from monsters that are only out in their season.
+- 5% and the choice of the extra monsters are Claude's, not the owner's.
+
+`KeyDropsTests` checks that every key has monsters in the open, and the rate over 6,000 monsters. **Not tried in the real client yet.**
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are
