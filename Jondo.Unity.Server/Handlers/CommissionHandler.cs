@@ -89,7 +89,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             var (target, skillId, role) = request;
             var other = SessionRegistry.FindByCharacter(target);
-            if (other == null || !other.IsInWorld || target == me.CharacterId || other.MapId != me.MapId)
+            if (other == null || !other.IsInWorld || target == me.CharacterId || other.MapId != me.MapId
+                || Ascendia.AscendiaGrounds.Apart(me.State, other.State))
             {
                 Console.WriteLine($"[Commission] {me.CharacterId} invites {target}, who is not on this map.");
                 return;

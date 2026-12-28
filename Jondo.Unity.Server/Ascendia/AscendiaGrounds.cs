@@ -15,7 +15,8 @@ namespace Jondo.Unity.Server.Ascendia
     /// <summary>A map whose ground is a picture of Ascendia's own, and the cells that can be walked on there.</summary>
     /// <param name="ZaapCell">Where its zaap stands; 0 for a map without one.</param>
     /// <param name="ZaapSubArea">The subarea the list of zaaps names it by, whose name JondoFix writes.</param>
-    public sealed record AscendiaGround(string Name, long Map, string Picture, int Arrive, IReadOnlySet<int> Walk, int ZaapCell = 0, int ZaapSubArea = 0);
+    /// <param name="Private">Whether each player is alone there, in a copy of their own.</param>
+    public sealed record AscendiaGround(string Name, long Map, string Picture, int Arrive, IReadOnlySet<int> Walk, int ZaapCell = 0, int ZaapSubArea = 0, bool Private = false);
 
     /// <summary>
     /// The maps drawn for Ascendia (content/ascendia/grounds.json). JondoFix draws their pictures (AscendiaGrounds.cs there).
@@ -37,6 +38,16 @@ namespace Jondo.Unity.Server.Ascendia
 
         /// <summary>Whether that cell is off the ground of a map that has one of these.</summary>
         public static bool IsOff(long map, int cell) => Of(map) is { } ground && !ground.Walk.Contains(cell);
+
+        /// <summary>Whether each player has that map alone (owner, 2026-12-28): nobody else is seen, heard, or reached there.</summary>
+        internal static bool IsPrivate(long map) => Of(map) is { Private: true };
+
+        /// <summary>Whose copy of a private map a character stands in: its own, or that of the player it follows as a hero.</summary>
+        internal static long OwnerOf(SessionState state) => CompanionSessions.Policy?.Find(state.CharacterId)?.ControllerId ?? state.CharacterId;
+
+        /// <summary>Whether two characters on the same map are in two copies of it, so that neither can reach the other.</summary>
+        internal static bool Apart(SessionState one, SessionState other)
+            => one.MapId == other.MapId && OwnerOf(one) != OwnerOf(other) && IsPrivate(one.MapId);
 
         /// <summary>The ones with a zaap, which every character knows.</summary>
         internal static IEnumerable<AscendiaGround> WithZaap => Current.Where(g => g.ZaapCell > 0);
@@ -124,7 +135,8 @@ namespace Jondo.Unity.Server.Ascendia
                 var ground = new AscendiaGround(row.GetProperty("name").GetString()!, row.GetProperty("map").GetInt64(),
                     row.GetProperty("picture").GetString()!, row.GetProperty("arrive").GetInt32(), walk,
                     row.TryGetProperty("zaap", out var zaap) ? zaap.GetProperty("cell").GetInt32() : 0,
-                    row.TryGetProperty("zaap", out zaap) ? zaap.GetProperty("subArea").GetInt32() : 0);
+                    row.TryGetProperty("zaap", out zaap) ? zaap.GetProperty("subArea").GetInt32() : 0,
+                    row.TryGetProperty("private", out var own) && own.GetBoolean());
                 if (walk.Any(cell => cell is < 0 or > 559) || !walk.Contains(ground.Arrive))
                     throw new JsonException($"{ground.Name} has a cell out of range, or its arrival is not on its ground.");
                 grounds.Add(ground);

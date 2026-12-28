@@ -49,7 +49,8 @@ namespace Jondo.Unity.Server.Handlers
             // is beside, the way the client lets the scissors aim.
             var state = SessionContext.State;
             var other = SessionRegistry.FindByCharacter(target)?.State;
-            if (other == null || target == state.CharacterId || other.MapId != state.MapId)
+            if (other == null || target == state.CharacterId || other.MapId != state.MapId
+                || Ascendia.AscendiaGrounds.Apart(state, other))
             {
                 Console.WriteLine($"[Items] Scissors on character {target}: not here.");
                 return;

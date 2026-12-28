@@ -1,4 +1,5 @@
 using Jondo.Unity.Protocol.Game;
+using Jondo.Unity.Server.Ascendia;
 using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 
@@ -22,8 +23,8 @@ public sealed class GameMapAudience
     public long MapId => _scope.MapId;
     internal bool SameInstance(GameMapAudience other) => _scope == other._scope;
 
-    /// <summary>A map as everybody on it shares it: not one owner's haven bag, not one house's inside.</summary>
-    internal bool Plain => _scope.BagOwner is null && _scope.House is null;
+    /// <summary>A map as everybody on it shares it: not one owner's haven bag, not one house's inside, not one player's island.</summary>
+    internal bool Plain => _scope.BagOwner is null && _scope.House is null && _scope.Alone is null;
 
     public async Task<int> SendAsync(GameEvent message, Guid? exceptSessionId = null, long? fightId = null)
     {
@@ -44,14 +45,16 @@ public sealed class GameMapAudience
 }
 
 internal readonly record struct MapAudienceScope(
-    long MapId, long? BagOwner, (long MapId, int ElementId, int Instance)? House)
+    long MapId, long? BagOwner, (long MapId, int ElementId, int Instance)? House, long? Alone)
 {
     internal static MapAudienceScope Capture(SessionState state) => new(
         state.MapId,
         Merkasako.IsHavenBag(state.MapId) ? MerkasakoHandler.BagOwnerOf(state) : null,
-        Houses.IsInterior(state.MapId) ? HouseHandler.HouseOf(state) : null);
+        Houses.IsInterior(state.MapId) ? HouseHandler.HouseOf(state) : null,
+        AscendiaGrounds.IsPrivate(state.MapId) ? AscendiaGrounds.OwnerOf(state) : null);
 
     internal bool Contains(GameSession session) => session.IsInWorld && session.MapId == MapId &&
         (!BagOwner.HasValue || MerkasakoHandler.BagOwnerOf(session.State) == BagOwner.Value) &&
-        (!House.HasValue || HouseHandler.HouseOf(session.State) == House.Value);
+        (!House.HasValue || HouseHandler.HouseOf(session.State) == House.Value) &&
+        (!Alone.HasValue || AscendiaGrounds.OwnerOf(session.State) == Alone.Value);
 }

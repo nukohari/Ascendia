@@ -276,6 +276,13 @@ namespace Jondo.Unity.Server.Network
                 var house = Handlers.HouseHandler.HouseOf(guest.State);
                 here = here.Where(s => Handlers.HouseHandler.HouseOf(s.State) == house);
             }
+
+            // Ascendia's island is each player's alone.
+            if (SessionContext.Actual is { } player && Ascendia.AscendiaGrounds.IsPrivate(mapId))
+            {
+                long owner = Ascendia.AscendiaGrounds.OwnerOf(player.State);
+                here = here.Where(s => Ascendia.AscendiaGrounds.OwnerOf(s.State) == owner);
+            }
             return here.ToArray();
         }
 

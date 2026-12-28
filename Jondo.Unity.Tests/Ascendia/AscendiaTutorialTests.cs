@@ -52,6 +52,8 @@ public sealed class AscendiaTutorialTests : IDisposable
         Assert.Equal(new TutorialProgress(0, true), AscendiaTutorial.Of(id));
         await using var me = await PlayAsync(id);
         var session = me.Session;
+        // Somebody else is on the island all the while, in a copy of their own: none of it reaches them, not even the fights.
+        await using var bystander = await ClientPipe.OpenAsync(Account + 1, Account + 200_000, Island.Map, "Bystander");
 
         // Nobody else has anything to teach yet, and the way out is shut.
         await HearAsync(session, "dorrin", "before", "Goodbye.");
@@ -202,6 +204,7 @@ public sealed class AscendiaTutorialTests : IDisposable
         await AscendiaTutorial.OnMapLoadedAsync(session);
         Assert.Equal((1, 0, 0), (Equipment.HowMany(session, Spark), Equipment.HowMany(session, Common), Equipment.HowMany(session, Fragment)));
         Assert.Null(AscendiaTutorial.Hud(session));
+        await bystander.Quiet();
     }
 
     [Fact]
@@ -355,6 +358,10 @@ public sealed class AscendiaTutorialTests : IDisposable
         Assert.NotNull(fight);
         Assert.Equal(AscendiaTutorial.Of(session.CharacterId).Step, fight.TutorialStep);
         Assert.Equal(fight.TutorialStep == AscendiaTutorial.FirstFight, Shown(session).Contains("Casting costs AP"));
+        Assert.Equal([fight], FightHandler.FightsOnMap(Island.Map));
+        var other = GameSession.SinSocket();
+        other.State.CharacterId = Account + 200_000;
+        using (SessionContext.Push(other)) Assert.Empty(FightHandler.FightsOnMap(Island.Map));
         bool ascended = fight.Todos.Any(f => f.Ascended != null);
         // The end screen shows what it leaves.
         var falls = AscendiaTutorial.Shown(fight, session).ToDictionary(f => f.Item, f => f.Count);

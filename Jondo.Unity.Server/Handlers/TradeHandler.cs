@@ -112,7 +112,8 @@ namespace Jondo.Unity.Server.Handlers
             target = route.Target;
             var partner = (GameSession?)route.AutoAcceptingSession;
             var other = partner ?? SessionRegistry.FindByCharacter(target);
-            if (other == null || (partner == null && !other.IsInWorld) || target == me.CharacterId || other.MapId != me.MapId)
+            if (other == null || (partner == null && !other.IsInWorld) || target == me.CharacterId || other.MapId != me.MapId
+                || Ascendia.AscendiaGrounds.Apart(me.State, other.State))
             {
                 Console.WriteLine($"[Trade] {me.CharacterId} asks {target}, who is not on this map.");
                 return;
