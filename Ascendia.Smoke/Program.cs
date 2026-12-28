@@ -331,8 +331,14 @@ await Step("ascended: the client mod is told where to draw the auras", async () 
 });
 await Step("ascended: a Legendary fight at Exalted has 2 x 4 times the life, and is won", async () =>
 {
-    // It has only its starting equipment: its points make it last through whatever modifiers were drawn.
+    // It has only its starting equipment: on its points alone, the modifiers drawn could have it lose on every map.
     await ana.SendAsync(new CharacterCharacteristicUpgradeRequest(0, 0, 795, 0, 0, 200));
+    foreach (string stat in new[] { "vit 6000", "str 1500", "int 1500", "cha 1500", "agi 1500" })
+    {
+        int said = ana.Mark;
+        await ana.SayAsync($".stats {stat}");
+        await ana.ExpectAsync<TextInformationEvent>(from: said);
+    }
     await Player.UntilAsync(() => (long)Row("RemainingPoints") == 0, "its points spent");
     int mark = ana.Mark;
     ana.Monsters.Clear();
