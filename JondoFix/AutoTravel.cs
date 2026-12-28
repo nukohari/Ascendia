@@ -27,7 +27,7 @@ namespace JondoFix
         /// <summary>From a map loaded to running on from it, and how long each thing waited for may take, in seconds.</summary>
         private const float Settle = 0.5f, ToStart = 2f, ToFinish = 5f, ToAnswer = 20f;
 
-        private enum Step { None, Planning, ToZaap, AtZaap, Arriving, OnFoot }
+        private enum Step { None, Planning, ToZaap, AtZaap, Arriving, OnFoot, Running }
 
         private static readonly ConcurrentQueue<Action> ToUnity = new ConcurrentQueue<Action>();
         private static bool _hooked, _known, _started;
@@ -152,26 +152,29 @@ namespace JondoFix
                         if (running ? Time.realtimeSinceStartup - _loadedAt > ToFinish : Settled) TakeZaap();
                     }
                     else if (running || ClientNames.LooksForTheWay) break;
-                    else if (_started) _step = Step.None; // Stopped on the way: by a click, a fight...
+                    else if (_started) Ended(_way.FromZaap); // Stopped on the way: by a click, a fight...
                     else if (waited > ToStart) RunOn(); // It found no way there: the whole of it on foot, then.
                     break;
 
                 case Step.AtZaap:
-                    if (waited > ToAnswer) _step = Step.None;
+                    if (waited > ToAnswer)
+                    {
+                        _step = Step.None;
+                        MelonLogger.Msg("[JondoFix] Travel: the server did not answer for the zaap.");
+                    }
                     break;
 
                 case Step.Arriving:
                     if (_loaded == _way.ToZaap && Settled)
                     {
-                        if (_way.ToZaap == _way.Destination) _step = Step.None;
+                        if (_way.ToZaap == _way.Destination) Ended(_way.Destination);
                         else RunOn();
                     }
-                    else if (waited > ToAnswer) _step = Step.None;
+                    else if (waited > ToAnswer) Ended(_way.ToZaap);
                     break;
 
                 case Step.OnFoot:
-                    // Once it runs, the rest is the client's own affair.
-                    if (ClientNames.Running) _step = Step.None;
+                    if (ClientNames.Running) Go(Step.Running);
                     else if (!ClientNames.LooksForTheWay && waited > ToStart)
                     {
                         _step = Step.None;
@@ -179,7 +182,18 @@ namespace JondoFix
                         ClientNames.Say("You cannot run there from here.");
                     }
                     break;
+
+                case Step.Running:
+                    // The client's own affair: only its end is told to the log.
+                    if (!ClientNames.Running) Ended(_way.Destination);
+                    break;
             }
+        }
+
+        private static void Ended(long meant)
+        {
+            _step = Step.None;
+            MelonLogger.Msg(_loaded == meant ? $"[JondoFix] Travel: arrived at {meant}." : $"[JondoFix] Travel: the run ended at {_loaded}, before {meant}.");
         }
 
         private static bool Settled => Time.realtimeSinceStartup - _loadedAt > Settle;
