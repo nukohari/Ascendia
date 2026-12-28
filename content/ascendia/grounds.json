@@ -7,7 +7,8 @@
     "  width, x, top   in the map's units: how wide the picture is, where its middle is and where its top edge is.",
     "                  The screen is 1778 wide, x 0 is its middle and top 500 its upper edge.",
     "  walk            the cells that can be walked on, but none on the board's left and right edge: the client changes map there",
-    "  flat            pictures lying on the ground, under whoever walks there; measured as the ground is",
+    "  flat            pictures lying on the ground, under whoever walks there; measured as the ground is.",
+    "                  One that moves has all its 'frames' in its picture, in so many 'columns', and takes 'seconds' for them all",
     "  arrive          the cell .island puts you on, and where a new character wakes up",
     "  zaap            the cell of its zaap, which every character knows. The list of zaaps names it by a subarea: 'subArea' is one",
     "                  the game gives no map, and JondoFix writes 'name' in place of its name's text, 'nameId'",
@@ -25,6 +26,7 @@
         "450-452", "454-456", 464, 479
       ],
       "flat": [
+        { "picture": "waterfall_loop", "width": 82.51, "x": 280.81, "top": -357.06, "frames": 48, "columns": 8, "seconds": 2 },
         { "picture": "paving", "width": 329.82, "x": 24.03, "top": 297.55 },
         { "picture": "rubble", "width": 186, "x": 438.5, "top": 51.25 },
         { "picture": "tree_orange", "width": 213.75, "x": -516.42, "top": 193.53 },

@@ -66,6 +66,82 @@ namespace JondoFix
 
         private static void MapArrives(Il2Cpp.csr __0) => _mapArrives(__0?.dhgj ?? 0, __0?.dhgi?.mapData?.cellsData);
 
+        // ─── The players' pace on the maps (PlayerPace.cs) ───
+
+        private static System.Func<float, float> _pace;
+
+        /// <summary>
+        /// Changes the pace of every player drawn on a map, and of what follows them. The client works a player's out again from
+        /// what the server says each time it shows them, so it is always its own figure that is changed. False for a client where
+        /// it is not known.
+        /// </summary>
+        internal static bool HookPace(HarmonyLib.Harmony harmony, System.Func<float, float> pace)
+        {
+            _pace = pace;
+            HarmonyLib.HarmonyMethod Own(string name) => new HarmonyLib.HarmonyMethod(typeof(ClientNames).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.Services.Entities.RoleplayEntitiesService.RoleplayEntitiesService),
+                nameof(Il2CppCore.Services.Entities.RoleplayEntitiesService.RoleplayEntitiesService.xzo)), postfix: Own(nameof(ActorShown)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.Rendering.Entity.Followers.EntityFollowers),
+                nameof(Il2CppCore.Rendering.Entity.Followers.EntityFollowers.rgm)), prefix: Own(nameof(FollowerMoves)));
+            return true;
+        }
+
+        /// <summary>What an actor has when the server gave it a speed multiplier, which it does for players alone.</summary>
+        private const Il2Cpp.dye.dxx SpeedMultiplier = Il2Cpp.dye.dxx.dkil;
+
+        private static void ActorShown(Il2CppCore.Services.Entities.EntityInformationServices.EntityInfo __0, Il2CppCore.Rendering.Entity.Entity __result)
+        {
+            var physics = __result?.dgde;
+            if (physics != null && __0 != null && __0.yeh(SpeedMultiplier)) physics.dgin = _pace(physics.dgin);
+        }
+
+        /// <summary>A pet keeps up with its player. Monsters, whose ids are negative, follow their leader at their own pace.</summary>
+        private static void FollowerMoves(Il2CppCore.Rendering.Entity.Followers.EntityFollowers __instance, Il2CppCore.Rendering.Entity.Followers.FollowerEntity __0)
+        {
+            var leader = __instance.dgov;
+            var physics = __0?.dgpf?.dgde;
+            if (physics != null && leader?.dgde != null && leader.dgdl > 0) physics.dgin = leader.dgde.dgin;
+        }
+
+        // ─── The pace of the enemies' attacks (EnemyAttackPace.cs) ───
+
+        private static System.Action<System.Func<bool>> _sequenceBegins;
+        private static System.Action _sequenceEnds;
+
+        /// <summary>
+        /// Tells when a fight's sequence begins to be played, with whether it is an enemy monster's cast, and when it has ended.
+        /// The client plays them one at a time. False for a client where they are not known.
+        /// </summary>
+        internal static bool HookEnemyAttacks(HarmonyLib.Harmony harmony, System.Action<System.Func<bool>> begins, System.Action ends)
+        {
+            _sequenceBegins = begins;
+            _sequenceEnds = ends;
+            HarmonyLib.HarmonyMethod Own(string name) => new HarmonyLib.HarmonyMethod(typeof(ClientNames).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.fkf), nameof(Il2Cpp.fkf.bgbk)), prefix: Own(nameof(SequenceEnds)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.Services.Fight.FightSequenceService.FightSequence),
+                nameof(Il2CppCore.Services.Fight.FightSequenceService.FightSequence.bglo)), prefix: Own(nameof(SequenceBegins)));
+            return true;
+        }
+
+        private static void SequenceEnds() => _sequenceEnds();
+
+        private static void SequenceBegins(Il2CppCore.Services.Fight.FightSequenceService.FightSequence __instance)
+        {
+            // One inside another only takes its place in it here: the outer one plays it.
+            if (__instance.dtlo == null) _sequenceBegins(() => IsEnemyCast(__instance));
+        }
+
+        /// <summary>Monsters and summons have negative ids; a player's summons are on the player's side.</summary>
+        private static bool IsEnemyCast(Il2CppCore.Services.Fight.FightSequenceService.FightSequence sequence)
+        {
+            var casts = sequence.dtlp;
+            var fighters = sequence.dtky?.fkls;
+            var player = sequence.dtky?.fkmi;
+            if (casts == null || casts.Count == 0 || fighters == null || player == null) return false;
+            long caster = casts[0].dysn;
+            return caster < 0 && fighters.bdsy(caster) != fighters.bdsy(player.fjwu);
+        }
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bgrt);
         internal const string MenuShopPressed = nameof(BannerMenu.bgtp);

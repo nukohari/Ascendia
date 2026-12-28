@@ -320,6 +320,37 @@ answer was a chat line, which the open map can hide.
 Corrected the same day, and the mod's log now has a `Travel:` line for each double click and each reason to stop.
 With it, the double click works in the owner's game.
 
+## Players move half as fast again
+
+Asked for by the owner on 2026-12-28: players walk, run and ride 1.5 times as fast on the maps, the double click's journeys included.
+**Not seen in the real client yet.**
+
+The server can only send a whole number of times the usual pace, so the half is added by the client mod: `JondoFix/PlayerPace.cs` holds
+the figure (`Times`), and `HookPace` in `JondoFix/Clients/3.6.10.11.cs` applies it to every player drawn, and to the pets that follow
+them. To change it, rebuild the mod. Movement points, the pace in fights, monsters and NPCs stay as they were, and so does 3.8.2.5.
+The client reads the pace as `1 + figure / 10`, checked in its own code. The run's drawing keeps its usual rhythm, so the feet may
+seem to slide a little.
+
+## Enemies attack twice as fast
+
+Asked for by the owner on 2026-12-28. **Not seen in the real client yet.** While an enemy monster's cast is played, the client mod runs
+the game's clock at twice the pace (`JondoFix/EnemyAttackPace.cs`, `Times`): the cast, what flies, the hits and the waits between them.
+The client plays a fight's sequences one at a time, so the clock is back to normal for the next one, and in any case after 20 seconds.
+Damage, the number of attacks, enemies' steps, players' spells and their summons' stay as they were, and so does 3.8.2.5. What an attack
+sets off in a sequence of its own, such as a trap, is drawn at the usual pace. Sounds are not sped up.
+
+## Final damage on gear, for the owner's test ring
+
+The owner asked on 2026-12-28 for +500% final damage on their test ring, on top of what it gives. Effect 1171 ("#1% final damage",
+characteristic 107) says it, but only counted as a spell's state: worn on a piece it did nothing. Now a fight reads it from the gear,
+added to what the states give, and the sheet sent to the client carries it, so its damage preview can count it. The game's own items do
+not use the effect, so no other gear changes.
+
+The ring is a row of `CharacterItems`, not something the code makes: template 787, an ordinary ring anybody can own, with its own
+`Effects`. The bonus is one more entry there, `[1171,500,0,0]`, put with the server stopped.
+
+A blow of 100 becomes 600 in the tests, and 620 with a state's +20%. **Not seen in the real client**: the line on the ring and the preview.
+
 ## Zaaps
 
 Asked for by the owner on 2026-12-28: every zaap known from the start, and free. `RequireZaapDiscovery` is off and `FreeZaaps` on in
