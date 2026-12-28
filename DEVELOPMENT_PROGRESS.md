@@ -294,7 +294,8 @@ every talk, so nothing could be followed. **Not verified in the real client:** t
 ## A double click on the world map
 
 Asked for by the owner on 2026-12-28: the character runs to the place double-clicked, by the quickest way, zaaps included. It works on
-the large map and on the small one. **Not seen in the real client yet.**
+the large map and on the small one. Seen in the owner's game on 2026-12-28: the double click on the large map, the run to a zaap,
+the free trip and the run onwards. **Not seen yet:** a journey that reaches its end, and a double click on the small map.
 
 | Part | How it works |
 | --- | --- |
@@ -307,14 +308,14 @@ the large map and on the small one. **Not seen in the real client yet.**
 Not done: leaving a haven bag by itself, zaapis, and more than one zaap in a journey. On 3.8.2.5 nothing changes: that client's autopilot
 already takes zaaps. `TravelRouteTests`, `AutoTravelTests` and `AscendiaTutorialTests` cover the choice of the way and the server's part;
 370 of 370 passed on 2026-12-28 with
-the rest of Ascendia's and the zaaps' tests. The click and the runs themselves are only compiled against the 3.6.10.11 client.
+the rest of Ascendia's and the zaaps' tests. They do not cover the click and the runs themselves.
 
 The owner's first try, on 2026-12-28, did nothing: no request reached the server. The click's place was read inside the element pressed,
 where the client's own conversion takes the place on the whole interface, so the map's shift and scale
 were taken off twice. On the large map, which the owner used, that falls outside the world unless it is zoomed in all the way, and the only
 answer was a chat line, which the open map can hide.
 Corrected the same day, and the mod's log now has a `Travel:` line for each double click and each reason to stop.
-**The correction is not seen in the real client yet.**
+With it, the double click works in the owner's game.
 
 ## Zaaps
 
