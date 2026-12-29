@@ -32,7 +32,8 @@ public sealed class AscendiaCharactersTests
         Assert.Equal(characters.Count, characters.Select(c => (c.Map, c.Cell)).Distinct().Count());
         using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
         db.Open();
-        Assert.All(characters, c =>
+        // The one of the bosses' rooms has its own tests (SoulStoneSellerTests).
+        Assert.All(characters.Where(c => c.Rooms == null), c =>
         {
             Assert.Contains(c.Cell, MapManager.WalkableCells[c.Map]);
             Assert.DoesNotContain(Npcs.Of(c.Map), npc => npc.Cell == c.Cell);

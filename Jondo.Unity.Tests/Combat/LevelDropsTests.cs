@@ -6,16 +6,15 @@ using Xunit;
 
 namespace Jondo.Unity.Tests.Combat
 {
-    /// <summary>The soul splinters (31518-31522) drop off every monster of their level band.</summary>
+    /// <summary>The soul splinters (31518-31522) and their level bands. Ascendia has them switched off.</summary>
     public sealed class LevelDropsTests
     {
         [Fact]
-        public void A_level_40_monster_rolls_31518_and_a_level_120_one_does_not()
+        public void No_monster_drops_a_splinter()
         {
             LevelDrops.Forget();
-            Assert.Contains(LevelDrops.For(40), d => d.Item == 31518);
-            Assert.DoesNotContain(LevelDrops.For(120), d => d.Item == 31518);
-            Assert.Equal(new[] { 31520 }, LevelDrops.For(120).Select(d => d.Item).ToArray());
+            Assert.Equal(5, LevelDrops.All.Count);
+            Assert.All(Enumerable.Range(1, 200), level => Assert.Empty(LevelDrops.For(level)));
         }
 
         [Fact]
@@ -35,7 +34,7 @@ namespace Jondo.Unity.Tests.Combat
         {
             LevelDrops.Forget();
             for (int level = 1; level <= 200; level++)
-                Assert.Single(LevelDrops.For(level));
+                Assert.Single(LevelDrops.All, r => r.ChanceAt(level) > 0);
         }
 
         [Fact]

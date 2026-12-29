@@ -2,8 +2,10 @@
   "_comment": [
     "Items every monster of a level band may drop (Managers/LevelDrops): the soul splinters (type 310).",
     "Rolled once per monster beaten, through prospecting, challenge bonus, Almanax and the drop bonus like an own-table row.",
-    "The rate runs linearly from minPercent at minLevel to maxPercent at maxLevel (INFERRED: the notice only gives the two ends)."
+    "The rate runs linearly from minPercent at minLevel to maxPercent at maxLevel (INFERRED: the notice only gives the two ends).",
+    "Ascendia: off since 2026-12-29, by the owner's wish (the soul stones are sold instead); \"enabled\": true brings them back."
   ],
+  "enabled": false,
   "drops": [
     {
       "minLevel": 1,

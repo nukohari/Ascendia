@@ -449,6 +449,31 @@ await Step("gear: Aguria opens the trade, and refuses a piece that is not Ascend
     await ana.ExpectAsync<ExchangeLeaveEvent>(from: mark);
     return "the window opened on Aguria, who took nothing plain";
 });
+await Step("soul stones: Revoke sells one for kamas in the Royal Gobball's room", async () =>
+{
+    const int BossRoom = 121374211, Stone = 9686, Price = 500;
+    using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(host.Root, "content", "ascendia", "characters.json")));
+    int revoke = -960001 - file.RootElement.GetProperty("characters").EnumerateArray().ToList().FindIndex(r => r.TryGetProperty("rooms", out _));
+    long from = ana.Map;
+    await ana.SayAsync($".teleport {BossRoom}");
+    await Player.UntilAsync(() => ana.Map == BossRoom && ana.Actors.ContainsKey(revoke), "Revoke in the boss's room");
+    int mark = ana.Mark;
+    await ana.SayAsync($".kamas {Price}");
+    // What the fights paid came with their results, so the whole figure is read from the server's word on it.
+    long kamas = (await ana.ExpectAsync<KamasUpdateEvent>(from: mark)).Quantity - Price;
+    mark = ana.Mark;
+    await ana.SendAsync(new NpcGenericActionRequest(1, BossRoom, revoke));
+    var shop = await ana.ExpectAsync<ExchangeNpcShopStartedEvent>(from: mark);
+    Failure.Unless(shop.SellerId == revoke && shop.Objects.Select(o => o.ObjectGid).SequenceEqual([9686, 9687, 9688, 9689, 9690]), "his shop does not have the five stones");
+    await ana.SendAsync(new ExchangeBuyRequest(Stone, 1));
+    await ana.ExpectAsync<ExchangeBoughtEvent>(from: mark);
+    await Player.UntilAsync(() => ana.Kamas == kamas && Uid("Gid = " + Stone) is not null, "the stone, paid for");
+    await ana.SendAsync(new DialogLeaveRequest());
+    await ana.ExpectAsync<ExchangeLeaveEvent>(from: mark);
+    await ana.SayAsync($".teleport {from}");
+    await Player.UntilAsync(() => ana.Map == from, "the map before");
+    return $"a click opened his shop, and a small stone cost {Price} kamas";
+});
 await Step("forge: a Spark Dofus is raised with shards and worn", async () =>
 {
     const int Spark = 21834, DofusSlot = 9;
