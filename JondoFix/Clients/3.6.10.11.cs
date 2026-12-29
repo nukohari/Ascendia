@@ -107,24 +107,53 @@ namespace JondoFix
 
         private static System.Action<System.Func<(long, bool)>> _turnStarts;
         private static System.Action _fightLeft;
+        private static System.Func<float> _fightPace;
 
         /// <summary>
         /// Tells when a turn starts in a fight, with whose it is and whether that is an enemy, and when the fight is left.
+        /// Entities set out, and the fight's sequences wait, at the pace it is given (1 is the usual one).
         /// False for a client where they are not known.
         /// </summary>
-        internal static bool HookFightTurns(HarmonyLib.Harmony harmony, System.Action<System.Func<(long, bool)>> starts, System.Action left)
+        internal static bool HookFightTurns(HarmonyLib.Harmony harmony, System.Action<System.Func<(long, bool)>> starts, System.Action left, System.Func<float> pace)
         {
             _turnStarts = starts;
             _fightLeft = left;
+            _fightPace = pace;
             HarmonyLib.HarmonyMethod Own(string name) => new HarmonyLib.HarmonyMethod(typeof(ClientNames).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
             harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.fke), nameof(Il2Cpp.fke.bfyu)), postfix: Own(nameof(TurnStarts)));
             harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.fke), nameof(Il2Cpp.fke.Disable)), prefix: Own(nameof(FightLeft)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.wq), nameof(Il2Cpp.wq.rcl)), prefix: Own(nameof(EntitySetsOut)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2Cpp.so), nameof(Il2Cpp.so.pxl)), postfix: Own(nameof(FramesToSeconds)));
             return true;
         }
 
         private static void TurnStarts(Il2Cpp.fke __instance) => _turnStarts(() => (__instance.dswp.fkkr, IsEnemy(__instance.dswn, __instance.dswp.fkkr)));
 
         private static void FightLeft() => _fightLeft();
+
+        /// <summary>An entity starts to walk or run. Its pace is in tenths over the usual one, as in PlayerPace.cs.</summary>
+        private static void EntitySetsOut(ref float __1)
+        {
+            float times = _fightPace();
+            if (times != 1f) __1 = ((1f + __1 / 10f) * times - 1f) * 10f;
+        }
+
+        /// <summary>How long a cast or a projectile waits for a frame of an animation. Nothing else in the client asks.</summary>
+        private static void FramesToSeconds(ref float __result) => __result /= _fightPace();
+
+        /// <summary>The pace of the client's tweens, which is apart from Unity's clock; 1 is the usual one.</summary>
+        internal static void SetTweenPace(float times) => Il2CppDG.Tweening.DOTween.timeScale = times;
+
+        /// <summary>Every running animation is this many seconds further: each works out its frame from the time of its last one.</summary>
+        internal static void AdvanceAnimations(float seconds)
+        {
+            var running = Il2Cpp.hci.eayw;
+            for (int i = 0; running != null && i < running.Count; i++)
+            {
+                var animator = running[i];
+                if (animator != null) animator.eawi -= seconds;
+            }
+        }
 
         /// <summary>Monsters and summons have negative ids; a player's summons are on the player's side.</summary>
         private static bool IsEnemy(Il2Cpp.fdz fight, long fighter)
