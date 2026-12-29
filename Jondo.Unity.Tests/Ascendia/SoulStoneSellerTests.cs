@@ -99,6 +99,8 @@ public sealed class SoulStoneSellerTests
         Assert.Null(TokenShops.Of(seller.Npc) is { TokenGid: > 0 } tokens ? tokens : null);
         Assert.All(Stones, s => Assert.True(NpcShops.UnitBuyBackOf(s) < NpcShops.PriceOf(seller.Npc, s)));
         Assert.Equal([50L, 100, 150, 190, 1000], Stones.Select(s => (long)SoulCapture.PowerOf(Equipment.ParseEffects(NpcShops.EffectsOf(s))).MaxLevel));
+        // The owner wants the perfect ones only: those that never fail.
+        Assert.All(Stones, s => Assert.Equal(100, SoulCapture.PowerOf(Equipment.ParseEffects(NpcShops.EffectsOf(s))).Chance));
     }
 
     [Fact]
