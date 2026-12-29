@@ -53,9 +53,11 @@ public sealed class OpenDungeonsTests : IDisposable
         }
     }
 
-    private static void GiveKey(ClientPipe p, DungeonManager.Dungeon dungeon)
+    private static void GiveKey(ClientPipe p, DungeonManager.Dungeon dungeon) => GiveItem(p, dungeon.Required[^1].Item);
+
+    private static void GiveItem(ClientPipe p, int item)
     {
-        Assert.True(DatabaseManager.InsertCharacterItem(DatabaseManager.NextItemUid(), Character, dungeon.Required[^1].Item, 1, Equipment.Bag, null));
+        Assert.True(DatabaseManager.InsertCharacterItem(DatabaseManager.NextItemUid(), Character, item, 1, Equipment.Bag, null));
         Equipment.LoadFrom(p.Session);
     }
 
@@ -186,7 +188,7 @@ public sealed class OpenDungeonsTests : IDisposable
         QuestEngine.LoadFrom(Character);
 
         await TalkAsync(p, lorkos, map);
-        Assert.Equal([2844, 2842, 2840, 2835], p.Session.State.LastNpcReplies);
+        Assert.Equal([2842, 2840, 2835], p.Session.State.LastNpcReplies);
         await NpcHandler.ReplyAsync(p.Session, new(2840));
         Assert.Equal((3211L, map), (p.Session.State.LastNpcQuestion, p.Session.MapId));
         await NpcHandler.ReplyAsync(p.Session, new(2831));
@@ -199,9 +201,70 @@ public sealed class OpenDungeonsTests : IDisposable
         GiveKey(p, DungeonManager.Get(53)!);
         await NpcHandler.CloseAsync(p.Session);
         await TalkAsync(p, lorkos, map);
-        Assert.Equal([2844, 2842, 2841, 2835], p.Session.State.LastNpcReplies);
+        Assert.Equal([2842, 2841, 2835], p.Session.State.LastNpcReplies);
         await NpcHandler.ReplyAsync(p.Session, new(2841));
         Assert.Equal(DungeonManager.Get(53)!.FirstRoom, p.Session.MapId);
+    }
+
+    [Fact]
+    public async Task Lorkos_offers_the_keyring_only_where_it_still_opens_this_week()
+    {
+        const int lorkos = 783;
+        long map = OpenDungeons.MapOf(4);
+        try
+        {
+            foreach (int spent in new[] { 0, 53, 4 })
+            {
+                Clean();
+                await using var p = await ClientPipe.OpenAsync(Character, Character, map);
+                using var scope = SessionContext.Push(p.Session);
+                p.Session.State.CharacterLevel = 200;
+                QuestEngine.LoadFrom(Character);
+                foreach (int id in new[] { 4, 53 }) DungeonKeyring.RestoreFreeEntry(Character, id);
+                GiveItem(p, DungeonHandler.Keyring);
+                if (spent != 0) DungeonKeyring.SpendFreeEntry(Character, spent, DateTime.Now);
+                await TalkAsync(p, lorkos, map);
+                long[] offered = spent switch { 0 => [6610, 6625, 2835], 53 => [6610, 2840, 2835], _ => [2842, 6625, 2835] };
+                Assert.Equal(offered, p.Session.State.LastNpcReplies);
+            }
+        }
+        finally { foreach (int id in new[] { 4, 53 }) DungeonKeyring.RestoreFreeEntry(Character, id); }
+    }
+
+    /// <summary>No guardian anywhere offers the keyring to who has none, nor to who has spent its week there.</summary>
+    [Fact]
+    public async Task No_guardian_offers_a_keyring_that_would_not_open()
+    {
+        var wrong = new List<string>();
+        int asked = 0;
+        foreach (var dungeon in DungeonManager.All.Values.Where(d => d.OnKeyring && d.FirstRoom != 0))
+        {
+            long map = OpenDungeons.MapOf(dungeon.Id) is var open and not 0 ? open : dungeon.EntranceMapId;
+            foreach (int npc in Npcs.OnMap(map).Select(n => n.NpcId).Distinct().Where(n => DungeonDoor.For(n).Keyring != 0 && DungeonManager.AtEntrance(map, n)?.Id == dungeon.Id))
+            {
+                long reply = DungeonDoor.For(npc).Keyring;
+                foreach (bool owned in new[] { false, true })
+                {
+                    Clean();
+                    await using var p = await ClientPipe.OpenAsync(Character, Character, map);
+                    using var scope = SessionContext.Push(p.Session);
+                    p.Session.State.CharacterLevel = 200;
+                    QuestEngine.LoadFrom(Character);
+                    if (owned)
+                    {
+                        GiveItem(p, DungeonHandler.Keyring);
+                        DungeonKeyring.SpendFreeEntry(Character, dungeon.Id, DateTime.Now);
+                    }
+                    if (Npcs.OnMap(map).Count(n => n.NpcId == npc) != 1) continue;
+                    await TalkAsync(p, npc, map);
+                    asked++;
+                    if (p.Session.State.LastNpcReplies.Contains(reply)) wrong.Add($"{dungeon.Id} {dungeon.Name}, {npc}, owned {owned}");
+                }
+                DungeonKeyring.RestoreFreeEntry(Character, dungeon.Id);
+            }
+        }
+        Assert.True(asked > 100, $"{asked}");
+        Assert.Empty(wrong);
     }
 
     [Theory]

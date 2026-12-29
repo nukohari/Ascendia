@@ -18,8 +18,8 @@ namespace Jondo.Unity.Server.Ascendia
         public const string File = "ascendia/open_dungeons.json";
 
         internal sealed record Doorstep(int Dungeon, int Npc, long Map, int Cell, int Orientation, bool OwnExit = false, int[]? ExitFor = null);
-        /// <summary>What a guardian says on a map, by the message's id, and what he can be answered, by the reply's.</summary>
-        internal sealed record Talk(int Npc, long Map, Dictionary<long, string> Says, Dictionary<long, string> Answers);
+        /// <summary>What a guardian says on a map, by the message's id, what he can be answered, by the reply's, and the dungeon whose shut door a reply is for.</summary>
+        internal sealed record Talk(int Npc, long Map, Dictionary<long, string> Says, Dictionary<long, string> Answers, Dictionary<long, int>? Shut = null);
         private sealed record Listing(List<Doorstep> Doorsteps, List<Talk>? Talks = null);
 
         private static readonly JsonSerializerOptions Json = new()
@@ -55,6 +55,11 @@ namespace Jondo.Unity.Server.Ascendia
             => Talks.Value.FirstOrDefault(t => t.Npc == npc && t.Map == map) is { } talk && talk.Says.TryGetValue(question.MessageId, out string? says)
                 ? question with { DialogParams = [says, .. question.VisibleReplies.Where(r => talk.Answers.ContainsKey(r.ReplyId)).Select(r => $"{r.ReplyId}={talk.Answers[r.ReplyId]}")] }
                 : question;
+
+        /// <summary>Whether that reply of his is only for who cannot open its dungeon, and the character of the session can. By the map: his replies are worked out before he counts as the one spoken to.</summary>
+        internal static bool OpensInstead(Network.GameSession session, long map, long reply)
+            => Talks.Value.FirstOrDefault(t => t.Map == map && t.Shut?.ContainsKey(reply) == true)?.Shut is { } shut && shut.TryGetValue(reply, out int dungeon)
+               && !Handlers.DungeonHandler.NeitherKeyNorKeyring(session, dungeon);
 
         private static Listing Read()
         {

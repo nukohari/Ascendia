@@ -105,11 +105,12 @@ namespace Jondo.Unity.Server.Handlers
         /// <summary>
         /// Whether the keyring cannot open the door of the dungeon whose entrance this map is, for the
         /// character of the session: the dungeon is not on it, there is no keyring in the bag, or this
-        /// week's free entry is spent. False on a map that is no dungeon's entrance.
+        /// week's free entry is spent. False on a map that is no dungeon's entrance. A written reply that names
+        /// its dungeon (<paramref name="named"/>) is about that one: Lorkos keeps two.
         /// </summary>
-        public static bool KeyringCannotOpen(GameSession session, long mapId, int npcId = 0)
+        public static bool KeyringCannotOpen(GameSession session, long mapId, int npcId = 0, int named = 0)
         {
-            var dungeon = DungeonManager.AtEntrance(mapId, npcId);
+            var dungeon = named != 0 ? DungeonManager.Get(named) : DungeonManager.AtEntrance(mapId, npcId);
             if (dungeon == null || dungeon.FirstRoom == 0) return false;
 
             return !dungeon.OnKeyring
@@ -133,9 +134,18 @@ namespace Jondo.Unity.Server.Handlers
             return dungeon.Required.All(r => FindInBag(session, r.Item, r.Count) == 0);
         }
 
+        /// <summary>Whether the character of the session has neither the key of that dungeon nor a keyring that opens it now.</summary>
+        internal static bool NeitherKeyNorKeyring(GameSession session, int dungeonId)
+            => DungeonManager.Get(dungeonId) is { } dungeon && dungeon.Required.All(r => FindInBag(session, r.Item, r.Count) == 0)
+               && KeyringCannotOpen(session, 0, named: dungeonId);
+
         /// <summary>Those replies without the guardian's key and keyring ones that could not open his door now, on any line of his.</summary>
         internal static long[] WithoutShutDoors(GameSession session, int npcId, long mapId, long[] replies)
-            => replies.Where(r => !KeyringOfferedForNothing(session, npcId, mapId, r) && !KeyOfferedForNothing(session, npcId, mapId, r)).ToArray();
+            => replies.Where(r => NamesItsDungeon(npcId, mapId, r) || !KeyringOfferedForNothing(session, npcId, mapId, r) && !KeyOfferedForNothing(session, npcId, mapId, r)).ToArray();
+
+        /// <summary>Whether that reply is written with the dungeon it opens: whether it could was asked of that one already (NpcHandler.ChoiceBlocker).</summary>
+        private static bool NamesItsDungeon(int npcId, long mapId, long reply)
+            => NpcDialogues.For(npcId, mapId)?.Lines.Any(line => line.Choices.Any(c => c.Reply == reply && c.Dungeon != 0 && c.Door.Length > 0 && c.Criterion.Length > 0)) == true;
 
         /// <summary>
         /// The player has answered the guardian of a dungeon. Try to let them in.
