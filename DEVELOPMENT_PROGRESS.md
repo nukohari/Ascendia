@@ -534,6 +534,32 @@ and `Ascendia/KeyDrops.cs` reads it again when it changes. The window of a group
 
 `KeyDropsTests` checks that every key has monsters in the open, and the rate over 6,000 monsters. **Not tried in the real client yet.**
 
+## Revoke, who sells soul stones
+
+The owner asked on 2026-12-29 for an NPC in every dungeon's boss room who sells every size of soul stone for kamas, drew him and named
+him Revoke. He has one line in `content/ascendia/characters.json` with `"rooms": "bosses"`: `Ascendia/BossRooms.cs` finds the rooms and a
+free cell in each that closes nobody's way, and `"cells": { "map": cell }` there puts him elsewhere on a map. Talking to him gives his
+greeting, and buying opens the game's own shop at once.
+
+| Soul stone (item) | Captures up to level | Kamas |
+|---|---|---|
+| Small (9686) | 50 | 500 |
+| Medium (9687) | 100 | 2,000 |
+| Large (9688) | 150 | 5,000 |
+| Huge (9689) | 190 | 10,000 |
+| Gigantic (9690) | any | 20,000 |
+
+- The prices and his words are Claude's. The prices are in `content/npcs/shops.json` (NPC 5231), read when the server starts.
+- The stones still ask for the Soul Capture spell to be worn, which the Volatile Spirit teaches after the Kwakwa's Nest.
+
+**Soul splinters no longer drop**, by the owner's wish of the same day: `"enabled": false` in `content/fights/level_drops.json`. 84 recipes
+use them and cannot be made once a player has none left, the splinters' own four among them: the soul stones Revoke sells, the
+recall and city potions, the uchronic elixirs, the perceptor potions, the prismaradites, the impregnated kibbles, the heroic soul stone and
+the archmonster-seeking fairy. The level 180 quest that needs 25 Majestic splinters (1782, objective 11498) cannot be finished either.
+
+`SoulStoneSellerTests` looks at every boss room and buys a stone, and `Ascendia.Smoke` buys one over the real sockets. **Not tried in the
+real client yet.**
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are
