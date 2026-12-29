@@ -173,6 +173,37 @@ public sealed class OpenDungeonsTests : IDisposable
         }
     }
 
+    [Fact]
+    public async Task Lorkos_asks_which_of_the_two_and_each_needs_its_own_key()
+    {
+        const int lorkos = 783;
+        long map = OpenDungeons.MapOf(4);
+        Assert.Equal(map, OpenDungeons.MapOf(53));
+        Assert.Equal((-42, -17), (MapManager.GetMapInfo(map)!.PosX, MapManager.GetMapInfo(map)!.PosY));
+        await using var p = await ClientPipe.OpenAsync(Character, Character, map);
+        using var scope = SessionContext.Push(p.Session);
+        p.Session.State.CharacterLevel = 200;
+        QuestEngine.LoadFrom(Character);
+
+        await TalkAsync(p, lorkos, map);
+        Assert.Equal([2844, 2842, 2840, 2835], p.Session.State.LastNpcReplies);
+        await NpcHandler.ReplyAsync(p.Session, new(2840));
+        Assert.Equal((3211L, map), (p.Session.State.LastNpcQuestion, p.Session.MapId));
+        await NpcHandler.ReplyAsync(p.Session, new(2831));
+        Assert.Equal(3204, p.Session.State.LastNpcQuestion);
+        var asked = new Game.NpcDialogQuestionEvent(3204, p.Session.State.LastNpcReplies.Select(id => new Game.VisibleReply((int)id, [])).ToArray(), []);
+        Assert.Equal(["2842=The Minotoror.", "2840=The Minotot.", "2835=Not now, thank you."], OpenDungeons.InHisWords(lorkos, map, asked).DialogParams.Skip(1));
+        Assert.Same(asked, OpenDungeons.InHisWords(lorkos, map + 1, asked));
+
+        // The Minotot's key opens the Minotot's room and not the other.
+        GiveKey(p, DungeonManager.Get(53)!);
+        await NpcHandler.CloseAsync(p.Session);
+        await TalkAsync(p, lorkos, map);
+        Assert.Equal([2844, 2842, 2841, 2835], p.Session.State.LastNpcReplies);
+        await NpcHandler.ReplyAsync(p.Session, new(2841));
+        Assert.Equal(DungeonManager.Get(53)!.FirstRoom, p.Session.MapId);
+    }
+
     [Theory]
     [InlineData(3, 774)]   // Lord Crow, without the three feathers
     [InlineData(4, 783)]   // the Minotoror, without the two relics

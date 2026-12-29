@@ -18,14 +18,17 @@ namespace Jondo.Unity.Server.Ascendia
         public const string File = "ascendia/open_dungeons.json";
 
         internal sealed record Doorstep(int Dungeon, int Npc, long Map, int Cell, int Orientation, bool OwnExit = false, int[]? ExitFor = null);
-        private sealed record Listing(List<Doorstep> Doorsteps);
+        /// <summary>What a guardian says on a map, by the message's id, and what he can be answered, by the reply's.</summary>
+        internal sealed record Talk(int Npc, long Map, Dictionary<long, string> Says, Dictionary<long, string> Answers);
+        private sealed record Listing(List<Doorstep> Doorsteps, List<Talk>? Talks = null);
 
         private static readonly JsonSerializerOptions Json = new()
         {
             PropertyNameCaseInsensitive = true, ReadCommentHandling = JsonCommentHandling.Skip, AllowTrailingCommas = true,
         };
 
-        private static Lazy<IReadOnlyList<Doorstep>> _all = new(Read);
+        private static Lazy<IReadOnlyList<Doorstep>> _all = new(() => Read().Doorsteps);
+        private static readonly Lazy<IReadOnlyList<Talk>> Talks = new(() => Read().Talks ?? []);
 
         internal static IReadOnlyList<Doorstep> All => _all.Value;
 
@@ -47,20 +50,28 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>The guardians to place beside the original game's, one for all the dungeons he keeps on a map.</summary>
         internal static IEnumerable<Doorstep> Guardians => All.DistinctBy(d => (d.Npc, d.Map));
 
-        private static IReadOnlyList<Doorstep> Read()
+        /// <summary>That question as the guardian puts it, for AscendiaTalk.cs of JondoFix; a reply without words of ours keeps the client's.</summary>
+        internal static Protocol.Game.NpcDialogQuestionEvent InHisWords(int npc, long map, Protocol.Game.NpcDialogQuestionEvent question)
+            => Talks.Value.FirstOrDefault(t => t.Npc == npc && t.Map == map) is { } talk && talk.Says.TryGetValue(question.MessageId, out string? says)
+                ? question with { DialogParams = [says, .. question.VisibleReplies.Where(r => talk.Answers.ContainsKey(r.ReplyId)).Select(r => $"{r.ReplyId}={talk.Answers[r.ReplyId]}")] }
+                : question;
+
+        private static Listing Read()
         {
             string path = Paths.ContentFile(File);
-            try { return System.IO.File.Exists(path) ? Parse(System.IO.File.ReadAllText(path)) : []; }
+            try { return System.IO.File.Exists(path) ? ParseAll(System.IO.File.ReadAllText(path)) : new([]); }
             catch (Exception ex) when (ex is JsonException or IOException or UnauthorizedAccessException)
             {
                 Console.WriteLine($"[Ascendia] {File} could not be read, so those dungeons keep only their own door: {ex.Message}");
-                return [];
+                return new([]);
             }
         }
 
-        internal static IReadOnlyList<Doorstep> Parse(string text) => JsonSerializer.Deserialize<Listing>(text, Json)?.Doorsteps ?? [];
+        internal static IReadOnlyList<Doorstep> Parse(string text) => ParseAll(text).Doorsteps;
+
+        private static Listing ParseAll(string text) => JsonSerializer.Deserialize<Listing>(text, Json) is { Doorsteps: not null } listing ? listing : new([]);
 
         internal static void UseForTests(IReadOnlyList<Doorstep>? rows)
-            => _all = rows == null ? new(Read) : new(() => rows);
+            => _all = rows == null ? new(() => Read().Doorsteps) : new(() => rows);
     }
 }

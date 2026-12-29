@@ -945,7 +945,8 @@ namespace Jondo.Unity.Server.Handlers
             }
             session.State.LastNpcQuestion = question;
             session.State.LastNpcReplies = replies.ToList();
-            return session.SendAsync(new Game.NpcDialogQuestionEvent(checked((int)question), replies.Select(Visible).ToArray(), lineParameters ?? []));
+            return session.SendAsync(Ascendia.OpenDungeons.InHisWords(session.State.OpenDialogueNpcId, session.State.MapId,
+                new Game.NpcDialogQuestionEvent(checked((int)question), replies.Select(Visible).ToArray(), lineParameters ?? [])));
         }
 
         /// <summary>The whole hours, rounded up, until the next daily turn (QuestResets), at least one.</summary>
