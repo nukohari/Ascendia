@@ -23,11 +23,11 @@ namespace JondoFix
     internal static partial class AscendiaHud
     {
         private const string Dungeons = "dungeons";
-        private const float DungeonsWide = 1124f, DungeonsHigh = 790f, ListWide = 430f, Portrait = 44f, HallHigh = 216f;
+        private const float DungeonsWide = 1124f, DungeonsHigh = 790f, ListWide = 430f, Portrait = 44f, HallHigh = 202f;
         private static readonly (string Name, int From, int To)[] Bands =
             { ("All", 0, int.MaxValue), ("1-50", 0, 50), ("51-100", 51, 100), ("101-150", 101, 150), ("151-200", 151, int.MaxValue) };
-        private static readonly Color Edge = new Color(0.263f, 0.298f, 0.525f), Deep = new Color(0.078f, 0.09f, 0.188f), Raised = new Color(0.102f, 0.118f, 0.243f),
-                                      AchievementTile = new Color(0.137f, 0.157f, 0.314f), Open = new Color(0.56f, 0.89f, 0.42f), Shut = new Color(0.36f, 0.385f, 0.55f);
+        private static readonly Color Edge = new Color(0.06f, 0.42f, 0.47f), Deep = new Color(0f, 0.09f, 0.153f), Raised = new Color(0.012f, 0.122f, 0.192f),
+                                      AchievementTile = new Color(0.03f, 0.18f, 0.267f), Open = new Color(0.56f, 0.89f, 0.42f), Shut = new Color(0.36f, 0.385f, 0.55f);
 
         private sealed class DungeonRow
         {
@@ -378,26 +378,16 @@ namespace JondoFix
             var hall = new VisualElement();
             hall.style.height = new StyleLength(HallHigh);
             hall.style.flexShrink = new StyleFloat(0f);
-            hall.style.alignItems = new StyleEnum<Align>(Align.Center);
-            hall.style.paddingTop = new StyleLength(52f);
             AscendiaArt.Back(hall, "dungeon_hall", Raised);
             _dungeonCard.Add(hall);
-            var ring = new VisualElement();
-            ring.style.width = ring.style.height = new StyleLength(94f);
-            ring.style.flexShrink = new StyleFloat(0f);
-            ring.style.alignItems = new StyleEnum<Align>(Align.Center);
-            ring.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            Round(ring, 47f);
-            AscendiaArt.Back(ring, "dungeon_ring", Deep);
-            hall.Add(ring);
-            BossPicture(ring, row.Portrait, 66f);
-            Centred(hall, row.Name, 22f, Color.white, true).style.marginTop = new StyleLength(4f);
+            // Where the picture has its circle and had its stars, whatever size it is shown at.
+            BossPicture(Within(hall, 14.7f, 46.9f), row.Portrait, 68f);
             if (row.Stars > 0)
             {
-                var stars = AdminItemsUi.Row();
-                hall.Add(stars);
-                for (int i = 0; i < 5; i++) DungeonIcon(stars, i < row.Stars ? "dungeon_star" : "dungeon_star_empty", 18f, i < 4 ? 4f : 0f);
+                var stars = Within(hall, 66.9f, 10f);
+                for (int i = 0; i < 5; i++) DungeonIcon(stars, i < row.Stars ? "dungeon_star" : "dungeon_star_none", 19f, i < 4 ? 6f : 0f);
             }
+            Centred(Within(hall, 80f, 17f), row.Name, 22f, Color.white, true);
 
             var into = new VisualElement();
             into.style.flexGrow = new StyleFloat(1f);
@@ -463,6 +453,21 @@ namespace JondoFix
             _dungeonHint.style.justifyContent = new StyleEnum<Justify>(Justify.FlexEnd);
             into.Add(_dungeonHint);
             Hint();
+        }
+
+        /// <summary>A strip across the hall, its top and height in hundredths of it, with what it holds in the middle.</summary>
+        private static VisualElement Within(VisualElement hall, float top, float high)
+        {
+            var strip = AdminItemsUi.Row();
+            strip.pickingMode = PickingMode.Ignore;
+            strip.style.position = new StyleEnum<Position>(Position.Absolute);
+            strip.style.left = strip.style.right = new StyleLength(0f);
+            strip.style.top = new StyleLength(new Length(top, LengthUnit.Percent));
+            strip.style.height = new StyleLength(new Length(high, LengthUnit.Percent));
+            strip.style.alignItems = new StyleEnum<Align>(Align.Center);
+            strip.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            hall.Add(strip);
+            return strip;
         }
 
         private static void Hint()
