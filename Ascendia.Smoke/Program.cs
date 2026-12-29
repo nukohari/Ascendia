@@ -697,7 +697,7 @@ await Step("forge: its window tells the recipes and the gear, and takes nothing 
     var (left, _) = await Host.PostAsync("ascendia/forge", new { token = anaToken, @do = "leave" });
     var (wrong, _) = await Host.PostAsync("ascendia/forge", new { token = anaToken, @do = "melt" });
     Failure.Unless(left == HttpStatusCode.OK && wrong == HttpStatusCode.BadRequest, $"leaving was answered {left}, nonsense {wrong}");
-    return $"{recipes} recipes and {open.GetProperty("gear").GetProperty("pieces").GetArrayLength()} pieces of gear";
+    return $"{recipes} recipes and {open.GetProperty("gear").GetProperty("pieces").GetArrayLength()} worn pieces of gear";
 });
 await Step("one account per address: the place is free once the first player leaves", async () =>
 {

@@ -23,7 +23,7 @@ namespace Jondo.Unity.Server.Network
 
         /// <summary>
         /// { do, recipe, piece, rarity }: the Ascended Forge, after doing what is asked: "open" as its window opens, "craft" a
-        /// recipe, "ascend" a piece of gear with the shards of a rarity, and "leave". Without "do" it only tells; "piece" is
+        /// recipe, "ascend" a worn piece of gear with the shards of a rarity, and "leave". Without "do" it only tells; "piece" is
         /// the one whose figures to tell.
         /// </summary>
         private static Respuesta Forge(string cuerpo, long account)
@@ -47,7 +47,7 @@ namespace Jondo.Unity.Server.Network
                     var done = what switch
                     {
                         "craft" => ForgeWindow.CraftAsync(me, recipe).GetAwaiter().GetResult(),
-                        "ascend" => GearForge.ForgeAsync(me, piece, rarity).GetAwaiter().GetResult(),
+                        "ascend" => ForgeWindow.AscendAsync(me, piece, rarity).GetAwaiter().GetResult(),
                         _ => new ForgeResult(true, ""),
                     };
                     return Bien(ForgeWindow.Of(me, done, piece, what == "open" ? ForgeWindow.FirstOf(me) : ""));

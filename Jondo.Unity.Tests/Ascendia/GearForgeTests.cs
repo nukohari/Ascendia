@@ -231,7 +231,7 @@ public sealed class GearForgeTests : IDisposable
     }
 
     [Fact]
-    public async Task The_window_ascends_a_worn_piece_where_it_is_and_one_of_the_bag_apart()
+    public async Task The_window_has_only_worn_gear_and_ascends_it_where_it_is()
     {
         var me = Playing();
         long worn = Piece(me, "[[125,40,0,0],[111,1,0,0]]"), stack = Piece(me, "[[118,10,0,0]]", 2);
@@ -239,21 +239,20 @@ public sealed class GearForgeTests : IDisposable
         Sql($"UPDATE CharacterItems SET Position = 2 WHERE CharacterId = {Me} AND Uid = {worn};");
         Equipment.LoadFrom(me);
         var gear = Window(me, worn).GetProperty("gear");
-        Assert.Equal([(worn, true, 1), (stack, false, 2)], gear.GetProperty("pieces").EnumerateArray()
-            .Select(p => (p.GetProperty("uid").GetInt64(), p.GetProperty("worn").GetBoolean(), p.GetProperty("count").GetInt32())));
+        Assert.Equal(worn, gear.GetProperty("pieces").EnumerateArray().Single().GetProperty("uid").GetInt64());
         var lines = gear.GetProperty("piece").GetProperty("lines").EnumerateArray().ToList();
         // What it would be is what it becomes, and the AP is not among what grows.
         Assert.Equal(("40", "42", 5), (lines[0].GetProperty("now").GetString(), lines[0].GetProperty("then")[0].GetString(), lines[0].GetProperty("then").GetArrayLength()));
         Assert.Equal(("1", 0), (lines[1].GetProperty("now").GetString(), lines[1].GetProperty("then").GetArrayLength()));
 
-        Assert.True((await GearForge.ForgeAsync(me, worn, "common")).Done);
-        Assert.True((await GearForge.ForgeAsync(me, stack, "common")).Done);
+        Assert.True((await ForgeWindow.AscendAsync(me, worn, "common")).Done);
+        Assert.False((await ForgeWindow.AscendAsync(me, stack, "common")).Done);
         Equipment.LoadFrom(me);
         var piece = Equipment.ByUid(me, worn)!;
-        Assert.Equal((2, 42L, "common", 50), (piece.Position, Gives(piece, Vitality), GearForge.TierOf(piece.Effects)!.Rarity, Held(me, Common)));
-        Assert.Equal([(1, 10L), (1, 11L)], Equipment.All(me).Where(i => i.Template == SmallRing && i.Uid != worn).Select(i => (i.Quantity, Gives(i, Strength))).Order());
+        Assert.Equal((2, 42L, "common", 250), (piece.Position, Gives(piece, Vitality), GearForge.TierOf(piece.Effects)!.Rarity, Held(me, Common)));
+        Assert.Equal((2, 10L), (Equipment.ByUid(me, stack)!.Quantity, Gives(Equipment.ByUid(me, stack)!, Strength)));
         // Ascended ones can't be chosen any more.
-        Assert.Equal(stack, Window(me, worn).GetProperty("gear").GetProperty("pieces").EnumerateArray().Single().GetProperty("uid").GetInt64());
+        Assert.Empty(Window(me, worn).GetProperty("gear").GetProperty("pieces").EnumerateArray());
     }
 
     [Fact]

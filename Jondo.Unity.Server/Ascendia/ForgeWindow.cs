@@ -9,7 +9,7 @@ namespace Jondo.Unity.Server.Ascendia
 {
     /// <summary>
     /// What JondoFix's window of the Ascended Forge shows (its AscendiaForge.cs): what each Ascended Dofus takes, how much of
-    /// it the character has and what it gives at each rank; and the gear that can be made Ascended, with what the shards of
+    /// it the character has and what it gives at each rank; and the worn gear that can be made Ascended, with what the shards of
     /// each rarity would make of the chosen piece. Every word and figure is the server's, but for the names of the game's items.
     /// </summary>
     /// <remarks>
@@ -56,6 +56,11 @@ namespace Jondo.Unity.Server.Ascendia
             return result;
         }
 
+        /// <summary>Makes a worn piece Ascended. One that was taken off meanwhile stays as it is.</summary>
+        internal static async Task<ForgeResult> AscendAsync(GameSession session, long piece, string rarity)
+            => Equipment.ByUid(session, piece) is { } worn && Equipment.IsWorn(worn.Position) ? await GearForge.ForgeAsync(session, piece, rarity)
+                : new(false, "Put on the piece you want to ascend.");
+
         /// <summary>What to open on: the first recipe that can be made, or the last one still to be made, or the gear.</summary>
         internal static string FirstOf(GameSession session)
             => !AscendedForge.Enabled ? Gear : (GearForge.Anvil.Next(session) ?? Figures.Recipes.LastOrDefault(r => !Made(session, r)))?.Id ?? Gear;
@@ -69,8 +74,8 @@ namespace Jondo.Unity.Server.Ascendia
         {
             session.State.ForgeSeenAt = DateTime.UtcNow;
             string? hindrance = AscendiaTutorial.ForgeNotice(session) ?? AscensionShards.Hindrance(session);
-            var pieces = !GearForge.Enabled ? [] : Equipment.All(session).Where(i => GearForge.IsAtHand(i) && GearForge.Fits(i))
-                .OrderByDescending(i => Equipment.IsWorn(i.Position)).ThenByDescending(i => Forgemagic.TemplateOf(i.Template)?.Level ?? 0).ThenBy(i => i.Template).ThenBy(i => i.Uid).ToList();
+            // Only what is worn: a bag can hold hundreds of pieces.
+            var pieces = !GearForge.Enabled ? [] : Equipment.All(session).Where(i => Equipment.IsWorn(i.Position) && GearForge.Fits(i)).OrderBy(i => i.Position).ToList();
             return new
             {
                 done = done.Done,
@@ -85,7 +90,7 @@ namespace Jondo.Unity.Server.Ascendia
                     {
                         id = t.Tier.Rarity, name = t.Rarity.Name, percent = t.Tier.Percent, cost = t.Tier.Cost, held = AscensionShards.Held(session, t.Rarity.Shard),
                     }),
-                    pieces = pieces.Select(p => new { uid = p.Uid, item = p.Template, count = p.Quantity, worn = Equipment.IsWorn(p.Position) }),
+                    pieces = pieces.Select(p => new { uid = p.Uid, item = p.Template }),
                     piece = pieces.FirstOrDefault(p => p.Uid == piece) is { } one ? new { uid = one.Uid, lines = LinesOf(one) } : null,
                 },
             };

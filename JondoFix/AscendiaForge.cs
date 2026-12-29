@@ -13,7 +13,7 @@ namespace JondoFix
 {
     /// <summary>
     /// The Ascended Forge's window: the Ascended Dofus and the gear on the left. On the right either one Dofus, with what it
-    /// takes, what the character has of it and what it gives at each rank; or the character's gear, where a piece and the
+    /// takes, what the character has of it and what it gives at each rank; or the gear the character wears, where a piece and the
     /// shards of a rarity are chosen and the piece is shown as it would be.
     /// </summary>
     /// <remarks>
@@ -37,9 +37,6 @@ namespace JondoFix
         private static long _forgePiece;
         private static float _forgeAskedAt, _forgeConfirmedAt, _hurryUntil;
         private static VisualElement _forgeRows, _forgeCard;
-        /// <summary>The pieces of gear, and where they were scrolled to until the new list has its place.</summary>
-        private static ScrollView _forgeList;
-        private static Vector2? _forgeScrolled;
 
         /// <summary>The client's talk window closed.</summary>
         internal static void TalkEnded() => _hurryUntil = Time.realtimeSinceStartup + HurryFor;
@@ -66,8 +63,6 @@ namespace JondoFix
             _forgeText = _forgeSaid = _forgeDrawn = _forgeConfirm = "";
             _forgeRank = 0;
             _forgePiece = 0;
-            _forgeList = null;
-            _forgeScrolled = null;
             _forgeDoing = false;
             _forgeTurn++;
             _forgeWasOpen = true;
@@ -84,11 +79,6 @@ namespace JondoFix
                 _forgeTurn++;
                 AskForge("leave");
                 return;
-            }
-            if (_forgeScrolled is { } at && _forgeList != null && _forgeList.contentContainer.layout.height > 0f)
-            {
-                _forgeList.scrollOffset = at;
-                _forgeScrolled = null;
             }
             if (_forgeConfirm.Length > 0 && Time.realtimeSinceStartup - _forgeConfirmedAt > ConfirmFor)
             {
@@ -147,7 +137,7 @@ namespace JondoFix
                     _forgeText = body;
                     if (_forgeOn.Length == 0) _forgeOn = all.GetProperty("chosen").GetString() ?? "";
                     if (!Known(all, _forgeOn)) _forgeOn = all.GetProperty("recipes").EnumerateArray().Select(r => r.GetProperty("id").GetString()).FirstOrDefault() ?? Gear;
-                    // Ascended, sold or put away: it can't be chosen any more.
+                    // Ascended or taken off: it can't be chosen any more.
                     if (_forgePiece != 0 && !PiecesOf(all).Any(p => p.GetProperty("uid").GetInt64() == _forgePiece)) _forgePiece = 0;
                     DrawForge();
                 });
@@ -416,37 +406,20 @@ namespace JondoFix
             var tiers = gear.GetProperty("tiers").EnumerateArray().ToList();
             string note = gear.GetProperty("note").GetString() ?? "";
 
-            Heading(into, "Choose a piece", 0f);
+            Heading(into, "Choose a piece you are wearing", 0f);
             var well = Well(into);
             well.style.marginTop = new StyleLength(0f);
-            well.style.height = new StyleLength(132f);
-            well.style.paddingRight = new StyleLength(4f);
+            well.style.height = new StyleLength(72f);
             if (pieces.Count == 0)
             {
-                Words(well, "You have no gear that can be made stronger. Dofus, pets and pieces that are Ascended already can't be.", 15f, Faint, ForgeAbout - 30f);
+                Words(well, "Put on the piece you want to ascend. Dofus, pets and pieces that are Ascended already can't be.", 15f, Faint, ForgeAbout - 30f);
                 ForgeFoot(into, "Ascend", false, note, Gold, false, () => { });
                 return;
             }
-            var list = new ScrollView(ScrollViewMode.Vertical);
-            list.style.flexGrow = new StyleFloat(1f);
-            list.style.flexBasis = new StyleLength(0f);
-            well.Add(list);
-            VisualElement row = null;
-            const int across = 10;
-            for (int i = 0; i < pieces.Count; i++)
-            {
-                if (i % across == 0)
-                {
-                    row = AdminItemsUi.Row();
-                    row.style.flexShrink = new StyleFloat(0f);
-                    row.style.marginBottom = new StyleLength(6f);
-                    list.Add(row);
-                }
-                row.Add(Piece(pieces[i]));
-            }
-            // Where it was scrolled to stays: TickForge puts it there once the lines have their places.
-            if (_forgeList != null) _forgeScrolled ??= _forgeList.scrollOffset;
-            _forgeList = list;
+            // There are nine places for gear, and they fit in one line.
+            var row = AdminItemsUi.Row();
+            well.Add(row);
+            foreach (var piece in pieces) row.Add(Piece(piece));
 
             var chosen = pieces.FirstOrDefault(p => p.GetProperty("uid").GetInt64() == _forgePiece);
             if (chosen.ValueKind != JsonValueKind.Object)
@@ -456,7 +429,7 @@ namespace JondoFix
             }
             int item = chosen.GetProperty("item").GetInt32();
             var data = DataOf(item);
-            ForgeHead(into, ItemPicture(item, 64f), 80f, data?.name ?? "", $"Level {data?.level ?? 0}." + (chosen.GetProperty("worn").GetBoolean() ? " You are wearing it." : ""));
+            ForgeHead(into, ItemPicture(item, 64f), 80f, data?.name ?? "", $"Level {data?.level ?? 0}.");
 
             Heading(into, "Choose the shards", 0f);
             var row2 = AdminItemsUi.Row();
@@ -523,7 +496,6 @@ namespace JondoFix
         {
             long uid = piece.GetProperty("uid").GetInt64();
             bool on = uid == _forgePiece;
-            int count = piece.GetProperty("count").GetInt32();
             var place = new VisualElement();
             place.style.width = place.style.height = new StyleLength(54f);
             place.style.flexShrink = new StyleFloat(0f);
@@ -533,20 +505,6 @@ namespace JondoFix
             Round(place, 5f);
             Light(place, on ? "slot_chosen" : "slot", on ? Chosen : Tile, "slot_chosen", TileLit);
             place.Add(ItemPicture(piece.GetProperty("item").GetInt32(), 44f));
-            string mark = piece.GetProperty("worn").GetBoolean() ? "worn" : count > 1 ? $"x{Number(count)}" : "";
-            if (mark.Length > 0)
-            {
-                var label = new VisualElement();
-                label.pickingMode = PickingMode.Ignore;
-                label.style.position = new StyleEnum<Position>(Position.Absolute);
-                label.style.right = new StyleLength(3f);
-                label.style.bottom = new StyleLength(2f);
-                label.style.paddingLeft = label.style.paddingRight = new StyleLength(3f);
-                label.style.backgroundColor = new StyleColor(new Color(0f, 0f, 0f, 0.65f));
-                Round(label, 3f);
-                Line(label, mark, 11f, Gold);
-                place.Add(label);
-            }
             if (!on) OnPress(place, () =>
             {
                 if (_forgeDoing) return;
