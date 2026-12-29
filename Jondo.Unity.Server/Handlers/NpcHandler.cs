@@ -189,27 +189,33 @@ namespace Jondo.Unity.Server.Handlers
         }
 
         /// <summary>The whole catalogue, in one go, which is how the real server sends it.</summary>
-        private static async Task OpenShopAsync(GameSession session, Npcs.Spawn npc)
+        private static Task OpenShopAsync(GameSession session, Npcs.Spawn npc) => OpenShopAsync(session, npc.ContextualId, npc.NpcId);
+
+        /// <summary>Whether that seller stands on the map: an NPC of the game, or one of Ascendia's characters with a shop.</summary>
+        private static bool SellerIsOn(long mapId, long seller)
+            => Npcs.Find(mapId, seller) != null || Ascendia.AscendiaCharacters.Find(mapId, seller) is { Sells: true };
+
+        internal static async Task OpenShopAsync(GameSession session, long seller, int npcId)
         {
             var subscribedDays = new Lazy<double>(ShopSubscriptionDays);
-            var catalogue = NpcShops.CatalogueFor(npc.NpcId,
+            var catalogue = NpcShops.CatalogueFor(npcId,
                 criterion => PlayerCriteria.Met(criterion, SessionContext.State.MapId), () => subscribedDays.Value);
             if (catalogue.Count == 0)
             {
-                Console.WriteLine($"[NPC] {npc.NpcId} has no available shop items.");
+                Console.WriteLine($"[NPC] {npcId} has no available shop items.");
                 return;
             }
 
-            OpenShop = npc.ContextualId;
-            OpenShopNpc = npc.NpcId;
+            OpenShop = seller;
+            OpenShopNpc = npcId;
 
             // If this vendor charges in tokens, the client is told which the currency is. Without
             // this f3 does not travel and the client draws the price in kamas, which is the usual.
-            var tokenShop = TokenShops.Of(npc.NpcId);
-            await session.SendAsync(ShopCatalogue(npc.ContextualId, catalogue, tokenShop, npc.NpcId));
+            var tokenShop = TokenShops.Of(npcId);
+            await session.SendAsync(ShopCatalogue(seller, catalogue, tokenShop, npcId));
 
             string moneda = tokenShop == null ? "kamas" : $"token {tokenShop.TokenGid}";
-            Console.WriteLine($"[NPC] Shop of {npc.NpcId}: {catalogue.Count} items, paid in {moneda}.");
+            Console.WriteLine($"[NPC] Shop of {npcId}: {catalogue.Count} items, paid in {moneda}.");
         }
 
         internal static Game.ExchangeNpcShopStartedEvent ShopCatalogue(long seller, IEnumerable<int> gids, TokenShops.Shop? tokens, int npcId)
@@ -2646,7 +2652,7 @@ namespace Jondo.Unity.Server.Handlers
             // in the seven places a map change comes from -- walking, zaap, zaapi, dungeon door, house,
             // anomaly, end of fight -- is remembering seven times; this is once and does not depend on
             // the way out.
-            if (Managers.Npcs.Find(session.MapId, OpenShop) == null)
+            if (!SellerIsOn(session.MapId, OpenShop))
             {
                 Console.WriteLine($"[NPC] Vendor {OpenShopNpc} is not on map " +
                                   $"{session.MapId}: the shop closes.");
@@ -2793,7 +2799,7 @@ namespace Jondo.Unity.Server.Handlers
         {
             using var actor = SessionContext.Push(session); // Equipment and the database inventory mirror use the current character.
 
-            if (OpenShop == 0 || Managers.Npcs.Find(SessionContext.State.MapId, OpenShop) == null)
+            if (OpenShop == 0 || !SellerIsOn(SessionContext.State.MapId, OpenShop))
             {
                 Console.WriteLine($"[NPC] A sale with no vendor open on map {SessionContext.State.MapId}.");
                 Forget();

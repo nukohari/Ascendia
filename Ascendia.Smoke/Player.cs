@@ -200,6 +200,7 @@ internal sealed class Player(IPAddress? from = null) : IDisposable
                 Kamas = b.Kamas;
                 foreach (var o in b.Objects) Bag[o.Item.Uid] = (o.Item.Gid, o.Position);
                 break;
+            case KamasUpdateEvent k: Kamas = k.Quantity; break;
             case ObjectMovementEvent o when Bag.TryGetValue(o.ObjectUid, out var had): Bag[o.ObjectUid] = (had.Gid, o.Position); break;
             case CharacterCharacteristicsEvent s: Experience = s.Stats.Experience; break;
             case FightFighterShowEvent f: Stand(f.Information); break;

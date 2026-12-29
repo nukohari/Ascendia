@@ -41,6 +41,7 @@ namespace Jondo.Unity.Server.Managers
         }
 
         private static List<Row>? _rows;
+        private static bool _enabled = true;
         private static readonly object _lock = new();
 
         /// <summary>The rows, read once.</summary>
@@ -52,12 +53,14 @@ namespace Jondo.Unity.Server.Managers
                 {
                     if (_rows != null) return _rows;
                     var rows = new List<Row>();
+                    _enabled = true;
                     try
                     {
                         string path = Paths.ContentFile(AuthoredFile);
                         if (File.Exists(path))
                         {
                             using var doc = JsonDocument.Parse(File.ReadAllText(path));
+                            _enabled = !doc.RootElement.TryGetProperty("enabled", out var enabled) || enabled.GetBoolean();
                             foreach (var row in doc.RootElement.GetProperty("drops").EnumerateArray())
                             {
                                 rows.Add(new Row
@@ -81,9 +84,9 @@ namespace Jondo.Unity.Server.Managers
             }
         }
 
-        /// <summary>The (item, percent) rows a monster of this level rolls.</summary>
+        /// <summary>The (item, percent) rows a monster of this level rolls; none while the file says "enabled": false.</summary>
         public static IEnumerable<(int Item, double Percent)> For(int level)
-            => All.Select(r => (r.Item, Percent: r.ChanceAt(level))).Where(r => r.Percent > 0);
+            => All.Where(_ => _enabled).Select(r => (r.Item, Percent: r.ChanceAt(level))).Where(r => r.Percent > 0);
 
         /// <summary>For the tests and the harness's reload: read the file again.</summary>
         internal static void Forget()
