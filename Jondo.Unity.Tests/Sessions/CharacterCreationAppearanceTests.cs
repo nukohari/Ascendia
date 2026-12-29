@@ -39,7 +39,10 @@ namespace Jondo.Unity.Tests.Sessions
             using var scope = SessionContext.Push(pipe.Session);
             using var heads = JsonDocument.Parse(File.ReadAllText(Paths.HeadsJson));
             long headSkin = heads.RootElement.GetProperty("heads").GetProperty(head.ToString()).GetProperty("skin").GetInt64();
-            void CheckLook(byte[] look) => AssertLook(look, body, scale, headSkin);
+            // The Adventurer's hat and cape are drawn too, where a new character wears its set from the start.
+            long[] worn = CharacterCreationHandler.StarterItems.Any(i => i.Gid == 2474 && Equipment.IsWorn(i.Slot)) ? [242, 124] : [];
+            int[] skins = [(int)body, (int)headSkin, .. worn.Select(skin => (int)skin)];
+            void CheckLook(byte[] look) => AssertLook(look, body, scale, headSkin, worn);
             // Unique, and within the client's naming rule (CharacterNames), which the server checks.
             string name = "Palette-" + string.Concat(Guid.NewGuid().ToString("N")[..11].Select(c => (char)('a' + Convert.ToInt32(c.ToString(), 16))));
             var creation = new CharacterCreationRequest(new(name, head, Rgb.Select(color => (int)color).ToArray(),
@@ -70,7 +73,7 @@ namespace Jondo.Unity.Tests.Sessions
                 var selectedBasic = Assert.IsType<CharacterComplementCaseCharacterBasicInformation>(selection.Value.Character.ComplementCase).Value;
                 var selectedLook = Assert.IsType<CharacterBasicInformationComplementCaseCharacterLook>(selectedBasic.ComplementCase).Value;
                 Assert.Equal(Indexed.Select(value => (int)value), selectedLook.Look.Colors);
-                Assert.Equal(new[] { (int)body, (int)headSkin }, selectedLook.Look.Skins);
+                Assert.Equal(skins, selectedLook.Look.Skins);
                 Assert.Equal(new[] { (int)scale }, selectedLook.Look.Scales);
                 Assert.Equal(sex == 1 ? Gender.Female : Gender.Male,
                     Assert.IsType<CharacterLookComplementCaseBaseInformation>(selectedLook.ComplementCase).Value.Gender);
@@ -80,11 +83,11 @@ namespace Jondo.Unity.Tests.Sessions
                 Assert.Equal(character.LastConnection, selectedLook.LastConnectionDate);
                 var mapLook = MapActorMessages.Player(character, 245, 1, account).ActorInformation!.Look;
                 Assert.Equal(Indexed.Select(value => (int)value), mapLook.Colors);
-                Assert.Equal(new[] { (int)body, (int)headSkin }, mapLook.Skins);
+                Assert.Equal(skins, mapLook.Skins);
                 Assert.Equal(new[] { (int)scale }, mapLook.Scales);
                 var preview = WardrobeMessages.LookChanged(pipe.Session, character).Look!;
                 Assert.Equal(Indexed.Select(value => (int)value), preview.Colors);
-                Assert.Equal(new[] { (int)body, (int)headSkin }, preview.Skins);
+                Assert.Equal(skins, preview.Skins);
                 Assert.Equal(new[] { (int)scale }, preview.Scales);
                 var appearance = WardrobeMessages.Live.Draft(pipe.Session, character);
                 Assert.Equal(Rgb, appearance.Colors!.Colors.Select(value => (long)value));
@@ -96,7 +99,7 @@ namespace Jondo.Unity.Tests.Sessions
                     Assert.Equal(Rgb, outfit.Colors!.Colors.Select(value => (long)value));
                     Assert.Equal(head, outfit.HeadId);
                     Assert.Equal(Indexed.Select(value => (int)value), outfit.EntityLook!.Colors);
-                    Assert.Equal(new[] { (int)body, (int)headSkin }, outfit.EntityLook.Skins);
+                    Assert.Equal(skins, outfit.EntityLook.Skins);
                     Assert.Equal(new[] { (int)scale }, outfit.EntityLook.Scales);
                 }
                 Assert.Contains("2=#E80006", CharacterLookBuilder.Drawable(character));
@@ -247,10 +250,10 @@ namespace Jondo.Unity.Tests.Sessions
             Assert.Equal(colors[1], saved[3]);
         }
 
-        private static void AssertLook(byte[] look, long body, long scale, long headSkin)
+        private static void AssertLook(byte[] look, long body, long scale, long headSkin, params long[] worn)
         {
             Assert.Equal(Indexed, Packed(At(look, 1)));
-            Assert.Equal(new[] { body, headSkin }, Packed(At(look, 6)));
+            Assert.Equal([body, headSkin, .. worn], Packed(At(look, 6)));
             Assert.Equal(new[] { scale }, Packed(At(look, 5)));
         }
 
