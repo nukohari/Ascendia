@@ -573,6 +573,16 @@ of its own, where `AscendiaFaces.cs` puts his `"face"`.
 `SoulStoneSellerTests` looks at every boss room and buys a stone, and `Ascendia.Smoke` buys one over the real sockets. **Not tried in the
 real client yet.**
 
+## Jitsuma, and the row by the Astrub zaap
+
+The owner drew Jitsuma on 2026-12-29, a salesman whose goods are still to be chosen, and wanted Aguria, Jitsuma and Seva in a row by the
+Astrub zaap. They stand in that order on cells 254, 256 and 258, with a cell between them. Aguria was on 258 and Seva on 254 before; what
+they trade is unchanged. Jitsuma only greets, and no reply of his opens a shop.
+
+To open his shop: `"trades": "kamas"` and a reply with `"trade": true` in his line of `content/ascendia/characters.json`, and a line for
+NPC 5232 in `content/npcs/shops.json`, as Revoke has. His template (5232) only has the talk, so the shop opens from that reply; for a "buy"
+in the menu as well, give him a free template with the actions 1 and 3. **Not tried in the real client yet.**
+
 ## Earlier answers: rates, professions and gear
 
 Rates chosen by the owner on 2026-12-23. They live in `ascendia/server_settings.example.json`. The server's own defaults are
