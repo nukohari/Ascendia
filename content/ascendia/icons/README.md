@@ -42,6 +42,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `spark_fragment.png`, `awakened_core.png`, `dormant_egg.png`, `spark_dofus.png` | 256 x 256, transparent | The three materials of the Spark Dofus and the Dofus itself, by the owner |
 | `emblem.png` | 256 x 211, transparent, no empty margin | Over groups with an Ascended Monster, and over each one in a fight, whose rarity has no emblem of its own. Draw it in greys: it is tinted |
 | `seva_face.png`, `aguria_face.png`, `dorrin_face.png` | 256 x 256, transparent | Their faces in the trade window, cut from their pictures. `face` in `../characters.json` names them |
+| `revoke_face.png` | 256 x 256, transparent | Revoke's portrait, from the owner's picture of him without the sword. `talkFace` puts it over the talk window |
 | `dorrin.png`, `vaelor.png`, `brannik.png`, `seva.png`, `aguria.png` | 292 x 490 (Brannik 348 x 538, for the sword; Seva 224 x 455, Aguria 261 x 490), transparent | Ascendia's characters, Seva and Aguria by the Astrub zaap and the others on the tutorial island. `../characters.json` says where they stand and how tall |
 | `lysera.png` | 226 x 490, transparent | Lysera, who teaches spell enhancements on the tutorial island, by the owner. `../characters.json` places Lysera like the others |
 | `guide_marker.png` | 144 x 176, transparent | The green exclamation point over whoever the tutorial leads to next. Drawn for Ascendia |

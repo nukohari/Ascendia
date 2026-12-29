@@ -771,6 +771,7 @@ namespace JondoFix
             catch (Exception ex) { if (_statueErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Statues: {ex.Message}"); }
             AscendiaCharacters.Tick();
             AscendiaTalk.Tick();
+            AscendiaTalkFaces.Tick();
             AscendiaGrounds.Tick();
             try { AscendedAuras.Tick(); }
             catch (Exception ex) { if (_auraErrors++ < 5) LoggerInstance.Warning($"[JondoFix] Auras: {ex.Message}"); }

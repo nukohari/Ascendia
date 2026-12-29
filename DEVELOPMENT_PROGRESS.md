@@ -566,6 +566,9 @@ use them and cannot be made once a player has none left, the splinters' own four
 recall and city potions, the uchronic elixirs, the perceptor potions, the prismaradites, the impregnated kibbles, the heroic soul stone and
 the archmonster-seeking fairy. The level 180 quest that needs 25 Majestic splinters (1782, objective 11498) cannot be finished either.
 
+The client's talk window has no portrait, so `JondoFix/AscendiaTalkFaces.cs` puts his on its top edge, or beside it near the top of the
+screen: `"talkFace"` in `characters.json`. Only he has one.
+
 `SoulStoneSellerTests` looks at every boss room and buys a stone, and `Ascendia.Smoke` buys one over the real sockets. **Not tried in the
 real client yet.**
 

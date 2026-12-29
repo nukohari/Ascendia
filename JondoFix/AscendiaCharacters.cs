@@ -23,7 +23,7 @@ namespace JondoFix
 
         private sealed class Character
         {
-            public string Picture, Face;
+            public string Picture, Face, TalkFace;
             public float Height;
             public Vector2 Feet;
             public Texture2D Texture;
@@ -114,6 +114,7 @@ namespace JondoFix
                         Scenery = row.TryGetProperty("scenery", out var scenery) && scenery.GetBoolean(),
                         Picture = row.GetProperty("picture").GetString(),
                         Face = row.TryGetProperty("face", out var face) ? face.GetString() : null,
+                        TalkFace = row.TryGetProperty("talkFace", out var talkFace) ? talkFace.GetString() : null,
                         Height = row.GetProperty("height").GetSingle(),
                         Feet = new Vector2(feet[0].GetSingle(), feet[1].GetSingle()),
                         Loop = row.TryGetProperty("loop", out var loop) ? LoopOf(loop) : null,
@@ -137,6 +138,9 @@ namespace JondoFix
 
         /// <summary>The name of the picture of a character's face; null for anybody else, and for one without.</summary>
         internal static string FaceOf(long actor) => _characters.TryGetValue(-Math.Abs(actor), out var character) ? character.Face : null;
+
+        /// <summary>The same for the picture over the talk window.</summary>
+        internal static string TalkFaceOf(long actor) => _characters.TryGetValue(-Math.Abs(actor), out var character) ? character.TalkFace : null;
 
         /// <summary>The characters' actors among the scene's entities, named by their id: drawn as they come, gone as they leave.</summary>
         private static void Find()
