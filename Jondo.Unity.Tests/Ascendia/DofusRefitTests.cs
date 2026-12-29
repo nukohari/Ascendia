@@ -42,6 +42,16 @@ public sealed class DofusRefitTests
         Assert.Equal([Of(3)], Kept(db, "CharacterItems"));
     }
 
+    [Fact]
+    public void One_made_with_the_first_figures_has_the_present_ones_at_the_next_start()
+    {
+        using var db = World();
+        Sql(db, $"INSERT INTO CharacterItems (Uid, Gid, Effects) VALUES (1, {Infernal}, '{Of(1)}'), (2, {Infernal}, '{Of(5)}');");
+        Assert.Equal(2, DofusRefit.Run(db, AscendiaBalance.Current.Forge.Dofus));
+        var kept = Kept(db, "CharacterItems").Select(e => Equipment.ParseEffects(e).ToDictionary(x => x.Effect, x => x.Value)).ToList();
+        Assert.Equal([(10, 500, 100), (20, 1000, 200)], kept.Select(e => ((int)e[1171], (int)e[125], (int)e[124])));
+    }
+
     private static AscendedDofus Dofus(int times) => new(Infernal, "Infernal Dofus", Enumerable.Range(1, 5).Select(r => Rank(r * times)).ToList());
 
     private static DofusRank Rank(int r) => new(new Dictionary<string, int>

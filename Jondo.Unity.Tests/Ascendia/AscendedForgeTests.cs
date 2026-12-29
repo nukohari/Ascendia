@@ -162,7 +162,8 @@ public sealed class AscendedForgeTests : IDisposable
 
         Sql($"UPDATE CharacterItems SET Position = 9 WHERE CharacterId = {Me} AND Uid = {dofus.Uid};");
         Equipment.Move(me, dofus.Uid, 9);
-        Assert.Equal((2, 100), (Equipment.Bonuses(me)[finalDamage], Equipment.Bonuses(me)[Vitality]));
+        Assert.Equal((10, 500), (Equipment.Bonuses(me)[finalDamage], Equipment.Bonuses(me)[Vitality]));
+        var raised = new List<(long, long)>();
         foreach (var (shard, count) in new[] { (Uncommon, 200), (21831, 200), (21832, 100), (21833, 30) })
         {
             Give(me, shard, count - 1);
@@ -170,10 +171,12 @@ public sealed class AscendedForgeTests : IDisposable
             Give(me, shard, 1);
             Assert.True((await AscendedForge.UpgradeAsync(me, dofus.Uid)).Done);
             Assert.Equal(0, InBag(shard));
+            raised.Add((Equipment.Bonuses(me)[finalDamage], Equipment.Bonuses(me)[Vitality]));
         }
+        Assert.Equal([(12, 625), (15, 750), (17, 875), (20, 1000)], raised);
         dofus = AscendedForge.Carried(me).Single(d => d.Uid == dofus.Uid);
-        Assert.Equal((5, 10, 500), (AscendedForge.RankOf(dofus), Equipment.Bonuses(me)[finalDamage], Equipment.Bonuses(me)[Vitality]));
-        Assert.All(new[] { 118, 126, 123, 119, 176, 124 }, e => Assert.Equal(100, Gives(dofus, e)));
+        Assert.Equal((5, 20, 1000), (AscendedForge.RankOf(dofus), Equipment.Bonuses(me)[finalDamage], Equipment.Bonuses(me)[Vitality]));
+        Assert.All(new[] { 118, 126, 123, 119, 176, 124 }, e => Assert.Equal(200, Gives(dofus, e)));
     }
 
     [Fact]

@@ -105,11 +105,11 @@
         { "gives": { "vitality": 75, "strength": 15, "intelligence": 15, "chance": 15, "agility": 15, "wisdom": 15, "prospecting": 15 }, "cost": { "uncommon": 200 } }
       ] },
       { "item": 21840, "name": "Infernal Dofus", "ranks": [
-        { "gives": { "finalDamage": 2, "vitality": 100, "strength": 20, "intelligence": 20, "chance": 20, "agility": 20, "prospecting": 20, "wisdom": 20 } },
-        { "gives": { "finalDamage": 4, "vitality": 200, "strength": 40, "intelligence": 40, "chance": 40, "agility": 40, "prospecting": 40, "wisdom": 40 }, "cost": { "uncommon": 200 } },
-        { "gives": { "finalDamage": 6, "vitality": 300, "strength": 60, "intelligence": 60, "chance": 60, "agility": 60, "prospecting": 60, "wisdom": 60 }, "cost": { "rare": 200 } },
-        { "gives": { "finalDamage": 8, "vitality": 400, "strength": 80, "intelligence": 80, "chance": 80, "agility": 80, "prospecting": 80, "wisdom": 80 }, "cost": { "epic": 100 } },
-        { "gives": { "finalDamage": 10, "vitality": 500, "strength": 100, "intelligence": 100, "chance": 100, "agility": 100, "prospecting": 100, "wisdom": 100 }, "cost": { "legendary": 30 } }
+        { "gives": { "finalDamage": 10, "vitality": 500, "strength": 100, "intelligence": 100, "chance": 100, "agility": 100, "prospecting": 100, "wisdom": 100 } },
+        { "gives": { "finalDamage": 12, "vitality": 625, "strength": 125, "intelligence": 125, "chance": 125, "agility": 125, "prospecting": 125, "wisdom": 125 }, "cost": { "uncommon": 200 } },
+        { "gives": { "finalDamage": 15, "vitality": 750, "strength": 150, "intelligence": 150, "chance": 150, "agility": 150, "prospecting": 150, "wisdom": 150 }, "cost": { "rare": 200 } },
+        { "gives": { "finalDamage": 17, "vitality": 875, "strength": 175, "intelligence": 175, "chance": 175, "agility": 175, "prospecting": 175, "wisdom": 175 }, "cost": { "epic": 100 } },
+        { "gives": { "finalDamage": 20, "vitality": 1000, "strength": 200, "intelligence": 200, "chance": 200, "agility": 200, "prospecting": 200, "wisdom": 200 }, "cost": { "legendary": 30 } }
       ] }
     ],
     "gifts": [

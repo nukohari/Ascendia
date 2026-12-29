@@ -189,8 +189,9 @@ Crafted, never dropped, from several bosses' resources, monster resources and sh
 successfully, without destroying or recrafting the item and with no level requirement to upgrade. Tradable at any rank. No
 limit on how many are worn beyond the slots and an item's own rules.
 
-- **Infernal Dofus**, level 200, ranks I-V. Per rank: +2% final damage, +100 vitality, +20 strength, intelligence, chance,
-  agility, prospecting and wisdom. Made from the cards of three bosses of fire (owner, 2026-12-29): Crocabulia, War and Kabaal.
+- **Infernal Dofus**, level 200, ranks I-V, the last twice the first (owner, 2026-12-29). Rank I: 10% final damage, 500 vitality, 100
+  strength, intelligence, chance, agility, prospecting and wisdom; rank V: 20%, 1,000 and 200. Between them, in even steps: 12%, 625
+  and 125; 15%, 750 and 150; 17%, 875 and 175. Made from the cards of three bosses of fire (owner, 2026-12-29): Crocabulia, War and Kabaal.
   A card drops from its boss, in the boss's own dungeon, and the cards of one set share a colour, crimson for this one.
   Chances and recipe are the owner's (2026-12-29): Crocabulia's card 20%, Kabaal's 5%, War's 1%, in both of War's dungeons; one
   card of each and 200 Common Shards. Ranks II to V cost 200 Uncommon, 200 Rare, 100 Epic and 30 Legendary, as proposed to the
