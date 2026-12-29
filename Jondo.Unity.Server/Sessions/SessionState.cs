@@ -442,6 +442,15 @@ namespace Jondo.Unity.Server
         /// <summary>An NPC's barter window, while it is open (NpcBarterHandler).</summary>
         public Handlers.NpcBarterHandler.Barter? Barter { get; set; }
 
+        /// <summary>Whether the client's JondoFix has the forge's window (Ascendia.ForgeWindow): it says so itself.</summary>
+        public bool HasForgeWindow { get; set; }
+
+        /// <summary>When that window last asked for what it shows; null while it is closed.</summary>
+        public DateTime? ForgeSeenAt { get; set; }
+
+        /// <summary>How often a character of the game's has opened that window, and what for: JondoFix opens it when the number changes.</summary>
+        public (int Times, string For) ForgeCalled { get; set; } = (0, "");
+
         /// <summary>The marketplace this character has open, to buy or to sell, if any.</summary>
         public Handlers.MarketplaceWindow? Marketplace { get; set; }
 

@@ -166,21 +166,34 @@ namespace Jondo.Unity.Server.Ascendia
             if (cost.Any(c => AscensionShards.Held(session, rarities.Rarity(c.Key)!.Shard) < c.Value))
                 return new(false, $"Rank {rank + 1} of your {dofus.Name} costs {SpellAscension.Describe(cost)} shards.");
 
-            string was = Forgemagic.Serialize(item.Effects);
             var gives = Effects(dofus.Ranks[rank]);
             gives.AddRange(item.Effects.Where(e => gives.All(g => g.Effect != e.Effect)).ToList());
-            var stacks = AscensionShards.Change(session.CharacterId, cost.Select(c => new AscensionShards.Move(rarities.Rarity(c.Key)!.Shard, -c.Value)), transaction =>
+            if (!await ReplaceAsync(session, item, gives, cost.Select(c => new AscensionShards.Move(rarities.Rarity(c.Key)!.Shard, -c.Value))))
+                return new(false, "Your bag changed meanwhile. Try again.");
+            return new(true, $"Your {dofus.Name} is now rank {rank + 1}.");
+        }
+
+        /// <summary>
+        /// Gives an item other effects where it is, worn or not, and takes the price, in one transaction. False, with nothing
+        /// changed, when there is not enough to pay or the item is no longer what the session took it for.
+        /// </summary>
+        internal static async Task<bool> ReplaceAsync(GameSession session, Equipment.Item item, List<Equipment.ItemEffect> gives, IEnumerable<AscensionShards.Move> price)
+        {
+            string was = Forgemagic.Serialize(item.Effects);
+            var stacks = AscensionShards.Change(session.CharacterId, price, transaction =>
             {
                 using var command = transaction.Connection!.CreateCommand();
                 command.Transaction = transaction;
-                command.CommandText = "UPDATE CharacterItems SET Effects = $new WHERE CharacterId = $c AND Uid = $uid AND Quantity = 1 AND REPLACE(Effects, ' ', '') = $was;";
-                command.Parameters.AddWithValue("$new", Forgemagic.Serialize(gives));
+                command.CommandText = "SELECT Effects FROM CharacterItems WHERE CharacterId = $c AND Uid = $uid AND Quantity = 1;";
                 command.Parameters.AddWithValue("$c", session.CharacterId);
-                command.Parameters.AddWithValue("$uid", uid);
-                command.Parameters.AddWithValue("$was", was);
+                command.Parameters.AddWithValue("$uid", item.Uid);
+                // Read as the session read it: the same effects can be written in more than one way.
+                if (command.ExecuteScalar() is not string kept || Forgemagic.Serialize(Equipment.ParseEffects(kept)) != was) return false;
+                command.CommandText = "UPDATE CharacterItems SET Effects = $new WHERE CharacterId = $c AND Uid = $uid;";
+                command.Parameters.AddWithValue("$new", Forgemagic.Serialize(gives));
                 return command.ExecuteNonQuery() == 1;
             });
-            if (stacks == null) return new(false, "Your bag changed meanwhile. Try again.");
+            if (stacks == null) return false;
 
             item.Effects.Clear();
             item.Effects.AddRange(gives);
@@ -188,10 +201,10 @@ namespace Jondo.Unity.Server.Ascendia
             await session.SendAsync(new ObjectModifiedEvent(InventoryMessages.FromCatalogue.InventoryItem(item, session.State.Language)));
             if (Equipment.IsWorn(item.Position))
             {
-                Equipment.RememberWorn(session, uid, item.Position, item.Effects);
+                Equipment.RememberWorn(session, item.Uid, item.Position, item.Effects);
                 await CharacteristicsMessages.Live.SendAsync(session);
             }
-            return new(true, $"Your {dofus.Name} is now rank {rank + 1}.");
+            return true;
         }
 
         internal static List<Equipment.ItemEffect> Effects(DofusRank rank)

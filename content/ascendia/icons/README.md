@@ -10,6 +10,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `difficulty.png` | 256 x 256, transparent | The difficulty button |
 | `ascension.png` | 256 x 256, transparent | The Ascension button, also shown large in its window |
 | `spells.png` | 256 x 256, transparent | The Spell Ascension button |
+| `forge.png` | 256 x 256, transparent | The Forge button, also shown for the gear in its window. Drawn for Ascendia |
 | `home.png` | 256 x 256, transparent | The home button, which leads to the tutorial island. Drawn for Ascendia |
 | `dungeons.png` | 256 x 256, transparent | The button of the dungeon window. Drawn for Ascendia |
 | `dungeon_hall.png` | 2139 x 684 | Behind the chosen dungeon in the dungeon window, one for them all. The owner's picture; its stars and its row of words are painted out, because the window draws the real ones |
@@ -52,7 +53,6 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `island.png` | 16:9, 3840 x 2160 at best, no transparency | The ground of the tutorial island, by the owner. `../grounds.json` says where it goes and which cells can be walked on. The present island is the owner's of 2688 x 1512, cut out, laid over the owner's clouds of 1672 x 941, made larger. The rocks under it, the ivy and the waterfall are drawn for Ascendia |
 | `waterfall_loop.png` | 992 x 1296, transparent | The waterfall in the island's rocks, moving: 48 frames of 124 x 216, which lie exactly over the still one in `island.png` (`../grounds.json`). Take it away and the waterfall stands still |
 | `zaap.png` | 553 x 584, transparent | The zaap of the tutorial island, by the owner. It stands there as a character does (`../characters.json`) and a click on it opens the list of zaaps |
-| `anvil.png` | 512 x 426, transparent | The forge beside Dorrin on the tutorial island, by the owner. It stands there as a character does too, and a click on it opens the forge's window |
 | `fountain.png`, `paving.png` | 717 x 693, transparent | The Ascension Altar in the middle of the tutorial island, a fountain by the owner, and the loose stones round it. They are cut from one picture and have to stay the same size: the stones lie on the ground (`../grounds.json`), the fountain stands on it (`../characters.json`) |
 | `altar_loop.png` | 3840 x 1856, transparent | The altar with its water moving: 32 frames of 480 x 464, made from `fountain.png`. Take it away and the altar stands still |
 | `dummy.png`, `dummy_flipped.png` | 394 x 571, transparent | The training dummy, by the owner, and the same turned round |

@@ -260,9 +260,14 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 - Ascended gear (`Ascendia/GearForge.cs`): one piece and one rarity's shards on Dorrin's table become the piece with 5 to 30% more, once. It
   stays the same item, with a line (effect 990) that names its rarity. Aguria, by the Astrub zaap, gives half the shards for it. AP, MP, range
   and summons do not grow. What the characters trade is a `Counter`, all in the game's own barter window. 45 of 45 in the baseline run.
-- The forge itself is the anvil beside Dorrin, a character that only trades (`"trades": "forge"`), in the same window: the materials of any
-  recipe in balance.json become its Dofus there, bound ones too. The tutorial's Spark Dofus is made so. If the client will not move a
-  bound item onto the table, Dorrin lays them out when spoken to (`AscendiaTutorial.LayOutAsync`). **Not seen in the real client yet.**
+- The forge is one window of JondoFix's (`AscendiaForge.cs`, `Ascendia/ForgeWindow.cs`, `ascendia/forge`; owner, 2026-12-29, in place of the
+  anvil that stood beside Dorrin). It opens from the Forge button in Ascendia's menu, anywhere but not to make anything during a fight, and
+  when Dorrin calls for it. On the left the Ascended Dofus and the gear. A Dofus shows what it takes, what the character has of it and what it
+  gives at each rank. For gear, a piece of the bag or a worn one is chosen, then the shards, and its lines are shown as they would be.
+  The tutorial's Spark Dofus is made there. The button and window compile against the client's files. **Not seen in the real client yet.**
+- The mod says it has the window with `forge: 1` in `ascendia/hud`; the answer counts Dorrin's calls. A client without it gets Dorrin's table in
+  the game's barter window, as before, with the materials laid out for the tutorial (`AscendiaTutorial.LayOutAsync`).
+- Worn gear is made Ascended where it is, by the same path as raising a Dofus (`AscendedForge.ReplaceAsync`).
 - The Infernal Dofus (21840) is made from three bosses' cards (21841 to 21843) and Common Shards, and has five ranks; its final damage is
   effect 1171. `Ascendia/BossCards.cs` gives a card in the last room of the boss's dungeon only, and the drop preview shows it.
 - When the figures of an Ascended Dofus change, `Ascendia/DofusRefit.cs` brings those already made to the new ones of their rank, once, at the
@@ -283,7 +288,7 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 | Scenery | The Ascension Altar, the pillars and the dummies (`scenery` in characters.json) have no name and no click (owner, 2026-12-25). They stay actors, so that the client still draws them behind or before who walks by; their templates are ones the game shows no name for, and JondoFix lets the pointer through them. **Not seen in the real client yet** |
 | Alone | Each player has the island to themselves (`private` in grounds.json; owner, 2026-12-28): others there are not seen, heard, fought beside, traded with or challenged. It is the haven bags' way of doing it, by the captured map instance (`MapAudienceScope`), so nothing is copied and it costs nothing with many players. Party members do not see each other there either; a player's own heroes do come along. **Not seen with two real clients yet** |
 | Zaap | In every character's list, free both ways. `grounds.json` says where it stands |
-| Home button | The fourth of Ascendia's menu buttons (`ascendia/home`, `AscendiaGrounds.HomeAsync`): to the island from anywhere, but not out of a fight, an exchange, a conquest war or jail. Back by the island's zaap. **Not seen in the real client yet** |
+| Home button | One of Ascendia's menu buttons (`ascendia/home`, `AscendiaGrounds.HomeAsync`): to the island from anywhere, but not out of a fight, an exchange, a conquest war or jail. Back by the island's zaap. **Not seen in the real client yet** |
 | Words | The owner's script, `content/ascendia/tutorial.json` (`TutorialWords.cs`). The server sends them as the question's parameters and `AscendiaTalk.cs` puts them in the client's talk window, as the statues' already were |
 | In the client | `AscendiaGuide.cs`: the quest's box with the objective, tips in the first fight, a green exclamation point over whoever is next, the menu's button lit up when it is needed, the completion window, and "Skip tutorial", which asks first |
 

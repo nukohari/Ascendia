@@ -76,7 +76,7 @@
         { "answersOf": "guide" }
       ],
       "forge": [
-        "Ascended Dofus are crafted, never found. Your Spark Dofus can rise to rank three with Ascension Shards, and an upgrade never fails.",
+        "Ascended Dofus are crafted, never found. Open the Forge in your menu to see what each one takes, or to make a piece of your gear stronger with Ascension Shards. Your Spark Dofus can rise to rank three with them, and an upgrade never fails.",
         { "answersOf": "guide" }
       ],
       "ascension": [
@@ -240,7 +240,7 @@
         { "answersOf": "after" }
       ],
       "gear": [
-        "Lay down a piece of gear and Ascension Shards of one rarity, and I will make it Ascended. A piece can be forged only once."
+        "Pick a piece of gear and Ascension Shards of one rarity, and I will make it Ascended. A piece can be forged only once."
       ]
     }
   }

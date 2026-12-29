@@ -152,7 +152,11 @@ namespace JondoFix
                     if (AccessTools.DeclaredMethod(typeof(NpcDialog), name) is { } method) yield return method;
             }
 
-            private static void Postfix() => Clear();
+            private static void Postfix()
+            {
+                Clear();
+                AscendiaHud.TalkEnded();
+            }
         }
     }
 }

@@ -671,19 +671,32 @@ await Step("quick actions: to the saved zaap, and the bank opened there and clos
     await ana.ExpectAsync<ExchangeLeaveEvent>(from: mark);
     return $"from map {left} to {ana.Map}";
 });
-await Step("home button: it leads to the island, where a click on the forge opens it", async () =>
+await Step("home button: it leads to the island, where Dorrin is", async () =>
 {
     long left = ana.Map;
     Failure.Unless(left != TutorialIsland, "the first player is on the island already");
     var (status, _) = await Host.PostAsync("ascendia/home", new { token = anaToken });
     Failure.Unless(status == HttpStatusCode.OK, $"the button was answered {status}");
     using var cast = JsonDocument.Parse(File.ReadAllText(Path.Combine(host.Root, "content", "ascendia", "characters.json")));
-    int forge = -960001 - cast.RootElement.GetProperty("characters").EnumerateArray().ToList().FindIndex(r => r.GetProperty("name").GetString() == "Forge");
-    await Player.UntilAsync(() => ana.Map == TutorialIsland && ana.Actors.ContainsKey(forge), "the island with its forge");
-    int mark = ana.Mark;
-    await ana.SendAsync(new NpcGenericActionRequest(3, TutorialIsland, forge));
-    await ana.ExpectAsync<ExchangeNpcTradeStartedEvent>(e => e.NpcId == forge, mark);
+    int dorrin = -960001 - cast.RootElement.GetProperty("characters").EnumerateArray().ToList().FindIndex(r => r.GetProperty("name").GetString() == "Dorrin");
+    await Player.UntilAsync(() => ana.Map == TutorialIsland && ana.Actors.ContainsKey(dorrin), "the island with Dorrin");
     return $"from map {left}";
+});
+await Step("forge: its window tells the recipes and the gear, and takes nothing for what it can't do", async () =>
+{
+    var (_, hud) = await Host.PostAsync("ascendia/hud", new { token = anaToken, forge = 1 });
+    Failure.Unless(hud.GetProperty("forge").GetProperty("on").GetBoolean(), $"answered {hud.GetProperty("forge")}");
+    var (_, open) = await Host.PostAsync("ascendia/forge", new { token = anaToken, @do = "open" });
+    int recipes = open.GetProperty("recipes").GetArrayLength(), tiers = open.GetProperty("gear").GetProperty("tiers").GetArrayLength();
+    Failure.Unless(recipes == 2 && tiers == 5 && open.GetProperty("chosen").GetString() != "", $"answered {open}");
+    var (_, craft) = await Host.PostAsync("ascendia/forge", new { token = anaToken, @do = "craft", recipe = "infernal" });
+    Failure.Unless(!craft.GetProperty("done").GetBoolean() && craft.GetProperty("said").GetString()!.Contains("still need"), $"answered {craft.GetProperty("said")}");
+    var (_, ascend) = await Host.PostAsync("ascendia/forge", new { token = anaToken, @do = "ascend", piece = 1, rarity = "common" });
+    Failure.Unless(!ascend.GetProperty("done").GetBoolean(), $"answered {ascend.GetProperty("said")}");
+    var (left, _) = await Host.PostAsync("ascendia/forge", new { token = anaToken, @do = "leave" });
+    var (wrong, _) = await Host.PostAsync("ascendia/forge", new { token = anaToken, @do = "melt" });
+    Failure.Unless(left == HttpStatusCode.OK && wrong == HttpStatusCode.BadRequest, $"leaving was answered {left}, nonsense {wrong}");
+    return $"{recipes} recipes and {open.GetProperty("gear").GetProperty("pieces").GetArrayLength()} pieces of gear";
 });
 await Step("one account per address: the place is free once the first player leaves", async () =>
 {

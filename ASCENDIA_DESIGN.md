@@ -206,8 +206,9 @@ limit on how many are worn beyond the slots and an item's own rules.
 A floating island of ancient ruins, grassy paths and sapphire crystals, with training grounds, an Ascension Altar, a forge
 and a portal. 10 to 15 minutes, taught by doing.
 
-The island's forge is where every Ascended Dofus is made (owner, 2026-12-25), so players come back to it: a home button in
-Ascendia's menu leads there from anywhere but a fight, and the island's zaap leads out again.
+Ascended Dofus and Ascended gear are made in one window, the Forge, which opens from its own button in Ascendia's menu or from
+Dorrin; there is no anvil on the island any more (owner, 2026-12-29). A home button in the menu leads to the island from anywhere
+but a fight, and its zaap leads out again.
 
 People: **Vaelor**, Keeper of Ascension and guide; **Brannik**, combat; **Lysera**, spell enhancement; **Dorrin**, Master of
 the Ascended Forge.

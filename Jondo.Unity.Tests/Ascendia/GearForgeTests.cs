@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Launcher;
 using Jondo.Unity.Protocol.Game;
@@ -228,6 +229,79 @@ public sealed class GearForgeTests : IDisposable
         Assert.Equal((24, 37), (blow.DiceNum, blow.DiceSide));
         Assert.True(ItemBinding.CharacterOnly(forged));
     }
+
+    [Fact]
+    public async Task The_window_ascends_a_worn_piece_where_it_is_and_one_of_the_bag_apart()
+    {
+        var me = Playing();
+        long worn = Piece(me, "[[125,40,0,0],[111,1,0,0]]"), stack = Piece(me, "[[118,10,0,0]]", 2);
+        Give(me, Common, 450);
+        Sql($"UPDATE CharacterItems SET Position = 2 WHERE CharacterId = {Me} AND Uid = {worn};");
+        Equipment.LoadFrom(me);
+        var gear = Window(me, worn).GetProperty("gear");
+        Assert.Equal([(worn, true, 1), (stack, false, 2)], gear.GetProperty("pieces").EnumerateArray()
+            .Select(p => (p.GetProperty("uid").GetInt64(), p.GetProperty("worn").GetBoolean(), p.GetProperty("count").GetInt32())));
+        var lines = gear.GetProperty("piece").GetProperty("lines").EnumerateArray().ToList();
+        // What it would be is what it becomes, and the AP is not among what grows.
+        Assert.Equal(("40", "42", 5), (lines[0].GetProperty("now").GetString(), lines[0].GetProperty("then")[0].GetString(), lines[0].GetProperty("then").GetArrayLength()));
+        Assert.Equal(("1", 0), (lines[1].GetProperty("now").GetString(), lines[1].GetProperty("then").GetArrayLength()));
+
+        Assert.True((await GearForge.ForgeAsync(me, worn, "common")).Done);
+        Assert.True((await GearForge.ForgeAsync(me, stack, "common")).Done);
+        Equipment.LoadFrom(me);
+        var piece = Equipment.ByUid(me, worn)!;
+        Assert.Equal((2, 42L, "common", 50), (piece.Position, Gives(piece, Vitality), GearForge.TierOf(piece.Effects)!.Rarity, Held(me, Common)));
+        Assert.Equal([(1, 10L), (1, 11L)], Equipment.All(me).Where(i => i.Template == SmallRing && i.Uid != worn).Select(i => (i.Quantity, Gives(i, Strength))).Order());
+        // Ascended ones can't be chosen any more.
+        Assert.Equal(stack, Window(me, worn).GetProperty("gear").GetProperty("pieces").EnumerateArray().Single().GetProperty("uid").GetInt64());
+    }
+
+    [Fact]
+    public async Task The_window_takes_nothing_for_a_piece_it_does_not_ascend()
+    {
+        var me = Playing();
+        long ring = Piece(me, "[[125,40,0,0]]"), plain = Piece(me, "[]");
+        Give(me, Common, 400);
+        Give(me, Rare, 199);
+        foreach (var (uid, rarity) in new[] { (ring, "rare"), (ring, "wrong"), (plain, "common"), (12345L, "common") }) Assert.False((await GearForge.ForgeAsync(me, uid, rarity)).Done);
+        me.State.IsInFight = true;
+        Assert.False((await GearForge.ForgeAsync(me, ring, "common")).Done);
+        me.State.IsInFight = false;
+        // Worn, and changed meanwhile by somebody else's hand.
+        Equipment.ByUid(me, ring)!.Position = 2;
+        Sql($"UPDATE CharacterItems SET Position = 2, Effects = '[[125,1,0,0]]' WHERE CharacterId = {Me} AND Uid = {ring};");
+        Assert.False((await GearForge.ForgeAsync(me, ring, "common")).Done);
+        Equipment.LoadFrom(me);
+        Assert.Equal((400, 199, 1L), (Held(me, Common), Held(me, Rare), Gives(Equipment.ByUid(me, ring)!, Vitality)));
+        Sql($"UPDATE CharacterItems SET Effects = '[ [125, 40, 0, 0] ]' WHERE CharacterId = {Me} AND Uid = {ring};");
+        Equipment.LoadFrom(me);
+        Assert.True((await GearForge.ForgeAsync(me, ring, "common")).Done);
+        Assert.False((await GearForge.ForgeAsync(me, ring, "common")).Done);
+        Assert.Equal(200, Held(me, Common));
+    }
+
+    [Theory]
+    [InlineData("#1{{~1~2 to }}#2 Vitality", "Vitality", "12", "7 to 12")]
+    [InlineData("-#1{{~1~2 to }}#2 AP", "AP", "-12", "-7 to -12")]
+    [InlineData("-#1{{~1~2 a -}}#2% resistencia al fuego", "Resistencia al fuego", "-12%", "-7 a -12%")]
+    [InlineData("#1{{~1~2 to }}#2% Critical", "Critical", "12%", "7 to 12%")]
+    [InlineData("#1{{~1~2 to }}#2 Heal{{~ps}}{{~zs}}", "Heals", "12", "7 to 12")]
+    [InlineData("#1{{~1~2 to }}#2 Fire damage", "Fire damage", "12", "7 to 12")]
+    public void A_line_is_named_and_figured_by_the_games_own_text(string text, string name, string rolled, string blow)
+    {
+        var words = EffectWords.From(text)!;
+        Assert.Equal((name, rolled, blow), (words.Name, EffectWords.FigureOf(words, new(1, 12, 0, 0)), EffectWords.FigureOf(words, new(1, 0, 7, 12))));
+    }
+
+    [Theory]
+    [InlineData("#4")]
+    [InlineData("#3 (#2)")]
+    [InlineData("#2% #1 Damage")]
+    [InlineData("Teleports")]
+    [InlineData("")]
+    public void A_text_that_is_no_figure_has_no_words(string text) => Assert.Null(EffectWords.From(text));
+
+    private static JsonElement Window(GameSession me, long piece) => JsonSerializer.SerializeToElement(ForgeWindow.Of(me, new(true, ""), piece));
 
     private static int Percent(string rarity) => AscendiaBalance.Current.Forge.Gear.Single(t => t.Rarity == rarity).Percent;
 

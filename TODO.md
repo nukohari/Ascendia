@@ -32,12 +32,12 @@ In order. A phase is finished and tested before the next one starts. The rules a
 - [ ] **9. Equipment sources and the Ascended crafting foundation.** Monsters already drop the gear (`Managers/GearDrops.cs`), and
   the forge's recipes, ranks and gifts are data (`forge` in balance.json, `Ascendia/AscendedForge.cs`)
   - [x] Ascended gear, with the owner's figures: forged once from a normal piece (`Ascendia/GearForge.cs`), bought back by Aguria
-  - [ ] To check in the real client: both windows, the forged piece shown before the trade, and its "Rare Ascended" line
+  - [ ] To check in the real client: both windows, the Forge's window and its button, a worn piece made Ascended there, and its "Rare Ascended" line
 - [ ] **10. Ascended Dofus: Infernal and Spark.** The Spark Dofus is made and raised on the server, for the tutorial
   - [ ] To check in the real client: the four items' names and pictures, and the Dofus worn and raised
-  - [ ] A window to raise them; until then `.dofus upgrade`
+  - [ ] Raising them in the Forge's window, which shows the ranks already; until then `.dofus upgrade`
   - [x] The Infernal Dofus on the server: the three bosses' cards, its recipe, and five ranks with final damage
-  - [ ] To check in the real client: the bosses drawn on their cards, the recipe at the forge, and the Dofus worn
+  - [ ] To check in the real client: the bosses drawn on their cards, the recipe in the Forge's window, and the Dofus worn
 - [ ] **11. Sanctuary of the First Spark**
 - [ ] **12. Integration, balance and polish**
 

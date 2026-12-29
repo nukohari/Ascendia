@@ -25,7 +25,7 @@ namespace Jondo.Unity.Server.Ascendia
 
         public static bool Enabled => AscensionShards.Enabled && Tiers.Count > 0;
 
-        private static string Named(string rarity) => $"{Rarities.Rarity(rarity)!.Name} Ascended";
+        internal static string Named(string rarity) => $"{Rarities.Rarity(rarity)!.Name} Ascended";
 
         // ─── Pieces ─────────────────────────────────────────────────────────────────────
 
@@ -41,7 +41,7 @@ namespace Jondo.Unity.Server.Ascendia
             => effects.FirstOrDefault(e => e.Effect == Mark && e.Text != null) is { Text: { } text } ? Tiers.FirstOrDefault(t => Named(t.Rarity) == text) : null;
 
         /// <summary>Whether a line of a piece grows: what helps its wearer, and the blows of a weapon.</summary>
-        private static bool Grows(Equipment.ItemEffect line)
+        internal static bool Grows(Equipment.ItemEffect line)
             => DatabaseManager.IsWeaponDamageEffect(line.Effect)
                || DatabaseManager.EffectMeta(line.Effect) is { Sign: > 0 } what && what.Characteristic != 0 && !Kept.Contains(what.Characteristic);
 
@@ -66,7 +66,43 @@ namespace Jondo.Unity.Server.Ascendia
 
         // ─── Forging ────────────────────────────────────────────────────────────────────
 
-        /// <summary>One piece and enough shards of one rarity become that piece Ascended, and the materials of a recipe its Ascended Dofus.</summary>
+        /// <summary>What is said beside every piece that can be forged.</summary>
+        internal const string Rules = "AP, MP, range and summons stay as they are. A piece is ascended only once.";
+
+        /// <summary>Whether a piece is where it can be forged from: in the bag, or worn.</summary>
+        internal static bool IsAtHand(Equipment.Item piece) => piece.Position == Equipment.Bag || Equipment.IsWorn(piece.Position);
+
+        /// <summary>
+        /// Makes one piece Ascended for the shards of a rarity, and tells what came of it. One that is worn stays on. Of
+        /// several alike in the bag, one is.
+        /// </summary>
+        internal static async Task<ForgeResult> ForgeAsync(GameSession session, long uid, string rarity)
+        {
+            if ((Shut() ?? AscendiaTutorial.ForgeNotice(session) ?? AscensionShards.Hindrance(session)) is { } why) return new(false, why);
+            if (Equipment.ByUid(session, uid) is not { } piece || !IsAtHand(piece)) return new(false, "That piece is not in your bag any more.");
+            if (TierOf(piece.Effects) != null) return new(false, "This piece is already Ascended.");
+            if (!Fits(piece)) return new(false, "This piece has nothing that can grow.");
+            if (Tiers.FirstOrDefault(t => t.Rarity == rarity) is not { } tier) return new(false, "There are no such shards.");
+            var shards = Rarities.Rarity(rarity)!;
+            if (AscensionShards.Held(session, shards.Shard) < tier.Cost) return new(false, $"That takes {tier.Cost} {shards.Name} Ascension Shards.");
+
+            var better = Forged(piece.Effects, tier);
+            var cost = new AscensionShards.Move(shards.Shard, -tier.Cost);
+            bool done;
+            if (Equipment.IsWorn(piece.Position)) done = await AscendedForge.ReplaceAsync(session, piece, better, [cost]);
+            else
+            {
+                var stacks = AscensionShards.Change(session.CharacterId, [Taken(piece, 1), cost, new(piece.Template, 1, Forgemagic.Serialize(better), Apart: true)]);
+                done = stacks != null;
+                if (done) await AscensionShards.ShowAsync(session, stacks!);
+            }
+            return done ? new(true, $"Your piece is now {Named(rarity)}: +{tier.Percent}% for {tier.Cost} {shards.Name} shards.") : new(false, "Your bag changed meanwhile. Try again.");
+        }
+
+        /// <summary>
+        /// Dorrin's table in the game's own window, for a client without JondoFix's (<see cref="ForgeWindow"/>):
+        /// one piece and enough shards of one rarity become that piece Ascended, and the materials of a recipe its Ascended Dofus.
+        /// </summary>
         internal sealed class Anvil : Counter
         {
             public override string Key => "forge";
@@ -124,15 +160,12 @@ namespace Jondo.Unity.Server.Ascendia
                     return result.Said;
                 }
                 if (Work(laid) is not { } work) return null;
-                var stacks = AscensionShards.Change(session.CharacterId,
-                [
-                    Taken(work.Piece, 1),
-                    new(Rarities.Rarity(work.Tier.Rarity)!.Shard, -work.Tier.Cost),
-                    new(work.Piece.Template, 1, Forgemagic.Serialize(Forged(work.Piece.Effects, work.Tier)), Apart: true),
-                ]);
-                if (stacks == null) return null;
-                await AscensionShards.ShowAsync(session, stacks);
-                return $"Your piece is now {Named(work.Tier.Rarity)}: +{work.Tier.Percent}% for {work.Tier.Cost} {Rarities.Rarity(work.Tier.Rarity)!.Name} shards.";
+                // As above, and it is open again should nothing come of it.
+                var table = session.State.Barter;
+                session.State.Barter = null;
+                var forged = await ForgeAsync(session, work.Piece.Uid, work.Tier.Rarity);
+                if (!forged.Done) session.State.Barter = table;
+                return forged.Done ? forged.Said : null;
             }
         }
 

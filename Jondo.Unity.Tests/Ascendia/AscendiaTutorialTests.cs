@@ -1,6 +1,7 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Text.Json;
 using System.Threading.Tasks;
 using Jondo.Unity.Protocol.Game;
 using Jondo.Unity.Server;
@@ -123,19 +124,19 @@ public sealed class AscendiaTutorialTests : IDisposable
         for (int i = 0; i < 3; i++) await AscendiaTutorial.OnMapLoadedAsync(session);
         Assert.Equal((AscendiaTutorial.AfterAwakened, 3, 1), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Fragment), Equipment.HowMany(session, Common)));
         // The materials are there, but Dorrin has not shown the forge yet.
-        var forge = AscendiaCharacters.OnMap(Island.Map).Single(c => c.Name == "Forge");
-        await AscendiaCharacters.InteractAsync(session, forge, Npcs.Talk);
-        Assert.Null(session.State.Barter);
+        Assert.NotNull(AscendiaTutorial.ForgeNotice(session));
+        Assert.False((await ForgeWindow.CraftAsync(session, "spark")).Done);
         await HearAsync(session, "brannik", "damned");
 
         await HearAsync(session, "dorrin", "materials", "Brannik sent me.", "What are we making?", "How do we make it?");
-        // The marker is over the forge, whose click opens the game's own window.
-        Assert.Contains($"\"target\":{forge.ContextId}", Shown(session));
+        // The marker is over Dorrin, whose talk opens the forge: for a client without JondoFix's window, the game's own.
+        var dorrin = AscendiaCharacters.OnMap(Island.Map).Single(c => c.Role == "dorrin");
+        Assert.Contains($"\"target\":{dorrin.ContextId}", Shown(session));
         string laying = $"Lay down {AscendedForge.Describe(AscendiaBalance.Current.Forge.Recipe("spark")!)}.\",\"done\":";
         Assert.Contains(laying + "false", Shown(session));
-        await AscendiaCharacters.InteractAsync(session, forge, Npcs.Talk);
-        Assert.Equal(forge.ContextId, session.State.Barter!.ActorId);
-        Assert.Contains("Click the forge beside Dorrin.\",\"done\":true", Shown(session));
+        await Counter.Of("forge")!.OpenAsync(session, dorrin);
+        Assert.Equal(dorrin.ContextId, session.State.Barter!.ActorId);
+        Assert.Contains("lays the materials out for you.\",\"done\":true", Shown(session));
         // Everything but one fragment is not enough, and nothing is lost by closing it.
         int[] parts = AscendiaBalance.Current.Forge.Recipe("spark")!.Needs.Select(n => n.Item).ToArray();
         foreach (int part in parts) await NpcBarterHandler.MoveAsync(session, part == Fragment ? 2 : 1, Equipment.All(session).Single(i => i.Template == part).Uid);
@@ -149,12 +150,18 @@ public sealed class AscendiaTutorialTests : IDisposable
         Assert.Equal([(Spark, 1)], session.State.Barter!.Offer);
         Assert.Contains(laying + "true", Shown(session));
         await NpcBarterHandler.CloseAsync(session);
-        // And by hand.
-        await AscendiaCharacters.InteractAsync(session, forge, Npcs.Talk);
-        foreach (int part in parts) await NpcBarterHandler.MoveAsync(session, part == Fragment ? 3 : 1, Equipment.All(session).Single(i => i.Template == part).Uid);
-        Assert.Equal([(Spark, 1)], session.State.Barter!.Offer);
-        await NpcBarterHandler.ReadyAsync(session, true);
+        // With the window he calls for that instead, and the menu's button is lit up.
+        session.State.HasForgeWindow = true;
+        await HearAsync(session, "dorrin", "craft");
         Assert.Null(session.State.Barter);
+        Assert.Equal((1, "spark"), session.State.ForgeCalled);
+        Assert.Contains("\"highlight\":\"forge\"", Shown(session));
+        Assert.Contains("open the Forge from your menu.\",\"done\":false", Shown(session));
+        Assert.Equal("spark", ForgeWindow.FirstOf(session));
+        using (var window = JsonSerializer.SerializeToDocument(ForgeWindow.Of(session, new(true, ""), chosen: "spark")))
+            Assert.True(window.RootElement.GetProperty("recipes")[0].GetProperty("can").GetBoolean());
+        Assert.Contains("open the Forge from your menu.\",\"done\":true", Shown(session));
+        Assert.True((await ForgeWindow.CraftAsync(session, "spark")).Done);
         Assert.Equal((AscendiaTutorial.Crafted, 1, 0), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Spark), Equipment.HowMany(session, Fragment)));
         await HearAsync(session, "dorrin", "crafted");
         await HearAsync(session, "dorrin", "wear", "Goodbye.");
@@ -197,7 +204,11 @@ public sealed class AscendiaTutorialTests : IDisposable
         // There again: Vaelor tells it all again, and nothing is given again.
         await HearAsync(session, "vaelor", "spells", "The Ascended Forge", "Spell Ascension", "Goodbye.");
         await HearAsync(session, "dorrin", "after", "Goodbye.");
-        // His forge for ordinary gear, in the game's own window.
+        // His forge for ordinary gear, in JondoFix's window or the game's own.
+        await HearAsync(session, "dorrin", "gear", "Forge my gear.");
+        Assert.Equal((2, "gear"), session.State.ForgeCalled);
+        Assert.Null(session.State.Barter);
+        session.State.HasForgeWindow = false;
         await HearAsync(session, "dorrin", "gear", "Forge my gear.");
         Assert.Equal("forge", session.State.Barter?.Counter?.Key);
         session.State.Barter = null;

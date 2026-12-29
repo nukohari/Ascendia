@@ -55,6 +55,9 @@ namespace JondoFix
         /// <summary>The name of the picture of one of them; null for any other item.</summary>
         internal static string PictureOf(int item) => _items?.FirstOrDefault(o => o.Id == item)?.Picture;
 
+        /// <summary>A boss's card with the boss on it, once it is drawn; null for any other item.</summary>
+        internal static Texture2D CardOf(int item) => _items?.FirstOrDefault(o => o.Id == item && o.Monster > 0)?.Shown;
+
         private static List<Own> Read()
         {
             var items = new List<Own>();

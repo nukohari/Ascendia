@@ -13,8 +13,48 @@ namespace Jondo.Unity.Server.Network
     /// </summary>
     public static partial class ControlApi
     {
-        private static Respuesta AscendiaHud(long account)
-            => InTheWorld(account) is { } me ? Bien(HudOf(me, "")) : Mal(409, "world");
+        /// <summary>{ forge }: 1 from a JondoFix that has the forge's window.</summary>
+        private static Respuesta AscendiaHud(string cuerpo, long account)
+        {
+            if (InTheWorld(account) is not { } me) return Mal(409, "world");
+            me.State.HasForgeWindow = Numero(cuerpo, "forge") == 1;
+            return Bien(HudOf(me, ""));
+        }
+
+        /// <summary>
+        /// { do, recipe, piece, rarity }: the Ascended Forge, after doing what is asked: "open" as its window opens, "craft" a
+        /// recipe, "ascend" a piece of gear with the shards of a rarity, and "leave". Without "do" it only tells; "piece" is
+        /// the one whose figures to tell.
+        /// </summary>
+        private static Respuesta Forge(string cuerpo, long account)
+        {
+            if (InTheWorld(account) is not { } me) return Mal(409, "world");
+            if (!ForgeWindow.Enabled) return Mal(404, "forge");
+            string what = Texto(cuerpo, "do") ?? "", recipe = Texto(cuerpo, "recipe") ?? "", rarity = Texto(cuerpo, "rarity") ?? "";
+            long piece = Numero(cuerpo, "piece");
+            if (what is not ("" or "open" or "craft" or "ascend" or "leave")) return Mal(400, "do");
+            if (what == "craft" && AscendiaBalance.Current.Forge.Recipe(recipe) == null) return Mal(400, "recipe");
+            if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
+            try
+            {
+                using (SessionContext.Push(me))
+                {
+                    if (what == "leave")
+                    {
+                        me.State.ForgeSeenAt = null;
+                        return Bien(new { });
+                    }
+                    var done = what switch
+                    {
+                        "craft" => ForgeWindow.CraftAsync(me, recipe).GetAwaiter().GetResult(),
+                        "ascend" => GearForge.ForgeAsync(me, piece, rarity).GetAwaiter().GetResult(),
+                        _ => new ForgeResult(true, ""),
+                    };
+                    return Bien(ForgeWindow.Of(me, done, piece, what == "open" ? ForgeWindow.FirstOf(me) : ""));
+                }
+            }
+            finally { me.UnoCadaVez.Release(); }
+        }
 
         private static Respuesta ChooseDifficulty(string cuerpo, long account)
         {
@@ -132,6 +172,7 @@ namespace Jondo.Unity.Server.Network
                 difficulties = AscendiaBalance.Current.Difficulties.Select(d => new { id = d.Id, name = d.Name, life = d.Life, damage = d.Damage, experience = d.Experience }),
                 spells = SpellAscension.Enabled,
                 dungeons = true,
+                forge = new { on = ForgeWindow.Enabled, called = me.State.ForgeCalled.Times, @for = me.State.ForgeCalled.For },
                 tutorial = AscendiaTutorial.Hud(me),
                 ascension = new
                 {
