@@ -559,8 +559,9 @@ await Step("persistence: both leave, note the state", async () =>
 }, vital: true);
 await Step("server stops when asked", async () => $"exit code 0 and every port closed in {(await host.StopAsync(anaToken)).TotalSeconds:0.0} s", vital: true);
 // Test setup: the first character still has Snaggleflame, the second becomes one from before any starter pet.
-host.Query("world.db", "UPDATE CharacterItems SET Gid = $s WHERE CharacterId = $i AND Gid = $g", ("$i", anaId), ("$g", StarterPet), ("$s", Snaggleflame));
-host.Query("world.db", "DELETE FROM CharacterItems WHERE CharacterId = $i AND Gid = $g", ("$i", beaId), ("$g", StarterPet));
+// Only the pet that is worn: a fight before this can have dropped an ordinary one.
+host.Query("world.db", "UPDATE CharacterItems SET Gid = $s WHERE CharacterId = $i AND Gid = $g AND Position = $p", ("$i", anaId), ("$g", StarterPet), ("$s", Snaggleflame), ("$p", PetSlot));
+host.Query("world.db", "DELETE FROM CharacterItems WHERE CharacterId = $i AND Gid = $g AND Position = $p", ("$i", beaId), ("$g", StarterPet), ("$p", PetSlot));
 host.Query("world.db", "DELETE FROM CharacterAscendiaMarks WHERE CharacterId = $i AND Mark = 'gift:starter-pet'", ("$i", beaId));
 await Step("server starts again on the same data", async () => $"ready in {(await host.StartAsync()).TotalSeconds:0} s", vital: true);
 await Step("pet: at the start Snaggleflame becomes it, a character from before is given one, and nobody a second", () =>
