@@ -29,6 +29,8 @@ namespace Jondo.Unity.Server.Ascendia
 
         internal const string ScriptMigration = "20261228-tutorial-script";
 
+        internal const string MechanicsMigration = "20261229-dungeon-mechanics";
+
         private static readonly ConcurrentDictionary<long, string> _difficulties = new();
 
         /// <summary>Creates the tables once. True when it did.</summary>
@@ -65,7 +67,11 @@ namespace Jondo.Unity.Server.Ascendia
              | Apply(db, ScriptMigration,
                 // The ten steps of the first tutorial, on those of the owner's script.
                 "UPDATE CharacterTutorial SET Step = CASE Step WHEN 3 THEN 4 WHEN 4 THEN 5 WHEN 5 THEN 7 WHEN 6 THEN 10 WHEN 7 THEN 14 " +
-                    "WHEN 8 THEN 16 WHEN 9 THEN 17 ELSE Step END;");
+                    "WHEN 8 THEN 16 WHEN 9 THEN 17 ELSE Step END;")
+             | Apply(db, MechanicsMigration,
+                // A row is a dungeon beaten with its boss's mechanics on, at a difficulty. Off is whether the character turned them off there.
+                "CREATE TABLE CharacterDungeonMechanics (CharacterId INTEGER NOT NULL, Dungeon INTEGER NOT NULL, Difficulty TEXT NOT NULL, " +
+                    "Off INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (CharacterId, Dungeon, Difficulty));");
 
         private static bool Apply(SqliteConnection db, string name, params string[] statements)
         {
@@ -127,6 +133,44 @@ namespace Jondo.Unity.Server.Ascendia
             command.Parameters.AddWithValue("$difficulty", difficulty);
             command.ExecuteNonQuery();
             _difficulties[characterId] = difficulty;
+        }
+
+        /// <summary>Whether a character turned a dungeon's mechanics off at a difficulty; null while it has not beaten it there with them on.</summary>
+        public static bool? MechanicsOff(long characterId, int dungeon, string difficulty)
+        {
+            using var db = Open();
+            using var command = MechanicsCommand(db, "SELECT Off FROM CharacterDungeonMechanics WHERE CharacterId = $id AND Dungeon = $dungeon AND Difficulty = $difficulty;",
+                characterId, dungeon, difficulty);
+            return command.ExecuteScalar() is long off ? off != 0 : null;
+        }
+
+        /// <summary>Remembers a dungeon beaten with its mechanics on. Whether it is the first time.</summary>
+        public static bool SaveMechanicsBeaten(long characterId, int dungeon, string difficulty)
+        {
+            using var db = Open();
+            using var command = MechanicsCommand(db, "INSERT OR IGNORE INTO CharacterDungeonMechanics (CharacterId, Dungeon, Difficulty) VALUES ($id, $dungeon, $difficulty);",
+                characterId, dungeon, difficulty);
+            return command.ExecuteNonQuery() > 0;
+        }
+
+        /// <summary>Keeps a character's choice there; false while it has not beaten it.</summary>
+        public static bool SaveMechanicsOff(long characterId, int dungeon, string difficulty, bool off)
+        {
+            using var db = Open();
+            using var command = MechanicsCommand(db, "UPDATE CharacterDungeonMechanics SET Off = $off WHERE CharacterId = $id AND Dungeon = $dungeon AND Difficulty = $difficulty;",
+                characterId, dungeon, difficulty);
+            command.Parameters.AddWithValue("$off", off ? 1 : 0);
+            return command.ExecuteNonQuery() > 0;
+        }
+
+        private static SqliteCommand MechanicsCommand(SqliteConnection db, string text, long characterId, int dungeon, string difficulty)
+        {
+            var command = db.CreateCommand();
+            command.CommandText = text;
+            command.Parameters.AddWithValue("$id", characterId);
+            command.Parameters.AddWithValue("$dungeon", dungeon);
+            command.Parameters.AddWithValue("$difficulty", difficulty);
+            return command;
         }
 
         /// <summary>This world's own number, which its loaded groups' rarities are drawn from.</summary>

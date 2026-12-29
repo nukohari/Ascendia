@@ -37,7 +37,7 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>The difficulty a fight was opened at.</summary>
         public static Difficulty Of(FightInstance fight) => Find(fight.WorldDifficulty) ?? Default;
 
-        private static bool Applies(FightInstance fight)
+        internal static bool Applies(FightInstance fight)
             => fight.Reglas.EnfrenteHayMonstruos && fight.Reglas.ReparteBotin && fight.DefendingAllianceId == 0;
 
         /// <summary>Settles a new fight's difficulty and brings its monsters to it.</summary>

@@ -679,6 +679,7 @@ namespace Jondo.Unity.Server.Handlers
                 await SendFightEntryAsync(who, fight, joining: true);
             }
             await Ascendia.WorldDifficulty.TellAsync(who, fight);
+            await Ascendia.BossMechanics.TellAsync(who, fight);
             await Ascendia.AscendedMonsters.TellAsync(who, fight);
 
             // Where he stands, with the side he faces: the enemies first and him last, as every
@@ -770,6 +771,7 @@ namespace Jondo.Unity.Server.Handlers
                 // the fight is on, when nothing is rebuilt.
                 if (fight.State == FightState.Placement) Managers.AdventureScaling.Apply(fight);
                 Ascendia.WorldDifficulty.ScaleMonsters(fight);
+                Ascendia.BossMechanics.Prepare(fight);
                 return regrown;
             }
         }

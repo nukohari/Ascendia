@@ -89,7 +89,7 @@ namespace Jondo.Unity.Server.Network
             finally { me.UnoCadaVez.Release(); }
         }
 
-        /// <summary>{ go }: the dungeon window's list, after the trip to the door of the one asked for, if one is.</summary>
+        /// <summary>{ go } or { mechanics, off }: the dungeon window's list, after the trip to the door of the one asked for, or the choice about that one's mechanics.</summary>
         private static Respuesta Dungeons(string cuerpo, long account)
         {
             if (InTheWorld(account) is not { } me) return Mal(409, "world");
@@ -97,7 +97,9 @@ namespace Jondo.Unity.Server.Network
             if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
             try
             {
-                var (said, gone) = go == 0 ? ("", false) : DungeonTravel.GoAsync(me, go).GetAwaiter().GetResult();
+                int choice = (int)Math.Clamp(Numero(cuerpo, "mechanics"), 0, int.MaxValue);
+                var (said, gone) = choice != 0 ? (DungeonMechanics.Choose(me, choice, Numero(cuerpo, "off") == 1), false)
+                    : go == 0 ? ("", false) : DungeonTravel.GoAsync(me, go).GetAwaiter().GetResult();
                 return Bien(DungeonTravel.Window(me, said, gone));
             }
             finally { me.UnoCadaVez.Release(); }

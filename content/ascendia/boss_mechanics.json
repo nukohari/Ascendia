@@ -1,0 +1,199 @@
+{
+  "note": "One entry per mechanic of the owner's list (2026-12-29). on: whether it plays for everybody. A run with the mechanics off turns off every one of them. open: boss or team can always be hurt. bare: resistances of 100% and more fall to nothing. skip: the rows it is made of, spell[:grade[:effect[:value]]][@mask]. change: what is played differently while it is on. allOff: rows that go too once every mechanic is off.",
+  "bosses": [
+    { "name": "Gourlo the Terrible", "monsters": [1051], "mechanics": [
+        {"id": "1", "on": false, "text": "He resists all damage.", "bare": true, "skip": ["938:*:215", "938:*:216", "938:*:217", "938:*:218", "938:*:219"]}
+      ] },
+    { "name": "Moon", "monsters": [226], "mechanics": [
+        {"id": "2", "on": false, "text": "He resists all damage.", "bare": true, "skip": ["294:2", "295:2", "296:2", "297:2"]}
+      ] },
+    { "name": "Puppet Master", "monsters": [3476], "mechanics": [
+        {"id": "3", "on": false, "text": "He can't be hurt while his five puppets are alive.", "open": "boss"}
+      ] },
+    { "name": "Silf the Greater Bherb", "monsters": [1071], "mechanics": [
+        {"id": "4", "on": true, "text": "He resists all damage.", "bare": true, "skip": ["1039:*:210", "1039:*:211", "1039:*:212", "1039:*:213", "1039:*:214", "1039:*:215", "1039:*:216", "1039:*:217", "1039:*:218"]}
+      ] },
+    { "name": "Royal Mastogob", "monsters": [2854], "mechanics": [
+        {"id": "5a", "on": true, "text": "He can't be hurt until he is pushed.", "open": "boss"},
+        {"id": "5b", "on": true, "text": "Pushed into an obstacle, he kills every character in line with him.", "skip": ["2356:*:792:2229"]}
+      ] },
+    { "name": "Crunchler", "monsters": [5664], "mechanics": [
+        {"id": "6", "on": false, "text": "He can't be hurt directly.", "open": "boss", "skip": ["12290:*:1160:12291"]}
+      ] },
+    { "name": "Nagate", "monsters": [6256], "mechanics": [
+        {"id": "7", "on": true, "text": "She can't be hurt from range.", "open": "boss", "change": {"skip": ["16821:*:4"], "note": "she no longer starts on her islet"}, "ashore": true, "skip": ["16821:*:4"]}
+      ] },
+    { "name": "Tanukouï San", "monsters": [6218], "mechanics": [
+        {"id": "8a", "on": true, "text": "He can't be hurt on his own glyph.", "open": "boss"},
+        {"id": "8b", "on": false, "text": "He stops at set life marks and heals.", "skip": ["16793", "16794", "16795", "16796", "16797"]}
+      ] },
+    { "name": "Founoroshi", "monsters": [6249], "mechanics": [
+        {"id": "9a", "on": false, "text": "His whole team can't be hurt while the fires burn.", "open": "team", "skip": ["16760:*:792:16861"]},
+        {"id": "9b", "on": false, "text": "With no fire out, he kills everybody.", "skip": ["16788:*:141"]}
+      ] },
+    { "name": "Royal Pingwin", "monsters": [2848], "mechanics": [
+        {"id": "10a", "on": true, "text": "He can't be hurt until a character next to him is healed.", "open": "boss"},
+        {"id": "10b", "on": true, "text": "Each of his monsters that dies makes him stronger.", "skip": ["2607:*:792:2609"]}
+      ] },
+    { "name": "The four Tynrils", "monsters": [1072, 1085, 1086, 1087], "mechanics": [
+        {"id": "11a", "on": true, "text": "Each one can only be hurt by one element.", "bare": true},
+        {"id": "11b", "on": false, "text": "They take away 2000% of one resistance.", "skip": ["1058"]},
+        {"id": "11c", "on": false, "text": "They heal each other.", "skip": ["1054"]}
+      ] },
+    { "name": "Buck Anear", "monsters": [2877], "mechanics": [
+        {"id": "12a", "on": true, "text": "He can't be hurt until a Hamrack goes off next to him.", "open": "boss"},
+        {"id": "12b", "on": false, "text": "The Hamrack kills characters next to it.", "skip": ["682:*:141@A"]}
+      ] },
+    { "name": "Hell Mina", "monsters": [107], "mechanics": [
+        {"id": "13a", "on": false, "text": "She can't be hurt at first.", "open": "boss"},
+        {"id": "13b", "on": false, "text": "A character who doesn't use their element takes heavy damage.", "skip": ["21550"]},
+        {"id": "13c", "on": false, "text": "Once open, she gains MP, damage and critical chance.", "skip": ["21569"]}
+      ],
+      "allOff": ["21352:*:792"] },
+    { "name": "Sphincter Cell", "monsters": [943], "mechanics": [
+        {"id": "14", "on": false, "text": "He resists all damage.", "bare": true, "skip": ["1019:*:215", "1019:*:216", "1019:*:217", "1019:*:218"]}
+      ] },
+    { "name": "Kimbo", "monsters": [1045], "mechanics": [
+        {"id": "15", "on": true, "text": "He resists all damage.", "bare": true, "skip": ["1077", "1078", "1072:*:141", "1073:*:141"]}
+      ] },
+    { "name": "Obsidemon", "monsters": [2924], "mechanics": [
+        {"id": "16a", "on": true, "text": "He can't be hurt until a character is pushed into him.", "open": "boss"},
+        {"id": "16b", "on": true, "text": "A monster pushed into him heals him.", "skip": ["673:*:792:672"]}
+      ] },
+    { "name": "Shogun Tofugawa", "monsters": [6388], "mechanics": [
+        {"id": "17a", "on": true, "text": "He can't be hurt outside the lantern's light.", "open": "boss"},
+        {"id": "17b", "on": false, "text": "When he opens, his team turns invisible and bodyguards come.", "skip": ["17485"]}
+      ] },
+    { "name": "Bzzegg Supervisor", "monsters": [8052], "mechanics": [
+        {"id": "18a", "on": false, "text": "He can't be hurt until four eggs burst near him.", "open": "boss"},
+        {"id": "18b", "on": false, "text": "He leaves a copy of himself that explodes.", "skip": ["31090"]}
+      ],
+      "allOff": ["31078:*:1160:31079"] },
+    { "name": "Koumiho", "monsters": [6394], "mechanics": [
+        {"id": "19a", "on": true, "text": "She can't be hurt while her two spirit flames live.", "open": "boss"},
+        {"id": "19b", "on": true, "text": "If only one flame dies, it comes back and she hits hard.", "skip": ["17390:3"]},
+        {"id": "19c", "on": false, "text": "At half life she hides, then heals.", "skip": ["17402"]}
+      ] },
+    { "name": "Tengu Snowfoux", "monsters": [2967], "mechanics": [
+        {"id": "20a", "on": false, "text": "He can't be hurt without both marks.", "open": "boss"},
+        {"id": "20b", "on": false, "text": "With only one mark, he can kill a character outright.", "skip": ["845"]}
+      ] },
+    { "name": "Wurmlord", "monsters": [4726], "mechanics": [
+        {"id": "21a", "on": true, "text": "He can't be hurt from range.", "open": "boss"},
+        {"id": "21b", "on": true, "text": "Characters take water damage whenever they move.", "skip": ["7367:*:96"]},
+        {"id": "21c", "on": true, "text": "His monsters explode when they die, and heal him.", "skip": ["7367:*:792:7369"]}
+      ] },
+    { "name": "Giant Kralove", "monsters": [423], "mechanics": [
+        {"id": "22", "on": false, "text": "He resists all damage.", "bare": true, "skip": ["1103", "1106"]}
+      ] },
+    { "name": "Korriander", "monsters": [2968], "mechanics": [
+        {"id": "23a", "on": false, "text": "He can't be hurt until his Sporachnee dies on a glyph.", "open": "boss"},
+        {"id": "23b", "on": true, "text": "The glyphs characters leave behind kill.", "skip": ["2700:*:141", "2701:1:141"]}
+      ] },
+    { "name": "Count Razof", "monsters": [4803], "mechanics": [
+        {"id": "24", "on": false, "text": "He resists all damage.", "bare": true, "skip": ["8527"]}
+      ] },
+    { "name": "Grohlum", "monsters": [2942], "mechanics": [
+        {"id": "25a", "on": false, "text": "He can't be hurt.", "open": "boss"},
+        {"id": "25b", "on": false, "text": "Losing MP makes him impossible to hurt for a turn.", "skip": ["2408:*:240", "2408:*:241", "2408:*:242", "2408:*:243", "2408:*:244"]}
+      ] },
+    { "name": "Kolosso", "monsters": [2986], "mechanics": [
+        {"id": "26a", "on": true, "text": "He can't be hurt until he takes indirect damage.", "open": "boss"},
+        {"id": "26b", "on": true, "text": "He gets stronger when Professor Xa dies.", "skip": ["2523:*:792:32667", "2554:*:792:2517"]}
+      ] },
+    { "name": "Shadow", "monsters": [3564], "mechanics": [
+        {"id": "27a", "on": false, "text": "He can't be hurt.", "open": "boss"},
+        {"id": "27b", "on": false, "text": "Pushing or pulling him makes him stronger.", "skip": ["4115", "4109"]}
+      ] },
+    { "name": "Belladonna", "monsters": [7210], "mechanics": [
+        {"id": "28a", "on": true, "text": "She can't be hurt while her monsters live, and again at half life.", "open": "boss", "skip": ["23794:*:792", "23794:*:950"]},
+        {"id": "28b", "on": true, "text": "Her black glyphs kill.", "skip": ["24116:2:141"]}
+      ] },
+    { "name": "Bethel Akarna", "monsters": [5110], "mechanics": [
+        {"id": "29a", "on": false, "text": "Only an allied Dagon's breath can hurt him.", "open": "boss"},
+        {"id": "29b", "on": false, "text": "If he dies without the Necronyx mark, your whole party dies.", "skip": ["9543"]},
+        {"id": "29c", "on": false, "text": "His monsters come back to life unless they are marked.", "skip": ["9350:3"]}
+      ] },
+    { "name": "Catseye", "monsters": [4263], "mechanics": [
+        {"id": "30a", "on": false, "text": "He can't be hurt for 20 turns.", "open": "boss"},
+        {"id": "30b", "on": false, "text": "The numbered cells hurt you badly.", "skip": ["6241"]}
+      ],
+      "allOff": ["6231:*:792"] },
+    { "name": "Chokao Priestess", "monsters": [5666], "mechanics": [
+        {"id": "31a", "on": true, "text": "She can't be hurt until her Chips are killed.", "open": "boss"},
+        {"id": "31b", "on": true, "text": "She gets stronger with each Chip killed.", "skip": ["12315", "12316", "12317"]}
+      ] },
+    { "name": "Cire Momore", "monsters": [7222], "mechanics": [
+        {"id": "32a", "on": true, "text": "He can't be hurt from far away.", "open": "boss"},
+        {"id": "32b", "on": true, "text": "He kills everybody at turn 25.", "skip": ["23186:1:141"]}
+      ] },
+    { "name": "Count Harebourg", "monsters": [3416], "mechanics": [
+        {"id": "33a", "on": true, "text": "He can't be hurt until he swaps places with someone.", "open": "boss"},
+        {"id": "33b", "on": true, "text": "His line of glyphs kills.", "skip": ["3645:*:141"]},
+        {"id": "33c", "on": true, "text": "Your aim is turned away from where you click.", "skip": ["3643", "3646"]},
+        {"id": "33d", "on": true, "text": "A swap without a free matching cell kills everybody.", "skip": ["3650", "3651:*:141", "3652"]}
+      ] },
+    { "name": "Dazahk Freezammer", "monsters": [5319], "mechanics": [
+        {"id": "34", "on": true, "text": "He resists all damage. Each push lowers his resistances by 15%.", "bare": true, "change": {"rows": [{"row": "10347:1:1077", "value": 15}], "note": "each push lowers his resistances by 15% instead of 5%"}, "skip": ["10347"]}
+      ] },
+    { "name": "The Eternal Conflict", "monsters": [6792], "mechanics": [
+        {"id": "35a", "on": true, "text": "It can't be hurt while its angel and imp protect it.", "open": "boss"},
+        {"id": "35b", "on": false, "text": "With both Wraths full, it gets a huge shield and a burst of power.", "skip": ["20952:2"]}
+      ] },
+    { "name": "Kabaal", "monsters": [6654], "mechanics": [
+        {"id": "36a", "on": false, "text": "Only his own demonic arms can open him.", "open": "boss", "skip": ["19797:*:1163"]},
+        {"id": "36b", "on": true, "text": "With three arms out, he transforms and kills everybody.", "change": {"rows": [{"row": "19798:5:950:2352", "value": 2354}, {"row": "19798:5:1160", "grade": 10}], "note": "three arms instead of five"}, "skip": ["19798"]},
+        {"id": "36c", "on": false, "text": "He sacrifices his own monsters to get stronger.", "skip": ["19807"]}
+      ] },
+    { "name": "Klime", "monsters": [3384], "mechanics": [
+        {"id": "37a", "on": false, "text": "He can't be hurt.", "open": "boss"},
+        {"id": "37b", "on": true, "text": "Characters off the monsters' glyph can't deal damage.", "skip": ["3486:*:950:218"]}
+      ] },
+    { "name": "Missiz Freezz", "monsters": [3391], "mechanics": [
+        {"id": "38a", "on": true, "text": "Her whole team can't be hurt.", "open": "team"},
+        {"id": "38b", "on": true, "text": "Icy traps slide you around, and collisions hurt more.", "skip": ["3521", "3517:*:776", "3517:*:100"]}
+      ] },
+    { "name": "Protoz'orror", "monsters": [3828], "mechanics": [
+        {"id": "39a", "on": true, "text": "He can't be hurt by normal hits.", "open": "boss"},
+        {"id": "39b", "on": true, "text": "Damage dealt to him is thrown at other fighters.", "skip": ["4935", "4968"]}
+      ],
+      "allOff": ["4931"] },
+    { "name": "Ripper", "monsters": [8037], "mechanics": [
+        {"id": "40a", "on": true, "text": "She can't be hurt until a character is marked.", "open": "boss"},
+        {"id": "40b", "on": true, "text": "She kills a marked character who is hit again.", "skip": ["30919:4:141"]},
+        {"id": "40c", "on": false, "text": "She comes back with full life for a second round.", "skip": ["30932", "30919:5"]}
+      ] },
+    { "name": "Sleeping Venerable One", "monsters": [8047], "mechanics": [
+        {"id": "41a", "on": true, "text": "He can't be hurt while he sleeps.", "open": "boss"},
+        {"id": "41b", "on": true, "text": "At half life he gains damage and range.", "skip": ["31427", "31428"]}
+      ] },
+    { "name": "Solar", "monsters": [5100], "mechanics": [
+        {"id": "42a", "on": false, "text": "He can only be hurt in one part of his cycle.", "open": "boss"},
+        {"id": "42b", "on": false, "text": "If he dies without the Necronyx mark, your whole party dies.", "skip": ["9415:3"]},
+        {"id": "42c", "on": false, "text": "His monsters come back to life unless they are marked.", "skip": ["9350:3"]},
+        {"id": "42d", "on": false, "text": "The glyph on the edge of the arena weakens you.", "skip": ["9436:*:401", "9436:*:1091", "9437:*:401", "9437:*:1091", "9438:*:401", "9438:*:1091", "9439:*:401", "9439:*:1091"]}
+      ] },
+    { "name": "Sylargh", "monsters": [3409], "mechanics": [
+        {"id": "43a", "on": true, "text": "He can't be hurt until a zombie explodes.", "open": "boss"},
+        {"id": "43b", "on": true, "text": "The explosion stops healthy characters from dealing damage.", "skip": ["3608:*:950:218"]}
+      ] },
+    { "name": "Tal Kasha", "monsters": [4744], "mechanics": [
+        {"id": "44a", "on": true, "text": "She can't be hurt until she starts a turn on the glyph of a monster that came back.", "open": "boss", "change": {"skip": ["7868:5:950:493", "7868:5:950:494", "7868:5:951:493", "7868:5:951:494"], "rows": [{"row": "7868:5:951:56", "mask": "a,F4744"}, {"row": "7868:5:792:7868", "mask": "a,F4744"}], "note": "one glyph is enough instead of three"}},
+        {"id": "44b", "on": true, "text": "Dead monsters keep coming back at half life.", "skip": ["8082", "7868:6"]},
+        {"id": "44c", "on": true, "text": "Taking MP from the boss swaps places with it.", "skip": ["7869:4"]}
+      ] },
+    { "name": "Turtelonia", "monsters": [5806], "mechanics": [
+        {"id": "45a", "on": true, "text": "She can't be hurt off the Moonorb's glyph.", "open": "boss"},
+        {"id": "45b", "on": false, "text": "If she dies on the wrong moon, she kills in return.", "skip": ["14046"]},
+        {"id": "45c", "on": true, "text": "The moon gives her a different bonus each turn.", "skip": ["13955", "14691"]}
+      ] },
+    { "name": "Vortex", "monsters": [3835], "mechanics": [
+        {"id": "46", "on": true, "text": "He can't be hurt until every monster dies at its hour.", "open": "boss"}
+      ] },
+    { "name": "War", "monsters": [6014, 6785], "mechanics": [
+        {"id": "47a", "on": true, "text": "She can't be hurt while the monsters with her are alive.", "open": "boss"},
+        {"id": "47b", "on": false, "text": "She calls a giant weapon at set life marks.", "skip": ["15280", "15281", "15282", "15283", "25128"]},
+        {"id": "47c", "on": false, "text": "Only the character she picks can hit her safely.", "skip": ["15249"]}
+      ] }
+  ]
+}

@@ -262,7 +262,10 @@ namespace Jondo.Unity.Server.Handlers
                 inFront.Add(monster);
                 fight.AddMonster(monster);
             }
+            // What Ascendia turns off of their bosses' mechanics, which can change where one of them starts.
+            Ascendia.BossMechanics.OnFightCreated(fight, GameState.CharacterId);
             StandWhereTheirBehaviourTakesThem(fight, inFront);
+            Ascendia.BossMechanics.BringAshore(fight, boardWalkable);
 
             // And where a quest's fight says each one starts (npc_fights «playerCell», «allyCells»,
             // a monster's «cell»), over the board's placement.
@@ -302,6 +305,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // Ascendia's world difficulty, over the life everything above has settled.
             Ascendia.WorldDifficulty.OnFightCreated(fight, GameState.CharacterId);
+            Ascendia.BossMechanics.Prepare(fight);
 
             // All refusals precede the debit. Save on the roleplay map, before entering the arena.
             if (wagerKamas != 0)
@@ -383,6 +387,7 @@ namespace Jondo.Unity.Server.Handlers
             // the map, the ilh for his party and the members who follow him in. See FightJoin.cs.
             await OpenFightOnMapAsync(fight, mobGroup, casillaDeRol);
             await Ascendia.WorldDifficulty.TellAsync(SessionContext.Current, fight);
+            await Ascendia.BossMechanics.TellAsync(SessionContext.Current, fight);
             await Ascendia.AscendedMonsters.TellAsync(SessionContext.Current, fight);
         }
 
@@ -1723,7 +1728,7 @@ namespace Jondo.Unity.Server.Handlers
             foreach (var boss in monsters)
             {
                 if (boss.Conducta.Spell == 0) continue;
-                var (home, body) = Managers.EffectEngine.WhereTheBehaviourStands(boss.Conducta.Spell, boss.Conducta.Grade);
+                var (home, body) = Managers.EffectEngine.WhereTheBehaviourStands(boss.Conducta.Spell, boss.Conducta.Grade, fight);
                 if (home < 0 || !side.Contains(home)) continue;
                 var claimed = new HashSet<int>(body) { home };
                 if (monsters.FirstOrDefault(m => m != boss && m.CellId == home) is { } onHome) onHome.CellId = boss.CellId;
@@ -4482,7 +4487,7 @@ namespace Jondo.Unity.Server.Handlers
                         // own cell it found none, and the arm came out only when someone stepped on it.
                         await LanzarPorOrdenAsync(stream, fight, caster, waiting.Dado, Math.Max(1, waiting.Cara),
                                                   aimedAt, aimedCell, Managers.EffectEngine.AlLanzar,
-                                                  Managers.EffectEngine.EfectosSorteados(waiting.Dado, Math.Max(1, waiting.Cara), waiting.Critico),
+                                                  Managers.EffectEngine.EfectosSorteados(fight, waiting.Dado, Math.Max(1, waiting.Cara), waiting.Critico),
                                                   waiting.Critico, conducta: deSuConducta);
                     }
                 }
@@ -5266,7 +5271,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.CurrentGlyphType = glifo.Tipo;
             try
             {
-                var tirada = Managers.EffectEngine.EfectosSorteados(glifo.Hechizo, glifo.Grado, false);
+                var tirada = Managers.EffectEngine.EfectosSorteados(fight, glifo.Hechizo, glifo.Grado, false);
                 tirada = await BoostsFirstAsync(stream, fight, dueno, glifo.Hechizo, glifo.Grado, null, celda, false, tirada);
                 await HurtAsync(stream, fight, dueno, glifo.Hechizo, glifo.Grado, null, celdaApuntada: celda, tirada: tirada);
                 await AplicarEfectosAsync(stream, fight, dueno, glifo.Hechizo, glifo.Grado, null,
@@ -5420,7 +5425,7 @@ namespace Jondo.Unity.Server.Handlers
             fight.CurrentGlyphType = glifo.Tipo;
             try
             {
-                var tirada = Managers.EffectEngine.EfectosSorteados(glifo.Hechizo, glifo.Grado, false);
+                var tirada = Managers.EffectEngine.EfectosSorteados(fight, glifo.Hechizo, glifo.Grado, false);
                 tirada = await BoostsFirstAsync(stream, fight, dueno, glifo.Hechizo, glifo.Grado, quien,
                                                 celda, false, tirada);
 
@@ -5940,7 +5945,7 @@ namespace Jondo.Unity.Server.Handlers
             // capacity is weighed: Invocación de Arakne summons the Arakne (80%) OR the Arakne
             // Mayor (20%), and counted both, one summon of capacity 1 was refused with none out.
             var tirada = spell != 0
-                ? Ascendia.SpellAscension.Widened(Managers.EffectEngine.EfectosSorteados(spell, grade, critico),
+                ? Ascendia.SpellAscension.Widened(Managers.EffectEngine.EfectosSorteados(fight, spell, grade, critico),
                                                   caster.Enhancement(spell, Jondo.Unity.World.Fights.SpellAspect.AreaUp))
                 : null;
 
@@ -7491,7 +7496,7 @@ namespace Jondo.Unity.Server.Handlers
             await ATodosAsync(fight, new Game.SequenceStartEvent(Game.SequenceType.Spell));
             await ATodosAsync(fight, CombatActions.Cast(quien.Id, quien.Id, quien.CellId, hechizo, nivelId, critical: false));
 
-            var filas = Managers.EffectEngine.EfectosSorteados(hechizo, grado, false);
+            var filas = Managers.EffectEngine.EfectosSorteados(fight, hechizo, grado, false);
             await LanzarPorOrdenAsync(stream, fight, quien, hechizo, grado, quien, quien.CellId,
                                       Managers.EffectEngine.AlLanzar, filas, conducta: true);
 
@@ -12792,7 +12797,8 @@ namespace Jondo.Unity.Server.Handlers
             // (MonsterSpellGates): the Waddicts' Twagón, once somebody is in Chocomatose.
             bool Allowed(Managers.MonsterTactics.Spell s) => !refused.Contains(s.Id) && Managers.SpellCriteria.Allows(monster, s.Id, s.Grade)
                                                              && Managers.MonsterSpellGates.Open(fight, monster, s.Id)
-                                                             && Managers.MonsterBehaviours.MayCast(monster);
+                                                             && Managers.MonsterBehaviours.MayCast(monster)
+                                                             && !Ascendia.BossMechanics.IsOut(fight, s.Id, s.Grade);
 
             for (int step = 0; step < TopeDeLanzamientosPorTurno; step++)
             {
@@ -13677,7 +13683,7 @@ namespace Jondo.Unity.Server.Handlers
                     portals: proyeccion?.Chain.Select(p => p.Id).ToArray()));
             await ATodosAsync(fight, CombatActions.Points(monster.Id, Network.FightProtocol.SpentActionPoints, monster.Id, -data.APCost));
 
-            var tirada = Managers.EffectEngine.EfectosSorteados(spell, monsterGrade, critico);
+            var tirada = Managers.EffectEngine.EfectosSorteados(fight, spell, monsterGrade, critico);
             int castFrom = monster.CellId;
             bool unseenBefore = Managers.MonsterTactics.IsInvisible(monster);
             if (!Managers.PlayerSpells.Contains(spell))
@@ -13956,6 +13962,7 @@ namespace Jondo.Unity.Server.Handlers
                 // A later wave is drawn again from the group whose Ascended Monsters came first: they are not met twice.
                 monster.Ascended = null;
                 Ascendia.WorldDifficulty.ScaleArrival(fight, monster);
+                Ascendia.BossMechanics.Prepare(fight, monster);
                 monster.Wave = wave;
                 fight.Join(monster);
                 arrivals.Add(monster);
@@ -14438,6 +14445,9 @@ namespace Jondo.Unity.Server.Handlers
 
             // And what the achievements count, set aside until the character is back on the map.
             AchievementWatcher.FightEnded(fight, won);
+
+            // And the dungeon's mechanics he may turn off from now on, once beaten with them on.
+            await Ascendia.DungeonMechanics.FightEndedAsync(session, fight, won);
 
             // And the goals of the guild raid he is in, when it was fought on one of its floors.
             await Managers.GuildRaidManager.FightEndedAsync(fight, GameState.CharacterId, won);

@@ -36,7 +36,16 @@ namespace JondoFix
             public bool Open;
             public double Percent;
             public List<(int Id, int Points, bool Had)> Achievements;
+            public Mechanics Mechanics;
             public VisualElement Line, Star;
+        }
+
+        /// <summary>The boss's special rules a run can still leave out, and whether this character may.</summary>
+        private sealed class Mechanics
+        {
+            public List<string> Left;
+            public bool Unlocked, Off, Mine;
+            public string Note;
         }
 
         private static readonly List<(string Name, int Players, int Experience, int Drops)> DungeonGroups = new List<(string, int, int, int)>();
@@ -133,12 +142,13 @@ namespace JondoFix
         }
 
         /// <param name="go">The dungeon to go to the door of, or 0 to only list them.</param>
-        private static void AskDungeons(int go)
+        /// <param name="mechanics">The dungeon whose boss mechanics to turn off or on, or 0.</param>
+        private static void AskDungeons(int go, int mechanics = 0, bool off = false)
         {
-            if (_dungeonGoing || (go == 0 && _dungeonsAsking)) return;
+            if (_dungeonGoing || (go == 0 && mechanics == 0 && _dungeonsAsking)) return;
             _dungeonsAsking = true;
             _dungeonGoing = go != 0;
-            var request = new Dictionary<string, object> { ["token"] = MonsterGroupTooltip.Token, ["go"] = go };
+            var request = new Dictionary<string, object> { ["token"] = MonsterGroupTooltip.Token, ["go"] = go, ["mechanics"] = mechanics, ["off"] = off ? 1 : 0 };
             Task.Run(async () =>
             {
                 var (code, body) = await AdminItemsUi.PostAsync("ascendia/dungeons", request);
@@ -259,6 +269,7 @@ namespace JondoFix
                     Id = Whole("id"), Level = Whole("level"), Stars = Whole("stars"), Portrait = Whole("portrait"), Key = Whole("key"), Percent = one.GetProperty("percent").GetDouble(),
                     Name = Text("name"), Bosses = Text("bosses"), Place = $"{area} [{Whole("x")},{Whole("y")}]", Door = Text("door"), Keeper = Text("keeper"), Open = one.GetProperty("open").GetBoolean(),
                     Achievements = one.GetProperty("achievements").EnumerateArray().Select(a => (a.GetProperty("id").GetInt32(), a.GetProperty("points").GetInt32(), a.GetProperty("had").GetBoolean())).ToList(),
+                    Mechanics = ReadMechanics(one),
                 };
                 row.Search = AdminItemsUi.Fold($"{row.Name} {row.Bosses} {area}");
                 DungeonRows.Add(row);
@@ -267,6 +278,17 @@ namespace JondoFix
                 _dungeonChosen = (DungeonRows.FirstOrDefault(r => r.Level >= _dungeonFor) ?? DungeonRows[DungeonRows.Count - 1]).Id;
             foreach (var row in DungeonRows) DrawDungeonRow(row);
             _dungeonList.scrollOffset = at;
+        }
+
+        /// <summary>Null for a dungeon with nothing of the kind, and from a server that does not know of them.</summary>
+        private static Mechanics ReadMechanics(JsonElement dungeon)
+        {
+            if (!dungeon.TryGetProperty("mechanics", out var it) || it.ValueKind != JsonValueKind.Object) return null;
+            return new Mechanics
+            {
+                Left = it.GetProperty("left").EnumerateArray().Select(m => m.GetString() ?? "").ToList(), Note = it.GetProperty("note").GetString() ?? "",
+                Unlocked = it.GetProperty("unlocked").GetBoolean(), Off = it.GetProperty("off").GetBoolean(), Mine = it.GetProperty("mine").GetBoolean(),
+            };
         }
 
         private static void DrawDungeonRow(DungeonRow row)
@@ -430,6 +452,7 @@ namespace JondoFix
             aboutLine.style.alignItems = new StyleEnum<Align>(Align.FlexEnd);
             key.Add(about);
 
+            DrawMechanics(into, row);
             DrawAchievements(into, row);
             DrawGroups(into);
 
@@ -533,6 +556,53 @@ namespace JondoFix
                 Centred(card, $"{name} - {who}", 14f, i == now ? Gold : Color.white, true);
                 Centred(card, experience <= 0 && drops <= 0 ? "No bonus" : experience == drops ? $"+{experience}% XP and drops" : $"+{experience}% XP, +{drops}% drops", 13f, experience > 0 || drops > 0 ? Good : Faint);
             }
+        }
+
+        /// <summary>The boss's special rules, and the choice of a run without them.</summary>
+        private static void DrawMechanics(VisualElement into, DungeonRow row)
+        {
+            if (row.Mechanics is not { } it) return;
+            var box = new VisualElement();
+            box.style.flexShrink = new StyleFloat(0f);
+            box.style.marginBottom = new StyleLength(9f);
+            box.style.paddingLeft = box.style.paddingRight = new StyleLength(12f);
+            box.style.paddingTop = box.style.paddingBottom = new StyleLength(7f);
+            Framed(box, it.Off ? AchievementTile : Raised, it.Off ? Gold : Edge, 6f);
+            into.Add(box);
+            var head = AdminItemsUi.Row();
+            head.style.alignItems = new StyleEnum<Align>(Align.Center);
+            box.Add(head);
+            var words = new VisualElement();
+            words.pickingMode = PickingMode.Ignore;
+            words.style.flexGrow = new StyleFloat(1f);
+            words.style.flexBasis = new StyleLength(0f);
+            words.style.minWidth = new StyleLength(0f);
+            Line(words, "Boss mechanics", 15f, Color.white, true);
+            Cut(Line(words, it.Note, 13f, it.Off ? Gold : Faint));
+            head.Add(words);
+            if (it.Left.Count == 0) return;
+            MechanicsButton(head, row, "On", false);
+            MechanicsButton(head, row, it.Unlocked ? "Off" : "Off (locked)", true);
+            foreach (string one in it.Left)
+                Cut(Line(box, "- " + one, 13f, it.Off ? Faint : Color.white));
+        }
+
+        private static void MechanicsButton(VisualElement into, DungeonRow row, string text, bool off)
+        {
+            var it = row.Mechanics;
+            bool now = it.Off == off, can = it.Mine && it.Unlocked && !now;
+            var button = new VisualElement();
+            button.style.height = new StyleLength(34f);
+            button.style.width = new StyleLength(off && !it.Unlocked ? 112f : 66f);
+            button.style.flexShrink = new StyleFloat(0f);
+            button.style.marginLeft = new StyleLength(7f);
+            button.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
+            Centred(button, text, 14f, now || can ? Color.white : Faint, true);
+            if (now) Light(button, "card_chosen", Chosen, "card_chosen", Chosen);
+            else if (can) Light(button, "button", new Color(0.42f, 0.33f, 0.14f, 1f), "button_hover", new Color(0.56f, 0.44f, 0.18f, 1f));
+            else Framed(button, Deep, Edge, 6f);
+            into.Add(button);
+            if (can) OnPress(button, () => AskDungeons(0, row.Id, off));
         }
 
         private static void DrawAchievements(VisualElement into, DungeonRow row)

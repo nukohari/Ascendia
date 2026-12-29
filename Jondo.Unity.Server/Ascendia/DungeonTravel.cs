@@ -115,6 +115,7 @@ namespace Jondo.Unity.Server.Ascendia
                         stars = Math.Clamp(dungeon.Difficulty, 0, 5), keeper = KeeperNameOf(GuardianOf(dungeon, e.Map)), key, percent = key == 0 ? 0 : KeyDrops.PercentOf(key),
                         achievements = GroupPreview.About(e.Beaten, Achievements.Book)
                             .Select(a => new { id = a.Achievement, points = a.Points, monster = a.Monster, had = me.State.Achievements?.Has(a.Achievement) == true }),
+                        mechanics = DungeonMechanics.InWindow(me, e),
                     };
                 }),
             };

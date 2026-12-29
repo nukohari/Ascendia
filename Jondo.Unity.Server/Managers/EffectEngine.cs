@@ -678,7 +678,7 @@ namespace Jondo.Unity.Server.Managers
         {
             var fuera = new List<(SpellEffect, int, Fighter, int)>();
             bool delMonstruo = !PlayerSpells.Contains(hechizo);
-            foreach (var efecto in efectos ?? EfectosSorteados(hechizo, grado, critico))
+            foreach (var efecto in efectos ?? EfectosSorteados(combate, hechizo, grado, critico))
             {
                 if (!EsDeDano(efecto.EffectId)) continue;
 
@@ -3380,6 +3380,7 @@ namespace Jondo.Unity.Server.Managers
                 return fuera;
             }
             effects = SelectLunarPhaseRows(caster, spell, grade, effects);
+            effects = Ascendia.BossMechanics.Rows(combat, spell, grade, effects);
 
             // Forgelance captures announce the child at its aimed cell, even if that cell is empty.
             // A per-victim damage announcement loses that cell and incorrectly adds the manual-cast f8.
@@ -4732,7 +4733,7 @@ namespace Jondo.Unity.Server.Managers
         /// for a behaviour that does neither. The Cólera de la Protectora's (32881): cell 261 and
         /// the eight round it.
         /// </summary>
-        internal static (int Home, List<int> Body) WhereTheBehaviourStands(int spell, int grade)
+        internal static (int Home, List<int> Body) WhereTheBehaviourStands(int spell, int grade, FightInstance fight = null)
         {
             int home = -1;
             var body = new List<int>();
@@ -4740,7 +4741,7 @@ namespace Jondo.Unity.Server.Managers
             void Walk(int hechizo, int grado, int hondo)
             {
                 if (hondo > 4 || hechizo <= 0 || !walked.Add((hechizo, grado))) return;
-                foreach (var e in SpellEffects.De(hechizo, grado))
+                foreach (var e in Ascendia.BossMechanics.Rows(fight, hechizo, grado, SpellEffects.De(hechizo, grado)))
                 {
                     if (!e.Triggers.Split('|').Contains(AlLanzar)) continue;
                     if (e.EffectId == Teletransportar && e.Forma == FormaDeCeldasFijas && e.CeldasFijas.Count > 0)
@@ -7167,6 +7168,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 int estado = efecto.Value != 0 ? efecto.Value : efecto.DiceNum;
                 if (estado == 0) return null;
+                if (efecto.EffectId == PonerEstado && Ascendia.BossMechanics.KeepsOpen(combate, sobre, estado)) return null;
 
                 // A delayed state goes on -- or comes off -- when its round comes, including
                 // the successive growth stages of a player's Sacrifiée.
@@ -8075,7 +8077,8 @@ namespace Jondo.Unity.Server.Managers
                     Quitados = target.Buffs.QuitarEstadoConEmbrujos(waiting.Valor != 0 ? waiting.Valor : waiting.Dado),
                 };
             }
-            if (waiting.EffectId == PonerEstado && target.IsAlive)
+            if (waiting.EffectId == PonerEstado && target.IsAlive
+                && !Ascendia.BossMechanics.KeepsOpen(combat, target, waiting.Valor != 0 ? waiting.Valor : waiting.Dado))
                 target.Buffs.PonerEstado(waiting.Valor != 0 ? waiting.Valor : waiting.Dado);
 
             // A removal of points is rolled now, point by point, against the target's dodge
@@ -8354,6 +8357,10 @@ namespace Jondo.Unity.Server.Managers
         /// Bumerán Pérfido steals in one element and boosts the characteristic of that same
         /// element, which is what its sheet says.
         /// </summary>
+        public static IReadOnlyList<SpellEffect> EfectosSorteados(FightInstance fight, int hechizo, int grado, bool critico)
+            => Ascendia.BossMechanics.Rows(fight, hechizo, grado, EfectosSorteados(hechizo, grado, critico));
+
+        /// <summary>The same, whatever the fight makes of its bosses' mechanics.</summary>
         public static IReadOnlyList<SpellEffect> EfectosSorteados(int hechizo, int grado, bool critico)
         {
             var todos = EfectosDeLaTirada(hechizo, grado, critico);

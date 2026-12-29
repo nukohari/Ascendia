@@ -68,9 +68,9 @@ namespace Jondo.Unity.Server.Managers
             Flags = Flags,
         };
         public int EffectUid { get; init; }
-        public int Value { get; init; }
-        public int DiceNum { get; init; }
-        public int DiceSide { get; init; }
+        public int Value { get; internal set; }
+        public int DiceNum { get; internal set; }
+        public int DiceSide { get; internal set; }
         public int Duration { get; init; }
 
         /// <summary>

@@ -28,6 +28,12 @@ namespace Jondo.Unity.World.Fights
         /// <summary>The id of the Ascendia world difficulty it was opened at, which stays to its end; empty where none applies.</summary>
         public string WorldDifficulty { get; set; } = "";
 
+        /// <summary>The bosses' mechanics as this fight plays them (Ascendia's BossMechanics); null where none is touched.</summary>
+        public object? BossRules { get; set; }
+
+        /// <summary>Whether the leader had every mechanic of the dungeon's boss turned off, settled as the fight is made.</summary>
+        public bool MechanicsOff { get; set; }
+
         /// <summary>
         /// A character's turn in this fight, in tenths, when the group fought sets one
         /// (groups.json «playerTurn»): the guided tutorial's Puch celestial gives ten minutes.
