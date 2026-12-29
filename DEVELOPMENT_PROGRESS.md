@@ -511,6 +511,9 @@ bosses without that work. 44 dungeons had such a way in, or a door nobody could 
 Their own guardian now also stands on a map anybody gets to, mostly a zaap's, and lets in for the dungeon's key or the keyring.
 `content/ascendia/open_dungeons.json` lists the dungeons and the places, and `Ascendia/OpenDungeons.cs` reads it.
 
+- Lorkos keeps both the Minotoror's and the Minotot's outside the labyrinth, at [-42,-17], where the game
+  already has him (the owner's choice, 2026-12-29, in place of a second Lorkos at [-34,-8]). He asks which one
+  the player wants, in words of ours (`talks` in the same file), and each still needs its own key or the keyring.
 - The original doors stay, so the quests that go through them still work. Lorkos no longer takes the two relics for the Minotot, Virgil no
   longer asks for the three feathers, and the doors of Vulkania no longer ask for a quest. Vulkania and the Kwismas and Al Howin dungeons
   still open only in their season.

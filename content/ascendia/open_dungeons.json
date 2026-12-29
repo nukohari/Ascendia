@@ -7,15 +7,18 @@
   //   dungeon      its id in datos/dungeons.json or content/world/dungeons.json; the names are only for the reader
   //   npc          who keeps the door; what he says is what he says at the dungeon's entrance, unless content/npcs/dialogues.json
   //                has a conversation of his on this map
-  //   map, cell    where he stands; one the game already has on that map (Martalo) stays where he is
+  //   map, cell    where he stands; one the game already has on that map (Martalo, Lorkos) stays where he is
   //   ownExit      true: the dungeon's own way out is in the open already and stays
   //   exitFor      quests that need the room the dungeon's own way out leads to: whoever wins with one under way goes there
   //
+  // "talks" are a guardian's own words on a map, in place of the client's: "says" by the message's id, "answers" by the reply's. What
+  // each reply does, and those that keep the client's words, are in content/npcs/dialogues.json.
+  //
   // Take a line out and its guardian is only at his own door again. Read once, when the server starts.
   "doorsteps": [
-    // the zaap of [-34,-8]
-    { "dungeon": 4, "npc": 783, "map": 100270593, "cell": 129, "orientation": 1, "name": "Centro del Laberinto del Minotauroro", "guardian": "Lorkos" },
-    { "dungeon": 53, "npc": 783, "map": 100270593, "cell": 129, "orientation": 1, "name": "Sala del Minotot", "guardian": "Lorkos" },
+    // the Minotoror's island, outside the labyrinth, [-42,-17], where he already stands: the owner's choice (2026-12-29)
+    { "dungeon": 4, "npc": 783, "map": 152849, "cell": 300, "orientation": 1, "name": "Centro del Laberinto del Minotauroro", "guardian": "Lorkos" },
+    { "dungeon": 53, "npc": 783, "map": 152849, "cell": 300, "orientation": 1, "name": "Sala del Minotot", "guardian": "Lorkos" },
 
     // Otomai's coast, the zaap of [-46,18]
     { "dungeon": 31, "npc": 2043, "map": 154642, "cell": 200, "orientation": 3, "name": "Antro del Kralamar Gigante", "guardian": "Carraspa Dre" },
@@ -86,5 +89,18 @@
     { "dungeon": 163, "npc": 7669, "map": 164364304, "cell": 423, "orientation": 1, "name": "Puesto de Control del Bzupervibzor", "guardian": "Fortachobz grande" },
     { "dungeon": 164, "npc": 7699, "map": 164364304, "cell": 453, "orientation": 1, "name": "Coto del Venerable", "guardian": "Arcotalante" },
     { "dungeon": 165, "npc": 7701, "map": 164364304, "cell": 455, "orientation": 1, "name": "Altar de la Despedazadora", "guardian": "Felíndrama" }
+  ],
+  "talks": [
+    { "npc": 783, "map": 152849,
+      "says": {
+        "3204": "Two beasts live in this labyrinth, and I can take you straight to either one. Which do you want to face?",
+        "3214": "The Minotoror's room only opens with its own key, or with your Bunch of Keys. Come back when you have it.",
+        "3211": "The Minotot's room only opens with its own key, or with your Bunch of Keys. Come back when you have it."
+      },
+      "answers": {
+        "2838": "The Minotoror. I have the key.", "6610": "The Minotoror, with my Bunch of Keys.", "2842": "The Minotoror.",
+        "2841": "The Minotot. I have the key.", "6625": "The Minotot, with my Bunch of Keys.", "2840": "The Minotot.",
+        "2831": "Ask about the other one.", "2835": "Not now, thank you."
+      } }
   ]
 }
