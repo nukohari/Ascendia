@@ -105,6 +105,7 @@ def main():
     ask.add_argument('kind', choices=TOP)
     ask.add_argument('folder', type=Path)
     ask.add_argument('skin', type=int)
+    ask.add_argument('--hide-hair', action='store_true', help="for a hat that closes round the head: the hair outside it, as an Iop's crest, is not drawn, nor the head from behind")
     ask.add_argument('--to', type=Path, default=Path(__file__).resolve().parent.parent / 'content' / 'ascendia' / 'worn')
     given = ask.parse_args()
     drawings = []
@@ -116,6 +117,10 @@ def main():
     sheet, parts = pack([p for p in pieces(given.kind, drawings) if p])
     # A hood's back is drawn by itself: without these, a class's own would stay behind the hat.
     empty = [f'ChapeauB_{view}' for view in VIEWS] if given.kind == 'hat' else []
+    if given.hide_hair:
+        empty += [f'cheveux_{view}' for view in VIEWS]
+        # Seen from behind, the bare head as well: from the front it carries the face.
+        empty += [f'{name}_{view}' for name in ('Crane', 'cheveuxCrane') for view in VIEWS[3:]]
     have = {p['name'] for p in parts}
     empty += [f'{name}_{view}' for name in (['Chapeau'] if given.kind == 'hat' else ['Cape', 'CapeBas']) for view in VIEWS if f'{name}_{view}' not in have]
     given.to.mkdir(parents=True, exist_ok=True)

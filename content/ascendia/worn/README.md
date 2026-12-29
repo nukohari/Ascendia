@@ -5,12 +5,13 @@ when the game starts (`JondoFix/AscendiaWorn.cs`). They are made from the drawin
 
 ```
 pip install numpy Pillow
-python AssetImport/worn_drawings.py hat  <folder> 32001
+python AssetImport/worn_drawings.py hat  <folder> 32001 --hide-hair
 python AssetImport/worn_drawings.py cape <folder> 32002
 ```
 
 The folder has five drawings of the piece, `hat-1.png` to `hat-5.png` or `cape-1.png` to `cape-5.png`: side, front corner, front,
-back corner and back. Each is a PNG of 832 x 1216 with a see-through background. A hat leaves a hole for the face. A cape is drawn
+back corner and back. Each is a PNG of 832 x 1216 with a see-through background. A hat leaves a hole for the face, and
+`--hide-hair` takes away the hair that would stick out of a closed one. A cape is drawn
 whole, and cut in two here because the game swings its lower half by itself. Anything on one side only changes sides as the
 character turns, because the game mirrors the drawings.
 

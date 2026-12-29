@@ -387,9 +387,9 @@ Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, 
 
 ## Hats and capes of our own
 
-The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. The way to draw it is built with
-two stand-ins, the Ember Helm (34561) and the Ember Cape (34560), until the owner chooses a theme or sends drawings. Not seen
-in the real client yet.
+The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. The Ember Helm
+(34561) is drawn from the owner's own five pictures of 2026-12-29. The Ember Cape (34560) is a stand-in until the owner sends
+one. Not seen in the real client yet.
 
 | Piece | How it works |
 | --- | --- |
