@@ -514,6 +514,8 @@ Their own guardian now also stands on a map anybody gets to, mostly a zaap's, an
 - Lorkos keeps both the Minotoror's and the Minotot's outside the labyrinth, at [-42,-17], where the game
   already has him (the owner's choice, 2026-12-29, in place of a second Lorkos at [-34,-8]). He asks which one
   the player wants, in words of ours (`talks` in the same file), and each still needs its own key or the keyring.
+  The keyring is offered only while it still opens that one this week. He no longer offers to enter the labyrinth,
+  whose way in is the cave beside him.
 - The original doors stay, so the quests that go through them still work. Lorkos no longer takes the two relics for the Minotot, Virgil no
   longer asks for the three feathers, and the doors of Vulkania no longer ask for a quest. Vulkania and the Kwismas and Al Howin dungeons
   still open only in their season.

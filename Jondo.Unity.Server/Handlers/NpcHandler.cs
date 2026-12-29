@@ -1268,7 +1268,8 @@ namespace Jondo.Unity.Server.Handlers
             if (choice.Criterion.Length > 0 && !Managers.PlayerCriteria.Met(choice.Criterion, state.MapId)) return $"criterion {choice.Criterion}";
             // The keyring's door only while the keyring can open it, as the guardians' own reply.
             if (choice.Door == Jondo.Unity.World.Content.DialogueChoice.KeyringDoor
-                && DungeonHandler.KeyringCannotOpen(session, state.MapId, npcId)) return "door keyring unavailable";
+                && DungeonHandler.KeyringCannotOpen(session, state.MapId, npcId, choice.Dungeon)) return "door keyring unavailable";
+            if (Ascendia.OpenDungeons.OpensInstead(session, state.MapId, choice.Reply)) return "its door opens";
             // A resume reply only while there is a room to go back to: the template's is offered the same way.
             if (choice.Door == Jondo.Unity.World.Content.DialogueChoice.ResumeDoor
                 && DungeonHandler.ResumeRoomFor(session, choice.Dungeon, state.MapId, npcId) == 0)

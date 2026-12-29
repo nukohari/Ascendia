@@ -13,6 +13,7 @@
   //
   // "talks" are a guardian's own words on a map, in place of the client's: "says" by the message's id, "answers" by the reply's. What
   // each reply does, and those that keep the client's words, are in content/npcs/dialogues.json.
+  // "shut" are the replies he only offers while neither the key nor the Bunch of Keys would open that dungeon.
   //
   // Take a line out and its guardian is only at his own door again. Read once, when the server starts.
   "doorsteps": [
@@ -94,13 +95,14 @@
     { "npc": 783, "map": 152849,
       "says": {
         "3204": "Two beasts live in this labyrinth, and I can take you straight to either one. Which do you want to face?",
-        "3214": "The Minotoror's room only opens with its own key, or with your Bunch of Keys. Come back when you have it.",
-        "3211": "The Minotot's room only opens with its own key, or with your Bunch of Keys. Come back when you have it."
+        "3214": "The Minotoror's room only opens with its own key, or with your Bunch of Keys once a week. Come back when you have one of them.",
+        "3211": "The Minotot's room only opens with its own key, or with your Bunch of Keys once a week. Come back when you have one of them."
       },
       "answers": {
         "2838": "The Minotoror. I have the key.", "6610": "The Minotoror, with my Bunch of Keys.", "2842": "The Minotoror.",
         "2841": "The Minotot. I have the key.", "6625": "The Minotot, with my Bunch of Keys.", "2840": "The Minotot.",
         "2831": "Ask about the other one.", "2835": "Not now, thank you."
-      } }
+      },
+      "shut": { "2842": 4, "2840": 53 } }
   ]
 }
