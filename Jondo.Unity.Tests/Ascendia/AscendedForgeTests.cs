@@ -145,7 +145,7 @@ public sealed class AscendedForgeTests : IDisposable
         const int infernal = 21840, finalDamage = 107;
         var me = Playing();
         int[] cards = [21841, 21842, 21843];
-        foreach (int card in cards) Give(me, card, 9);
+        foreach (int card in cards) Give(me, card, 3);
         Give(me, Common, 199);
         Assert.Contains("you still need 1 ", (await AscendedForge.CraftAsync(me, "infernal")).Said);
         Give(me, Common, 201);

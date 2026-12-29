@@ -35,15 +35,15 @@ public sealed class BossCardsTests : IDisposable
     public void Dispose() => ServerSettings.UseForTests(_before);
 
     [Theory]
-    [InlineData(7, Crocabulia, CrocabuliaCard)]
-    [InlineData(120, War, WarCard)]
-    [InlineData(121, War, WarCard)]
-    [InlineData(135, Kabaal, KabaalCard)]
-    public void Each_drops_from_its_boss_in_the_last_room_only(int dungeon, int boss, int card)
+    [InlineData(7, Crocabulia, CrocabuliaCard, 20)]
+    [InlineData(120, War, WarCard, 1)]
+    [InlineData(121, War, WarCard, 1)]
+    [InlineData(135, Kabaal, KabaalCard, 5)]
+    public void Each_drops_from_its_boss_in_the_last_room_only(int dungeon, int boss, int card, double percent)
     {
         var run = DungeonManager.Get(dungeon)!;
         Assert.Contains(boss, run.Bosses);
-        Assert.Equal([(card, 20.0)], BossCards.Of(boss, run.LastRoom));
+        Assert.Equal([(card, percent)], BossCards.Of(boss, run.LastRoom));
         Assert.Empty(BossCards.Of(boss, run.FirstRoom));
         Assert.Empty(BossCards.Of(boss, Open));
         Assert.Empty(BossCards.Of(101, run.LastRoom));
@@ -57,13 +57,16 @@ public sealed class BossCardsTests : IDisposable
         session.State.CharacterId = Character;
         session.State.CharacterLevel = 200;
         using var scope = SessionContext.Push(session);
-        long room = DungeonManager.Get(135)!.LastRoom;
+        long room = DungeonManager.Get(7)!.LastRoom;
         const int fights = 4000;
-        var won = Enumerable.Range(0, fights).Select(_ => Loot(room, Kabaal).GetValueOrDefault(KabaalCard)).ToList();
-        double expected = GroupPreview.Drops([new(Kabaal, 1)], FightHandler.ProspectingOf(session), room, (_, _) => false).Single(d => d.Item == KabaalCard).Percent;
+        var won = Enumerable.Range(0, fights).Select(_ => Loot(room, Crocabulia).GetValueOrDefault(CrocabuliaCard)).ToList();
+        double expected = GroupPreview.Drops([new(Crocabulia, 1)], FightHandler.ProspectingOf(session), room, (_, _) => false).Single(d => d.Item == CrocabuliaCard).Percent;
         Assert.InRange(expected, 19, 30);
         Assert.InRange(won.Sum() * 100.0 / fights, expected * 0.85, expected * 1.15);
         Assert.True(won.Max() == 1);
+        // The rarest is in the preview too, at its own chance.
+        double war = GroupPreview.Drops([new(War, 1)], FightHandler.ProspectingOf(session), DungeonManager.Get(120)!.LastRoom, (_, _) => false).Single(d => d.Item == WarCard).Percent;
+        Assert.Equal(expected / 20, war, 6);
     }
 
     [Fact]

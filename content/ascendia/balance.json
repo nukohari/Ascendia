@@ -91,12 +91,12 @@
       { "id": "spark", "makes": 21834, "bound": true, "once": true,
         "needs": [ { "item": 21835, "count": 3 }, { "item": 21836, "count": 1 }, { "item": 21837, "count": 1 }, { "item": 21829, "count": 1 } ] },
       { "id": "infernal", "makes": 21840,
-        "needs": [ { "item": 21841, "count": 4 }, { "item": 21842, "count": 4 }, { "item": 21843, "count": 4 }, { "item": 21829, "count": 200 } ] }
+        "needs": [ { "item": 21841, "count": 1 }, { "item": 21842, "count": 1 }, { "item": 21843, "count": 1 }, { "item": 21829, "count": 200 } ] }
     ],
     "cards": [
       { "item": 21841, "percent": 20, "bosses": [854] },
-      { "item": 21842, "percent": 20, "bosses": [6014] },
-      { "item": 21843, "percent": 20, "bosses": [6654] }
+      { "item": 21842, "percent": 1, "bosses": [6014] },
+      { "item": 21843, "percent": 5, "bosses": [6654] }
     ],
     "dofus": [
       { "item": 21834, "name": "Spark Dofus", "ranks": [
