@@ -472,6 +472,9 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static IReadOnlyList<int> SkinsOf(int gid, int variant)
         {
+            // One of Ascendia's own, drawn for it.
+            if (Ascendia.AscendiaItems.SkinOf(gid) is > 0 and var own) return new[] { own };
+
             Ensure();
             if (_variants.TryGetValue(gid, out var tabla))
             {
