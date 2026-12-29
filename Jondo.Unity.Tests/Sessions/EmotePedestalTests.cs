@@ -35,6 +35,8 @@ public sealed class EmotePedestalTests
     {
         if (!Available) return;
         Interactives.Initialize();
+        // Without the houses' own doors, whatever another test had read before them.
+        TeleportManager.Initialize();
         InteractiveRegistry.Initialize();
         Emotes.Load();
         InteractiveMessages.Load();

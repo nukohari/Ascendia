@@ -31,8 +31,10 @@ namespace Jondo.Unity.Tests.Ascendia
         {
             MapManager.Initialize();
             Interactives.Initialize();
+            // Without the houses' own doors, whatever another test had read before them.
+            TeleportManager.Initialize();
             InteractiveRegistry.Initialize();
-            if (Forgemagic.WeightOf(118) == 0) Forgemagic.Initialize();
+            Forgemagic.Initialize();
             using (var db = new SqliteConnection(DatabaseManager.WorldConnectionString))
             {
                 db.Open();

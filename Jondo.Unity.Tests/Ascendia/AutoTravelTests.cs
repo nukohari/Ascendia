@@ -108,6 +108,8 @@ namespace Jondo.Unity.Tests.Ascendia
         {
             MapManager.Initialize();
             Interactives.Initialize();
+            // Without the houses' own doors, whatever another test had read before them.
+            TeleportManager.Initialize();
             InteractiveRegistry.Initialize();
             using var database = new SqliteConnection(DatabaseManager.WorldConnectionString);
             database.Open();
