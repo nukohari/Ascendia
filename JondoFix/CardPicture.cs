@@ -69,6 +69,46 @@ namespace JondoFix
             return made;
         }
 
+        /// <summary>The picture followed by itself at half the size, a quarter and so on down to one pixel, as Unity wants a texture's mipmaps.</summary>
+        public static byte[] WithSmaller(byte[] picture, int width, int height)
+        {
+            int all = 0;
+            for (int w = width, h = height; ; w = Math.Max(1, w / 2), h = Math.Max(1, h / 2))
+            {
+                all += w * h * 4;
+                if (w == 1 && h == 1) break;
+            }
+            var made = new byte[all];
+            Array.Copy(picture, made, width * height * 4);
+            int from = 0, to = width * height * 4;
+            while (width > 1 || height > 1)
+            {
+                int w = Math.Max(1, width / 2), h = Math.Max(1, height / 2);
+                for (int y = 0; y < h; y++)
+                    for (int x = 0; x < w; x++, to += 4)
+                    {
+                        float r = 0f, g = 0f, b = 0f, a = 0f;
+                        for (int i = 0; i < 4; i++)
+                        {
+                            int at = from + (Math.Min(height - 1, y * 2 + (i >> 1)) * width + Math.Min(width - 1, x * 2 + (i & 1))) * 4;
+                            float part = made[at + 3];
+                            r += part * made[at];
+                            g += part * made[at + 1];
+                            b += part * made[at + 2];
+                            a += part;
+                        }
+                        if (a <= 0f) continue;
+                        made[to] = Whole(r / a);
+                        made[to + 1] = Whole(g / a);
+                        made[to + 2] = Whole(b / a);
+                        made[to + 3] = Whole(a / 4f);
+                    }
+                from += width * height * 4;
+                (width, height) = (w, h);
+            }
+            return made;
+        }
+
         private static byte Whole(float value) => (byte)Math.Clamp((int)(value + 0.5f), 0, 255);
     }
 }

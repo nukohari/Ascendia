@@ -88,6 +88,16 @@ public sealed class BossCardsTests : IDisposable
         Assert.Equal(card, CardPicture.With(card, 40, 40, new byte[400], 10, 10));
     }
 
+    [Fact]
+    public void A_card_comes_with_its_smaller_versions()
+    {
+        // Four by two: red, and see-through on the right half. Then 2 by 1 and 1 by 1, where red stays red and only fades.
+        var card = Enumerable.Range(0, 8).SelectMany(i => i % 4 < 2 ? new byte[] { 255, 0, 0, 255 } : new byte[4]).ToArray();
+        var made = CardPicture.WithSmaller(card, 4, 2);
+        Assert.Equal(card, made.Take(32));
+        Assert.Equal(new byte[] { 255, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 128 }, made.Skip(32));
+    }
+
     private static Dictionary<int, int> Loot(long map, int boss)
     {
         var fight = new FightInstance(Character, map, 0);

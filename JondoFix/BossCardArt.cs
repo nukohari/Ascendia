@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using Il2CppAnkama.AddressableUtilities.Runtime;
 using Il2CppCore.DataCenter.Metadata.Monster;
 using Il2CppCore.UI;
 using Il2CppCore.UILogic.Admin;
+using Il2CppInterop.Runtime;
 using MelonLoader;
 using UnityEngine;
 
@@ -28,7 +30,19 @@ namespace JondoFix
             public Il2CppSystem.Action Failed;
             public Il2CppSystem.Threading.CancellationTokenSource Call;
             public Texture2D Card, Made;
+            /// <summary>The large picture being read, and whether that is over, with it or without.</summary>
+            public AssetBundleRequest Large;
+            public bool LargeOver;
         }
+
+        /// <summary>
+        /// The client keeps each monster twice, 64 pixels wide and 128, and gives the size its settings ask for: usually the
+        /// small one, which is blurred on a card. The large one is read out of its file here, as ContributorStatues does.
+        /// </summary>
+        private const string LargeFile = "monster_assets_2x.bundle";
+        private static AssetBundleCreateRequest _opening;
+        private static AssetBundle _large;
+        private static bool _largeOver;
 
         private static readonly Dictionary<int, Boss> Bosses = new Dictionary<int, Boss>();
 
@@ -37,7 +51,8 @@ namespace JondoFix
         {
             if (card == null) return null;
             if (!Bosses.TryGetValue(monster, out var boss)) Bosses[monster] = boss = new Boss();
-            if (boss.Pixels == null) Ask(boss, monster);
+            if (boss.Pixels == null && ReadLarge(boss, monster)) Ask(boss, monster);
+            LetGo();
             if (boss.Pixels == null) return card;
             if (boss.Made != null && boss.Card == card) return boss.Made;
             try
@@ -52,6 +67,47 @@ namespace JondoFix
                 boss.Card = card;
                 return boss.Made = card;
             }
+        }
+
+        /// <summary>The large picture out of the client's file. True once there is none to wait for, so that the client is asked.</summary>
+        private static bool ReadLarge(Boss boss, int monster)
+        {
+            if (boss.LargeOver) return true;
+            try
+            {
+                int picture = MonsterData.GetById(monster)?.gfxId ?? 0;
+                if (picture <= 0) return false;
+                if (_large == null && !_largeOver)
+                {
+                    _opening ??= AssetBundle.LoadFromFileAsync(Path.Combine(Application.streamingAssetsPath, "Content", "Picto", "Monsters", LargeFile));
+                    if (!_opening.isDone) return false;
+                    _large = _opening.assetBundle;
+                    _opening = null;
+                    // Unity opens a file once: nothing comes when the client has it open, and then it gives the large ones itself.
+                    _largeOver = _large == null;
+                    if (_largeOver) MelonLogger.Msg("[JondoFix] The large monster pictures are not to be had from their file: the cards ask the client.");
+                }
+                if (_large != null)
+                {
+                    boss.Large ??= _large.LoadAssetAsync($"Assets/BuiltAssets/monsters/2x/{picture}.png", Il2CppType.Of<Sprite>());
+                    if (!boss.Large.isDone) return false;
+                    Keep(boss, monster, boss.Large.asset != null ? boss.Large.asset.TryCast<Sprite>() : null);
+                }
+            }
+            catch (Exception ex) { MelonLogger.Warning($"[JondoFix] No large picture of monster {monster} for its card: {ex.Message}"); }
+            boss.Large = null;
+            boss.LargeOver = true;
+            return boss.Pixels == null;
+        }
+
+        /// <summary>The file closed once every card has what it wanted of it, for the client to open when it likes.</summary>
+        private static void LetGo()
+        {
+            if (_large == null) return;
+            foreach (var boss in Bosses.Values) if (!boss.LargeOver) return;
+            try { _large.Unload(false); }
+            catch (Exception ex) { MelonLogger.Warning($"[JondoFix] The file of the large monster pictures stays open: {ex.Message}"); }
+            _large = null;
         }
 
         private static void Ask(Boss boss, int monster)
@@ -79,15 +135,17 @@ namespace JondoFix
             try
             {
                 var part = sprite.textureRect;
-                int width = (int)part.width, height = (int)part.height;
                 var whole = sprite.texture;
+                // Whole pixels, so that nothing is blurred on the way.
+                int left = Mathf.Max(0, Mathf.FloorToInt(part.x)), low = Mathf.Max(0, Mathf.FloorToInt(part.y));
+                int width = Mathf.Min(whole.width, Mathf.CeilToInt(part.x + part.width)) - left, height = Mathf.Min(whole.height, Mathf.CeilToInt(part.y + part.height)) - low;
                 // The client's textures cannot be read directly: drawn on a canvas of ours, they can.
                 var canvas = RenderTexture.GetTemporary(width, height, 0, RenderTextureFormat.ARGB32, RenderTextureReadWrite.sRGB);
                 var before = RenderTexture.active;
                 Texture2D read = null;
                 try
                 {
-                    Graphics.Blit(whole, canvas, new Vector2(part.width / whole.width, part.height / whole.height), new Vector2(part.x / whole.width, part.y / whole.height));
+                    Graphics.Blit(whole, canvas, new Vector2((float)width / whole.width, (float)height / whole.height), new Vector2((float)left / whole.width, (float)low / whole.height));
                     RenderTexture.active = canvas;
                     read = new Texture2D(width, height, TextureFormat.RGBA32, false);
                     read.ReadPixels(new Rect(0f, 0f, width, height), 0, 0);
@@ -123,8 +181,9 @@ namespace JondoFix
 
         private static Texture2D Texture(byte[] pixels, int width, int height)
         {
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, false);
-            texture.LoadRawTextureData(pixels);
+            // With its smaller versions, as the plain pictures have: without them it is jagged in the bag.
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, true);
+            texture.LoadRawTextureData(CardPicture.WithSmaller(pixels, width, height));
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.Apply(false);
             texture.hideFlags = HideFlags.DontUnloadUnusedAsset;

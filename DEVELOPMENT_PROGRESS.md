@@ -265,9 +265,10 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
   bound item onto the table, Dorrin lays them out when spoken to (`AscendiaTutorial.LayOutAsync`). **Not seen in the real client yet.**
 - The Infernal Dofus (21840) is made from three bosses' cards (21841 to 21843) and Common Shards, and has five ranks; its final damage is
   effect 1171. `Ascendia/BossCards.cs` gives a card in the last room of the boss's dungeon only, and the drop preview shows it.
-- The cards share one picture, by the owner. No game art is in the repository: `JondoFix/BossCardArt.cs` asks the client for the boss's
-  own picture while it runs, and `JondoFix/CardPicture.cs` draws it over the card, tilted as the card is. If the client gives none, the
-  card stays plain. The drawing is tested; **asking the client for the picture has not been seen in the real client yet.**
+- The cards share one picture, by the owner. No game art is in the repository: `JondoFix/BossCardArt.cs` takes the boss's own
+  picture out of the client's files while it runs, the large one (the client itself mostly gives one of half the size), and `JondoFix/CardPicture.cs` draws it over the card, tilted as the card is. If the client gives none, the
+  card stays plain. The drawing is tested; the client gave its small pictures in a real run
+  (2026-12-29); **the large ones, and the cards themselves, have not been seen in the real client yet.**
 
 ## The tutorial island
 
