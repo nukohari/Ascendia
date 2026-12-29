@@ -743,8 +743,7 @@ namespace JondoFix
                     LoggerInstance.Error($"[JondoFix] Failed to change the players' pace: {ex.Message}");
                 }
 
-                try { EnemyAttackPace.Install(harmony); }
-                catch (Exception ex) { LoggerInstance.Error($"[JondoFix] Failed to change the enemies' pace: {ex.Message}"); }
+                // Off until it no longer moves the game's own clock: the client logs an error about it each time (EnemyAttackPace).
 
             }
             catch (Exception ex)

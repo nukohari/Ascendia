@@ -340,7 +340,11 @@ stay as they were, and so does 3.8.2.5. Sounds are not sped up.
 
 The first version, for the casts alone, was played by the owner the same day and did not feel faster. The client checks its clock about
 once a second (`ekv.Run`) and puts it back to 1, so most of each attack still went at the usual pace. Now the mod sets it again on every
-frame. **This second version has not been seen in the real client yet.** The mod's log tells how long each enemy's turn took.
+frame. The mod's log tells how long each enemy's turn took.
+
+**Switched off since.** In the owner's run on 2026-12-28 the client logged "Potential timescale modified 2" each time it put the clock
+back, and it has error reporting (Sentry) that very likely sends such lines to its maker. It stays off until enemies' turns are sped up
+without moving the game's clock.
 
 ## Final damage on gear, for the owner's test ring
 
