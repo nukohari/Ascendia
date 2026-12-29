@@ -231,6 +231,31 @@ public sealed class OpenDungeonsTests : IDisposable
         finally { foreach (int id in new[] { 4, 53 }) DungeonKeyring.RestoreFreeEntry(Character, id); }
     }
 
+    /// <summary>Otomai's Ark, [-55,-4]: its guardian only stands at his own door in there, which is walked to from outside (owner, 2026-12-29).</summary>
+    [Fact]
+    public async Task Captain_Flams_keeps_the_ark_at_its_own_door_only()
+    {
+        const int ark = 39, flams = 942;
+        const long outside = 159492, door = 22546944, coast = 154642;
+        var dungeon = DungeonManager.Get(ark)!;
+        Assert.DoesNotContain(Npcs.OnMap(coast), n => n.NpcId == flams);
+        Assert.Equal((-55, -4), (MapManager.GetMapInfo(door)!.PosX, MapManager.GetMapInfo(door)!.PosY));
+        Assert.Equal(door, DungeonTravel.DoorOf(dungeon));
+        Assert.Equal(door, DungeonManager.WayOut(dungeon));
+
+        Interactives.Initialize();
+        TeleportManager.Initialize();
+        await using var p = await ClientPipe.OpenAsync(Character, Character, outside);
+        using var scope = SessionContext.Push(p.Session);
+        p.Session.State.CharacterLevel = 200;
+        QuestEngine.LoadFrom(Character);
+        foreach (int passage in new[] { 435652, 503678, 433979 })
+            await TeleportHandler.UseAsync(p.Session, passage, TeleportManager.UseSkill);
+        Assert.Equal(door, p.Session.MapId);
+        GiveKey(p, dungeon);
+        Assert.True(await GetsInAsync(p, flams, door, dungeon.FirstRoom, []));
+    }
+
     /// <summary>No guardian anywhere offers the keyring to who has none, nor to who has spent its week there.</summary>
     [Fact]
     public async Task No_guardian_offers_a_keyring_that_would_not_open()

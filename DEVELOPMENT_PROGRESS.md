@@ -507,7 +507,7 @@ giver of quest 2085 is hidden on the map of the tutorial island.
 ## Dungeons entered with nothing but their key
 
 The owner asked on 2026-12-28 to enter the dungeons that needed something else first, like the Minotoror and the Minotot, and fight their
-bosses without that work. 44 dungeons had such a way in, or a door nobody could walk to: a labyrinth, another boss, a quest, a hunt.
+bosses without that work. 43 dungeons had such a way in, or a door nobody could walk to: a labyrinth, another boss, a quest, a hunt.
 Their own guardian now also stands on a map anybody gets to, mostly a zaap's, and lets in for the dungeon's key or the keyring.
 `content/ascendia/open_dungeons.json` lists the dungeons and the places, and `Ascendia/OpenDungeons.cs` reads it.
 
@@ -516,6 +516,8 @@ Their own guardian now also stands on a map anybody gets to, mostly a zaap's, an
   the player wants, in words of ours (`talks` in the same file), and each still needs its own key or the keyring.
   The keyring is offered only while it still opens that one this week. He no longer offers to enter the labyrinth,
   whose way in is the cave beside him.
+- Captain Flams keeps the Hold of Otomai's Ark only at its own door, inside the ark at [-55,-4] (the owner's choice, 2026-12-29): the ark
+  is walked into from the map outside, so he needs no second place.
 - The original doors stay, so the quests that go through them still work. Lorkos no longer takes the two relics for the Minotot, Virgil no
   longer asks for the three feathers, and the doors of Vulkania no longer ask for a quest. Vulkania and the Kwismas and Al Howin dungeons
   still open only in their season.

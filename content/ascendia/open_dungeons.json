@@ -23,7 +23,6 @@
 
     // Otomai's coast, the zaap of [-46,18]
     { "dungeon": 31, "npc": 2043, "map": 154642, "cell": 200, "orientation": 3, "name": "Antro del Kralamar Gigante", "guardian": "Carraspa Dre" },
-    { "dungeon": 39, "npc": 942, "map": 154642, "cell": 203, "orientation": 1, "name": "Cala del Arca de Otomai", "guardian": "Capitán Flams" },
 
     // the cemetery, [10,15]
     { "dungeon": 47, "npc": 1163, "map": 82314497, "cell": 345, "orientation": 1, "name": "Mazmorra de los Esqueletos", "guardian": "Klik Klak", "ownExit": true },
