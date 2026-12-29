@@ -265,6 +265,8 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
   bound item onto the table, Dorrin lays them out when spoken to (`AscendiaTutorial.LayOutAsync`). **Not seen in the real client yet.**
 - The Infernal Dofus (21840) is made from three bosses' cards (21841 to 21843) and Common Shards, and has five ranks; its final damage is
   effect 1171. `Ascendia/BossCards.cs` gives a card in the last room of the boss's dungeon only, and the drop preview shows it.
+- When the figures of an Ascended Dofus change, `Ascendia/DofusRefit.cs` brings those already made to the new ones of their rank, once, at the
+  start: in bags, banks, chests and the marketplace. The world keeps the figures they were made with in `AscendiaDofusFigures`.
 - The cards share one picture, by the owner. No game art is in the repository: `JondoFix/BossCardArt.cs` takes the boss's own
   picture out of the client's files while it runs, the large one (the client itself mostly gives one of half the size), and `JondoFix/CardPicture.cs` draws it over the card, tilted as the card is. If the client gives none, the
   card stays plain. The drawing is tested; the client gave its small pictures in a real run

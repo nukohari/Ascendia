@@ -139,10 +139,13 @@ namespace Jondo.Unity.Server.Ascendia
 
         /// <summary>An item's rank, from 1; 0 for one that reaches none.</summary>
         internal static int RankOf(Equipment.Item item)
+            => RankIn((Figures.DofusOf(item.Template)?.Ranks ?? []).Select(Effects).ToList(), item.Effects);
+
+        /// <summary>The highest of these ranks that the effects reach, from 1; 0 for none.</summary>
+        internal static int RankIn(IReadOnlyList<List<Equipment.ItemEffect>> ranks, IReadOnlyList<Equipment.ItemEffect> effects)
         {
-            var ranks = Figures.DofusOf(item.Template)?.Ranks ?? [];
             for (int rank = ranks.Count; rank > 0; rank--)
-                if (Effects(ranks[rank - 1]).All(e => item.Effects.Where(i => i.Effect == e.Effect).Sum(i => i.Value) >= e.Value)) return rank;
+                if (ranks[rank - 1].All(e => effects.Where(i => i.Effect == e.Effect).Sum(i => i.Value) >= e.Value)) return rank;
             return 0;
         }
 
@@ -191,7 +194,7 @@ namespace Jondo.Unity.Server.Ascendia
             return new(true, $"Your {dofus.Name} is now rank {rank + 1}.");
         }
 
-        private static List<Equipment.ItemEffect> Effects(DofusRank rank)
+        internal static List<Equipment.ItemEffect> Effects(DofusRank rank)
             => rank.Gives.Select(g => new Equipment.ItemEffect(ForgeFigures.Effects[g.Key], g.Value, 0, 0)).ToList();
 
         private static int Held(GameSession session, int item, string effects)

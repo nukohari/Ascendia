@@ -121,7 +121,8 @@ Under `forge`. Items are those of [items.json](content/ascendia/items.json).
 | `gifts` | What the tutorial gives a character once: bound `items`, free first `slots` and `unlocks` at the price of `firstUnlock`. Items lost before the recipe `until` is made are given again, and those `forUnlock` until that first enhancement is unlocked |
 | `gear` | Ascended gear, the owner's figures: `percent` more on a normal piece's figures and weapon damage for `cost` shards of its rarity, once. Aguria gives `refund` back, which has to be less. AP, MP, range and summons stay as they are |
 
-An item's rank is the highest whose figures it reaches. After raising a rank's figures, the items made before count as a lower one.
+An item's rank is the highest whose figures it reaches. When a rank's figures change,
+the items players already have take the new ones of their rank at the next start of the server (`Ascendia/DofusRefit.cs`).
 
 ## `content/ascendia/dungeons.json`
 

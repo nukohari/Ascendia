@@ -153,6 +153,7 @@ namespace Jondo.Unity.Server
             DatabaseManager.Initialize();
             Ascendia.AscendiaItems.Initialize();
             Ascendia.StarterPet.GiveToAll();
+            Ascendia.DofusRefit.Run();
 
             Console.WriteLine("[+] Initializing MobSpawnManager...");
             // In front of the monsters on purpose, and this was a real bug: the

@@ -31,6 +31,8 @@ namespace Jondo.Unity.Server.Ascendia
 
         internal const string MechanicsMigration = "20261229-dungeon-mechanics";
 
+        internal const string FiguresMigration = "20261229-dofus-figures";
+
         private static readonly ConcurrentDictionary<long, string> _difficulties = new();
 
         /// <summary>Creates the tables once. True when it did.</summary>
@@ -71,7 +73,15 @@ namespace Jondo.Unity.Server.Ascendia
              | Apply(db, MechanicsMigration,
                 // A row is a dungeon beaten with its boss's mechanics on, at a difficulty. Off is whether the character turned them off there.
                 "CREATE TABLE CharacterDungeonMechanics (CharacterId INTEGER NOT NULL, Dungeon INTEGER NOT NULL, Difficulty TEXT NOT NULL, " +
-                    "Off INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (CharacterId, Dungeon, Difficulty));");
+                    "Off INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (CharacterId, Dungeon, Difficulty));")
+             | Apply(db, FiguresMigration,
+                // The figures each Ascended Dofus of this world was made with (DofusRefit). The Infernal Dofus's first ones, which
+                // some were made with before anything kept them.
+                "CREATE TABLE AscendiaDofusFigures (Item INTEGER PRIMARY KEY, Ranks TEXT NOT NULL);",
+                $"INSERT INTO AscendiaDofusFigures (Item, Ranks) VALUES (21840, '[{string.Join(",", Enumerable.Range(1, 5).Select(FirstInfernal))}]');");
+
+        private static string FirstInfernal(int rank) => $"{{\"finalDamage\":{2 * rank},\"vitality\":{100 * rank}," +
+            string.Join(",", new[] { "strength", "intelligence", "chance", "agility", "prospecting", "wisdom" }.Select(f => $"\"{f}\":{20 * rank}")) + "}";
 
         private static bool Apply(SqliteConnection db, string name, params string[] statements)
         {
