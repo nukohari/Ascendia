@@ -66,6 +66,9 @@ namespace JondoFix
         internal static void SetTweenPace(float times) { }
         internal static void AdvanceAnimations(float seconds) { }
 
+        /// <summary>The window of an NPC's shop is not known yet in this client: its portrait stays the client's own.</summary>
+        internal static bool HookNpcShop(HarmonyLib.Harmony harmony, System.Action<long?, VisualElement> shown) => false;
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bjwr);
         internal const string MenuShopPressed = nameof(BannerMenu.bjyn);

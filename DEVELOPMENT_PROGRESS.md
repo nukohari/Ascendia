@@ -567,7 +567,8 @@ recall and city potions, the uchronic elixirs, the perceptor potions, the prisma
 the archmonster-seeking fairy. The level 180 quest that needs 25 Majestic splinters (1782, objective 11498) cannot be finished either.
 
 The client's talk window has no portrait, so `JondoFix/AscendiaTalkFaces.cs` puts his on its top edge, or beside it near the top of the
-screen: `"talkFace"` in `characters.json`. Only he has one.
+screen: `"talkFace"` in `characters.json`. Only he has one. His shop (the client's `NpcStoreUi`) has a portrait
+of its own, where `AscendiaFaces.cs` puts his `"face"`.
 
 `SoulStoneSellerTests` looks at every boss room and buys a stone, and `Ascendia.Smoke` buys one over the real sockets. **Not tried in the
 real client yet.**

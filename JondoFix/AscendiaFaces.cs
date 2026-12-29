@@ -8,7 +8,7 @@ using UnityEngine.UIElements;
 namespace JondoFix
 {
     /// <summary>
-    /// The face of a character drawn for Ascendia in the trade window. The client draws one from the look of the NPC's
+    /// The face of a character drawn for Ascendia in the trade window and in the shop for kamas. The client draws one from the look of the NPC's
     /// template, which is somebody else: the character's picture ("face" in characters.json) takes its place.
     /// </summary>
     /// <remarks>
@@ -22,7 +22,26 @@ namespace JondoFix
 
         private static int _errors;
 
-        private static void Postfix(long actorId, EntityPortrait portrait)
+        private static void Postfix(long actorId, EntityPortrait portrait) => Dress(actorId, portrait, "trade window");
+
+        // ─── The shop ───
+
+        private static long _seller;
+
+        /// <summary>The shop opens on a seller, or shows itself again (null).</summary>
+        internal static void ShopShown(long? seller, VisualElement window)
+        {
+            try
+            {
+                if (seller != null) _seller = seller.Value;
+                var portrait = NativeShop.FindNode(window, "ed_npc", 0)?.TryCast<EntityPortrait>();
+                if (portrait != null) Dress(_seller, portrait, "shop");
+                else if (seller != null && AscendiaCharacters.FaceOf(_seller) != null) MelonLogger.Msg("[JondoFix] The shop has no portrait yet.");
+            }
+            catch (Exception ex) { if (_errors++ < 5) MelonLogger.Warning($"[JondoFix] Ascendia faces: {ex.Message}"); }
+        }
+
+        private static void Dress(long actorId, EntityPortrait portrait, string where)
         {
             try
             {
@@ -50,7 +69,7 @@ namespace JondoFix
                     face.style.backgroundColor = new StyleColor(new Color(0.09f, 0.10f, 0.16f, 1f));
                     portrait.Add(face);
                 }
-                MelonLogger.Msg($"[JondoFix] {name} in the trade window, {(place != null ? "beside " + figure.name + " in " + place.name : "over the portrait")}.");
+                MelonLogger.Msg($"[JondoFix] {name} in the {where}, {(place != null ? "beside " + figure.name + " in " + place.name : "over the portrait")}.");
             }
             catch (Exception ex) { if (_errors++ < 5) MelonLogger.Warning($"[JondoFix] Ascendia faces: {ex.Message}"); }
         }

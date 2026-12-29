@@ -163,6 +163,23 @@ namespace JondoFix
             return fighters.bdsy(fighter) != fighters.bdsy(fight.fkmi.fjwu);
         }
 
+        // ─── The shop of an NPC (AscendiaFaces.cs) ───
+
+        private static System.Action<long?, VisualElement> _shopShown;
+
+        /// <summary>Tells when an NPC's shop opens, with the seller's actor, and when its window shows itself (null). False for a client where it is not known.</summary>
+        internal static bool HookNpcShop(HarmonyLib.Harmony harmony, System.Action<long?, VisualElement> shown)
+        {
+            _shopShown = shown;
+            HarmonyLib.HarmonyMethod Own(string name) => new HarmonyLib.HarmonyMethod(typeof(ClientNames).GetMethod(name, BindingFlags.NonPublic | BindingFlags.Static));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.UILogic.TradeCenter.NpcStore.NpcStoreUi), "Init"), postfix: Own(nameof(ShopOpens)));
+            harmony.Patch(HarmonyLib.AccessTools.Method(typeof(Il2CppCore.UILogic.TradeCenter.NpcStore.NpcStoreUi), "OnEnable"), postfix: Own(nameof(ShopShows)));
+            return true;
+        }
+
+        private static void ShopOpens(Il2CppCore.UILogic.TradeCenter.NpcStore.NpcStoreUi __instance, Il2Cpp.bkl __1) => _shopShown(__1?.fihp ?? 0, __instance.Root());
+        private static void ShopShows(Il2CppCore.UILogic.TradeCenter.NpcStore.NpcStoreUi __instance) => _shopShown(null, __instance.Root());
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bgrt);
         internal const string MenuShopPressed = nameof(BannerMenu.bgtp);

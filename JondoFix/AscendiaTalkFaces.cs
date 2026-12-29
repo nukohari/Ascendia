@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Reflection;
 using HarmonyLib;
 using Il2CppCore.UILogic.NpcDialog;
 using Il2CppInterop.Runtime;
@@ -141,9 +143,15 @@ namespace JondoFix
             }
         }
 
-        [HarmonyPatch(typeof(NpcDialog), "OnClose")]
+        [HarmonyPatch]
         internal static class ClosePatch
         {
+            private static IEnumerable<MethodBase> TargetMethods()
+            {
+                foreach (string name in new[] { "OnClose", "OnDisable", "Unload" })
+                    if (AccessTools.DeclaredMethod(typeof(NpcDialog), name) is { } method) yield return method;
+            }
+
             private static void Postfix() => Clear();
         }
     }

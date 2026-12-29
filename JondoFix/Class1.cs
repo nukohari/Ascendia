@@ -743,6 +743,9 @@ namespace JondoFix
                     LoggerInstance.Error($"[JondoFix] Failed to change the players' pace: {ex.Message}");
                 }
 
+                try { ClientNames.HookNpcShop(harmony, AscendiaFaces.ShopShown); }
+                catch (Exception ex) { LoggerInstance.Warning($"[JondoFix] The shop keeps the client's portraits: {ex.Message}"); }
+
                 try { EnemyAttackPace.Install(harmony); }
                 catch (Exception ex) { LoggerInstance.Error($"[JondoFix] Failed to change the enemies' pace: {ex.Message}"); }
 
