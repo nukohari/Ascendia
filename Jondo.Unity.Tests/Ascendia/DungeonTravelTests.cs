@@ -116,6 +116,23 @@ namespace Jondo.Unity.Tests.Ascendia
             Assert.Equal(start, state.MapId);
         });
 
+        [Theory]
+        [InlineData(53, "Lorkos also stands here")]
+        [InlineData(Court, null)]
+        public Task Who_arrives_is_told_whom_to_talk_to(int id, string? besides) => InTheWorldAsync(async pipe =>
+        {
+            Assert.True((await DungeonTravel.GoAsync(pipe.Session, id)).Gone);
+            string told = "";
+            var codec = new Jondo.Unity.Protocol.Game.Wire.GameCodec();
+            while (!told.Contains("to go in."))
+            {
+                byte[] frame = await Jondo.Protocol.NetworkMessage.ReadFrameAsync(pipe.FromServer).WaitAsync(TimeSpan.FromSeconds(10));
+                if (codec.Decode(frame).Content is Jondo.Unity.Protocol.Game.TextInformationEvent text) told = string.Join(' ', text.Parameters);
+            }
+            output.WriteLine(told);
+            Assert.Equal(besides != null, told.Contains(besides ?? "also stands here"));
+        });
+
         [Fact]
         public Task The_line_tells_whether_the_door_would_open() => InTheWorldAsync(pipe =>
         {

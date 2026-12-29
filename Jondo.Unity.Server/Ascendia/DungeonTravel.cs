@@ -12,7 +12,6 @@ using Jondo.Unity.Server.Network;
 using Jondo.Unity.World.Client;
 using Jondo.Unity.World.Maps;
 using Microsoft.Data.Sqlite;
-using Game = Jondo.Unity.Protocol.Game;
 
 namespace Jondo.Unity.Server.Ascendia
 {
@@ -160,9 +159,10 @@ namespace Jondo.Unity.Server.Ascendia
             int landed = await TeleportHandler.ToMapAsync(me, to.Map, CellAt(DungeonManager.Get(id)!, to.Map));
             if (landed < 0) return ("That place cannot be reached.", false);
             Console.WriteLine($"[Ascendia] {me.State.CharacterName} goes to the door of {to.Name} ({id}), map {to.Map}, cell {landed}.");
-            // Up to sixteen of them share a zaap's map.
-            if (keeper.Length > 0 && Npcs.OnMap(to.Map).Count(n => DungeonDoor.For(n.NpcId).Asks) > 1)
-                await me.SendAsync(new Game.TextInformationEvent(Game.TextInformationType.TextInformationMessage, InfoMessages.FreeText, [$"{to.Name}: talk to {keeper} to go in."]));
+            // Always said: some of them share a zaap's map, and one who stands far from his own door explains nothing by being there.
+            if (keeper.Length > 0)
+                await me.SendAsync(InfoMessages.Notice($"{to.Name}: talk to {keeper} to go in."
+                    + (OpenDungeons.MapOf(id) == to.Map ? $" {keeper} also stands here, so you can skip the way to the dungeon's own door." : "")));
             return ("", true);
         }
 

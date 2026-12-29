@@ -476,7 +476,7 @@ namespace JondoFix
             _dungeonHint.Clear();
             var row = DungeonRows.FirstOrDefault(r => r.Id == _dungeonChosen);
             bool told = _dungeonsSaid.Length > 0;
-            Centred(_dungeonHint, told ? _dungeonsSaid : row != null && row.Key != 0 ? "The trip is free. You need the key to go in." : "The trip is free.", 14f, told ? Gold : Faint);
+            Centred(_dungeonHint, told ? _dungeonsSaid : row == null || row.Keeper.Length == 0 ? "The trip is free." : $"The trip is free. Talk to {row.Keeper} there to go in{(row.Key != 0 ? " with the key" : "")}.", 14f, told ? Gold : Faint);
         }
 
         private static void Fact(VisualElement into, string picture, string title, string text, float share, bool edged)
