@@ -181,9 +181,11 @@ namespace JondoFix
 
         private static Texture2D Texture(byte[] pixels, int width, int height)
         {
-            // With its smaller versions, as the plain pictures have: without them it is jagged in the bag.
-            var texture = new Texture2D(width, height, TextureFormat.RGBA32, true);
-            texture.LoadRawTextureData(CardPicture.WithSmaller(pixels, width, height));
+            // With itself at half the size, without which it is jagged when shown small, and nothing smaller: the tooltip and
+            // the bag show it at 60 to 90 pixels, where the graphics card would take the quarter, and that is blurred.
+            const int sizes = 2;
+            var texture = new Texture2D(width, height, TextureFormat.RGBA32, sizes, false);
+            texture.LoadRawTextureData(CardPicture.WithSmaller(pixels, width, height, sizes));
             texture.wrapMode = TextureWrapMode.Clamp;
             texture.Apply(false);
             texture.hideFlags = HideFlags.DontUnloadUnusedAsset;

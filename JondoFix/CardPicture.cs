@@ -69,19 +69,15 @@ namespace JondoFix
             return made;
         }
 
-        /// <summary>The picture followed by itself at half the size, a quarter and so on down to one pixel, as Unity wants a texture's mipmaps.</summary>
-        public static byte[] WithSmaller(byte[] picture, int width, int height)
+        /// <summary>The picture followed by itself at half the size, a quarter and so on, as Unity wants a texture's mipmaps: that many sizes in all.</summary>
+        public static byte[] WithSmaller(byte[] picture, int width, int height, int sizes)
         {
             int all = 0;
-            for (int w = width, h = height; ; w = Math.Max(1, w / 2), h = Math.Max(1, h / 2))
-            {
-                all += w * h * 4;
-                if (w == 1 && h == 1) break;
-            }
+            for (int i = 0, w = width, h = height; i < sizes; i++, w = Math.Max(1, w / 2), h = Math.Max(1, h / 2)) all += w * h * 4;
             var made = new byte[all];
             Array.Copy(picture, made, width * height * 4);
             int from = 0, to = width * height * 4;
-            while (width > 1 || height > 1)
+            while (to < all)
             {
                 int w = Math.Max(1, width / 2), h = Math.Max(1, height / 2);
                 for (int y = 0; y < h; y++)

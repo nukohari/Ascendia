@@ -93,9 +93,10 @@ public sealed class BossCardsTests : IDisposable
     {
         // Four by two: red, and see-through on the right half. Then 2 by 1 and 1 by 1, where red stays red and only fades.
         var card = Enumerable.Range(0, 8).SelectMany(i => i % 4 < 2 ? new byte[] { 255, 0, 0, 255 } : new byte[4]).ToArray();
-        var made = CardPicture.WithSmaller(card, 4, 2);
+        var made = CardPicture.WithSmaller(card, 4, 2, 3);
         Assert.Equal(card, made.Take(32));
         Assert.Equal(new byte[] { 255, 0, 0, 255, 0, 0, 0, 0, 255, 0, 0, 128 }, made.Skip(32));
+        Assert.Equal(made.Take(40), CardPicture.WithSmaller(card, 4, 2, 2));
     }
 
     private static Dictionary<int, int> Loot(long map, int boss)
