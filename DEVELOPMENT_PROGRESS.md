@@ -553,6 +553,8 @@ greeting, and buying opens the game's own shop at once.
 | Huge (9689) | 190 | 10,000 |
 | Gigantic (9690) | any | 20,000 |
 
+- The owner wants the perfect stones only, and no splinters in his shop. These five are Otomai's stones without a defect, which
+  capture every time (effect 705 at 100 %). The game's data has no lesser ones; its other stones belong to quests or one boss.
 - The prices and his words are Claude's. The prices are in `content/npcs/shops.json` (NPC 5231), read when the server starts.
 - The stones still ask for the Soul Capture spell to be worn, which the Volatile Spirit teaches after the Kwakwa's Nest.
 
