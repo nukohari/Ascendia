@@ -598,9 +598,13 @@ namespace JondoFix
             button.style.marginLeft = new StyleLength(7f);
             button.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             Centred(button, text, 14f, now || can ? Color.white : Faint, true);
-            if (now) Light(button, "card_chosen", Chosen, "card_chosen", Chosen);
-            else if (can) Light(button, "button", new Color(0.42f, 0.33f, 0.14f, 1f), "button_hover", new Color(0.56f, 0.44f, 0.18f, 1f));
-            else Framed(button, Deep, Edge, 6f);
+            // What is chosen is the bright one. The other is dark, and lights up a little under the mouse if it can be pressed.
+            if (now) Light(button, "button", new Color(0.56f, 0.44f, 0.18f, 1f), "button", new Color(0.56f, 0.44f, 0.18f, 1f));
+            else
+            {
+                Framed(button, Deep, Edge, 6f);
+                if (can) Light(button, "", Deep, "", AchievementTile);
+            }
             into.Add(button);
             if (can) OnPress(button, () => AskDungeons(0, row.Id, off));
         }
