@@ -72,6 +72,9 @@ namespace Jondo.Unity.Server.Handlers
         ///
         /// It is a gift, not a uniform: it is in the bag from minute one and each piece is put on when
         /// its time comes.
+        ///
+        /// On Ascendia the pieces ask for level 1 (<see cref="Ascendia.ItemLevels"/>), so there each is
+        /// worn from the start, in the slot <see cref="WornSlots"/> gives it.
         /// </remarks>
         private static readonly (int Gid, int Slot)[] AdventurerSet =
         {
@@ -91,6 +94,12 @@ namespace Jondo.Unity.Server.Handlers
             (Keyring, Managers.Equipment.Bag),
         };
 
+        /// <summary>Where each piece is worn: amulet, ring, belt, boots, hat and cape.</summary>
+        private static readonly Dictionary<int, int> WornSlots = new()
+        {
+            [2478] = 0, [2475] = 2, [2477] = 3, [2476] = 5, [2474] = 6, [2473] = 7,
+        };
+
         private static readonly (int Gid, int Slot)[] JustKeyring = {
             (Keyring, Managers.Equipment.Bag)
         };
@@ -100,7 +109,8 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>What a new character comes out with. For the tests, and to be able to look at it.</summary>
         public static IReadOnlyList<(int Gid, int Slot)> StarterItems => ServerSettings.Current.StartingAdventurerSet
-        ? AdventurerSet
+        ? AdventurerSet.Select(piece => WornSlots.TryGetValue(piece.Gid, out int slot) && Ascendia.ItemLevels.Of(piece.Gid) <= StartingLevel
+            ? (piece.Gid, slot) : piece).ToArray()
         : JustKeyring;
 
         /// <summary>

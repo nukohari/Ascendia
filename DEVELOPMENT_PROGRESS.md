@@ -632,8 +632,9 @@ The owner's wish of 2026-12-24: Ascendia keeps the original game and its own fea
 - The starting kit (kamas and scrolled characteristics), the haven bag machine's overpowered equipment, the
   simulated players and the other optional extras are JondoEmu's own settings, now off.
 - `Start-Server.ps1` switches all of these off once in a settings file from before.
-- The Adventurer's Set was off with them until 2026-12-29, when the owner asked for it: every new character has its six pieces
-  in the bag, as they ask for levels 4 to 9. Characters made before get none. A settings file that already has
+- The Adventurer's Set was off with them until 2026-12-29, when the owner asked for it: every new character wears its
+  six pieces from the start. The game asks for levels 4 to 9; here it is 1 for every copy (`content/ascendia/item_levels.json`), on
+  the server (`Ascendia/ItemLevels.cs`) and in the client (`JondoFix/AscendiaItems.cs`). Characters made before get none. A settings file that already has
   `StartingAdventurerSet` keeps its value, so on an installed server it is switched on by hand, in the file or on the Settings page.
 - F10 no longer opens the admin window (`JondoFix/AdminWindowKeys.cs`). Staff chat commands still work.
 - Not changed: characters made before keep their kamas, points, gear and coins. The game's own shop still takes coins or ogrines.

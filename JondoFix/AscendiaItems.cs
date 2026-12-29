@@ -38,13 +38,14 @@ namespace JondoFix
         }
 
         private static List<Own> _items;
-        private static bool _pictures = true, _told, _petPlaced;
+        private static bool _pictures = true, _told, _petPlaced, _levelsSet;
 
         /// <summary>From the mod's OnUpdate.</summary>
         internal static void Tick()
         {
             if (Time.frameCount % 30 != 0) return;
             if (!_petPlaced) PlaceStarterPet();
+            if (!_levelsSet) SetLevels();
             if (_items != null && _items.Count == 0) return;
             _items ??= Read();
             foreach (var own in _items) if (own.Item == null) Place(own);
@@ -86,6 +87,22 @@ namespace JondoFix
             item.level = (byte)doc.RootElement.GetProperty("level").GetInt32();
             item.possibleEffects = new Il2CppSystem.Collections.Generic.List<Il2CppCore.DataCenter.Metadata.Effect.EffectInstanceData>();
             _petPlaced = true;
+        }
+
+        /// <summary>The game's own items that ask for another level here: content/ascendia/item_levels.json, which the server goes by too.</summary>
+        private static void SetLevels()
+        {
+            string file = JondoFixMod.DataFile(Path.Combine("content", "ascendia", "item_levels.json"));
+            if (!File.Exists(file)) { _levelsSet = true; return; }
+            if (Il2CppCore.DataCenter.DataCenterModule.itemsDataRoot == null) return;
+            using var doc = JsonDocument.Parse(File.ReadAllText(file));
+            foreach (var entry in doc.RootElement.GetProperty("levels").EnumerateObject())
+            {
+                var item = ItemData.GetItemById(int.Parse(entry.Name));
+                if (item == null) return;
+                item.level = (byte)entry.Value.GetInt32();
+            }
+            _levelsSet = true;
         }
 
         /// <summary>The template made into ours, once the client has its items.</summary>

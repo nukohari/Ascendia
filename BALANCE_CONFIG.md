@@ -133,6 +133,11 @@ How long the dungeons are: `rooms` 4 is three fights and then the boss, the owne
 The dungeon keys that monsters of the open world drop: `percent` is the chance for each monster beaten, 5, and a line can have its own.
 Read again when it changes, without a restart.
 
+## `content/ascendia/item_levels.json`
+
+The level that wearing one of the game's own items asks, in place of the game's: the six pieces of the Adventurer's Set, at 1.
+It holds for every copy of them. Read when the server and the game start, by both, so both need the same file.
+
 ## `content/ascendia/open_dungeons.json`
 
 Where the guardians of the dungeons that needed more than a key also stand: dungeon, guardian, map and cell. Take a line out and that
@@ -152,7 +157,7 @@ Ascendia's values come from `ascendia/server_settings.example.json`. Bonuses are
 | `SimulatedPlayers`, `EnableLobbyBots`, `RandomLoot`, `Hardcore`, `OpenWorld` | false | JondoEmu's optional extras |
 | `HavenBagLottery` | false | JondoEmu's haven bag machine, which gives equipment stronger than any in the game |
 | `StartingKamas`, `StartingScrollStats` | 0 | What a new character starts with. JondoEmu gives 1,000,000 kamas and 100 points in each characteristic |
-| `StartingAdventurerSet` | true | A new character has the six pieces of the Adventurer's Set in the bag. They ask for levels 4 to 9 |
+| `StartingAdventurerSet` | true | A new character wears the six pieces of the Adventurer's Set. A piece whose level in `item_levels.json` is above 1, or that is not in it, goes in the bag instead |
 | `ExperienceBonusPercent` | 200 | 3x experience |
 | `AlternateExperienceBonusPercent` | 400 | 5x, in place of the 3x, for a character below the account's highest |
 | `DropBonusPercent`, `KamasBonusPercent` | 200 | 3x drops and kamas |

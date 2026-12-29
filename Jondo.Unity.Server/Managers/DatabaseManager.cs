@@ -3510,6 +3510,7 @@ namespace Jondo.Unity.Server
         {
             if (gid <= 0) return 0;
             if (Ascendia.StarterPet.Current is { } pet && pet.Item == gid) return pet.Level;
+            if (Ascendia.ItemLevels.Of(gid) is { } lowered) return lowered;
 
             try
             {

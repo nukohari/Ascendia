@@ -1,0 +1,11 @@
+{
+  "comment": "The level that wearing one of the game's own items asks, in place of the game's: on the server and, by JondoFix, in the client. By template. These are the six pieces of the Adventurer's Set, which every character starts with and which the game gives levels 4 to 9: cape, hat, ring, boots, belt and amulet. It holds for every such piece, however it was come by. Read when the server and the game start.",
+  "levels": {
+    "2473": 1,
+    "2474": 1,
+    "2475": 1,
+    "2476": 1,
+    "2477": 1,
+    "2478": 1
+  }
+}

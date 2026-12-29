@@ -5,7 +5,7 @@ using Jondo.Unity.Protocol.Game;
 
 // Ascendia's baseline run. Every line it prints as PASS was observed over the server's real sockets or
 // read back from its database; it says nothing about how the Dofus client draws any of it.
-const int Iop = 8, IopHead = 113, IopSpell = 13110, Bag = 63, RingSlot = 2, LevelOneRing = 787;
+const int Iop = 8, IopHead = 113, IopSpell = 13110, Bag = 63, RingSlot = 2, LevelOneRing = 787, LevelledAmulet = 2422;
 
 string repository = Option("--root") ?? FindRepository();
 string binary = Option("--server") ?? Host.FindBinary(repository);
@@ -173,14 +173,14 @@ await Step("movement: cross to the next map", async () =>
     await Player.UntilAsync(() => !bea.Actors.ContainsKey(anaId), "the other player to see it leave");
     return $"{left} to {ana.Map}, arriving on cell {ana.Cell}";
 });
-int[] adventurerSet = [2473, 2474, 2475, 2476, 2477, 2478];
-await Step("inventory: the Adventurer's Set in the bag, and no kamas", async () =>
+var adventurerSet = new SortedDictionary<int, int> { [2473] = 7, [2474] = 6, [2475] = 2, [2476] = 5, [2477] = 3, [2478] = 0 };
+await Step("inventory: the Adventurer's Set worn, and no kamas", async () =>
 {
-    await Player.UntilAsync(() => adventurerSet.All(piece => ana.Bag.Values.Count(o => o == (piece, Bag)) == 1), "the six pieces in the client's bag");
+    await Player.UntilAsync(() => adventurerSet.All(piece => ana.Bag.Values.Count(o => o == (piece.Key, piece.Value)) == 1), "the six pieces in the client's slots");
     foreach (long id in new[] { anaId, beaId })
     {
-        var pieces = host.Query("world.db", "SELECT Gid, Effects FROM CharacterItems WHERE CharacterId = $i AND Position = $p AND Quantity = 1 AND Gid BETWEEN 2473 AND 2478 ORDER BY Gid", ("$i", id), ("$p", Bag));
-        Failure.Unless(pieces.Select(r => (int)(long)r[0]!).SequenceEqual(adventurerSet), $"{id} has {pieces.Count} pieces");
+        var pieces = host.Query("world.db", "SELECT Gid, Effects, Position FROM CharacterItems WHERE CharacterId = $i AND Quantity = 1 AND Gid BETWEEN 2473 AND 2478 ORDER BY Gid", ("$i", id));
+        Failure.Unless(pieces.Select(r => KeyValuePair.Create((int)(long)r[0]!, (int)(long)r[2]!)).SequenceEqual(adventurerSet), $"{id} has {pieces.Count} pieces, or one out of place");
         Failure.Unless(pieces.All(r => ((string)r[1]!).Length > 2), $"{id} has a piece without characteristics");
     }
     Failure.Unless(ana.Kamas == 0, $"a new character has {ana.Kamas} kamas");
@@ -189,15 +189,32 @@ await Step("inventory: the Adventurer's Set in the bag, and no kamas", async () 
 int wornUid = 0;
 await Step("equipment: a piece above the character's level is refused", async () =>
 {
-    int amulet = checked((int)(long)Uid("Gid = 2478")!);
+    // Test setup: the starting set asks for level 1, so staff rights hand out an amulet that does not.
+    await ana.SayAsync($".item {LevelledAmulet}");
+    await Player.UntilAsync(() => Uid("Gid = " + LevelledAmulet) is not null, "the amulet in the database");
+    int amulet = checked((int)(long)Uid("Gid = " + LevelledAmulet)!);
+    ana.Bag.TryAdd(amulet, (LevelledAmulet, Bag));
     await ana.SendAsync(new ObjectSetPositionRequest(1, amulet, 0));
     await Task.Delay(1500);
-    Failure.Unless(ana.Bag[amulet].Position == Bag && Stored(amulet) == Bag, "a level 1 character wears the level 5 amulet");
-    return "the level 5 amulet stays in the bag of a level 1 character";
+    Failure.Unless(ana.Bag[amulet].Position == Bag && Stored(amulet) == Bag, "a level 1 character wears the level 20 amulet");
+    return "the level 20 amulet stays in the bag of a level 1 character";
+});
+await Step("equipment: the starting set comes off and goes on again at level 1", async () =>
+{
+    foreach (var (piece, slot) in adventurerSet)
+    {
+        int uid = ana.Bag.First(o => o.Value.Gid == piece).Key;
+        foreach (int position in new[] { Bag, slot })
+        {
+            await ana.SendAsync(new ObjectSetPositionRequest(1, uid, position));
+            await Player.UntilAsync(() => ana.Bag[uid].Position == position && Stored(uid) == position, $"{piece} at position {position}");
+        }
+    }
+    return "all six, each time told to the client and stored";
 });
 await Step("equipment: put a level 1 piece on, off and on", async () =>
 {
-    // Test setup: a new character has nothing for level 1, so staff rights hand out something wearable.
+    // Test setup: staff rights hand out a ring, which takes the place of the set's.
     await ana.SayAsync($".item {LevelOneRing}");
     await Player.UntilAsync(() => Uid("Gid = " + LevelOneRing) is not null, "the ring in the database");
     wornUid = checked((int)(long)Uid("Gid = " + LevelOneRing)!);
