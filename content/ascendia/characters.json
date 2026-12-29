@@ -54,7 +54,7 @@
         ]
       } },
     { "name": "Jitsuma", "map": 191105026, "cell": 256, "orientation": 1, "picture": "jitsuma", "height": 108, "feet": [0.669, 0.076],
-      "npc": 5232, "nameId": 814279, "look": "{1|90,2140||53}", "face": "jitsuma_face", "talkFace": "jitsuma_face",
+      "npc": 5232, "nameId": 814279, "look": "{1|90,2140||53}", "face": "jitsuma_face",
       "talk": {
         "message": 38279, "text": "Dig deep enough and you find something worth selling. My pack is still closed today, friend. Come back soon and see what I have brought up.",
         "replies": [
