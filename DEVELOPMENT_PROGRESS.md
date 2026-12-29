@@ -262,11 +262,14 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
   and summons do not grow. What the characters trade is a `Counter`, all in the game's own barter window. 45 of 45 in the baseline run.
 - The forge is one window of JondoFix's (`AscendiaForge.cs`, `Ascendia/ForgeWindow.cs`, `ascendia/forge`; owner, 2026-12-29, in place of the
   anvil that stood beside Dorrin). It opens from the Forge button in Ascendia's menu, anywhere but not to make anything during a fight, and
-  when Dorrin calls for it. On the left the Ascended Dofus and the gear. A Dofus shows what it takes, what the character has of it and what it
+  when Dorrin calls for it. On the left a button for the Dofus and one for the gear. The first lists every Dofus the forge makes and what it
+  takes (owner, 2026-12-29); one of them shows what it takes, what the character has of it and what it
   gives at each rank. For gear, a worn piece is chosen (owner, 2026-12-29: a bag can hold hundreds), then the shards, and its lines are shown as they would be.
   The tutorial's Spark Dofus is made there. The button and window compile against the client's files. **Not seen in the real client yet.**
 - The mod says it has the window with `forge: 1` in `ascendia/hud`; the answer counts Dorrin's calls. A client without it gets Dorrin's table in
   the game's barter window, as before, with the materials laid out for the tutorial (`AscendiaTutorial.LayOutAsync`).
+- A right click on an Ascended Dofus offers "Recipe", which opens the window on it (`AscendiaItemMenu.cs`, after the client's
+  `ItemMenuMaker.CreateMenu`); `makes` in the menu's answer says which items have one. **Not seen in the real client yet.**
 - Worn gear is made Ascended where it is, by the same path as raising a Dofus (`AscendedForge.ReplaceAsync`).
 - The Infernal Dofus (21840) is made from three bosses' cards (21841 to 21843) and Common Shards, and has five ranks; its final damage is
   effect 1171. `Ascendia/BossCards.cs` gives a card in the last room of the boss's dungeon only, and the drop preview shows it.

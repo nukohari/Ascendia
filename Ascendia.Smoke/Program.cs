@@ -687,6 +687,7 @@ await Step("forge: its window tells the recipes and the gear, and takes nothing 
 {
     var (_, hud) = await Host.PostAsync("ascendia/hud", new { token = anaToken, forge = 1 });
     Failure.Unless(hud.GetProperty("forge").GetProperty("on").GetBoolean(), $"answered {hud.GetProperty("forge")}");
+    Failure.Unless(hud.GetProperty("forge").GetProperty("makes").EnumerateArray().Any(m => m.GetProperty("item").GetInt32() == 21840 && m.GetProperty("recipe").GetString() == "infernal"), $"answered {hud.GetProperty("forge")}");
     var (_, open) = await Host.PostAsync("ascendia/forge", new { token = anaToken, @do = "open" });
     int recipes = open.GetProperty("recipes").GetArrayLength(), tiers = open.GetProperty("gear").GetProperty("tiers").GetArrayLength();
     Failure.Unless(recipes == 2 && tiers == 5 && open.GetProperty("chosen").GetString() != "", $"answered {open}");

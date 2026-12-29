@@ -38,6 +38,8 @@ namespace JondoFix
             /// <summary>How often a character has called for the forge, and what for the last time.</summary>
             public int ForgeCalls;
             public string ForgeFor = "";
+            /// <summary>The recipe of each item the forge makes.</summary>
+            public Dictionary<int, string> ForgeMakes = new Dictionary<int, string>();
             public int Level = -1;
             public float Progress;
             public Guide Guide;
@@ -543,6 +545,8 @@ namespace JondoFix
                 ForgeOn = forge && called.GetProperty("on").GetBoolean(),
                 ForgeCalls = forge ? called.GetProperty("called").GetInt32() : 0,
                 ForgeFor = forge ? called.GetProperty("for").GetString() ?? "" : "",
+                ForgeMakes = forge && called.TryGetProperty("makes", out var makes)
+                    ? makes.EnumerateArray().ToDictionary(m => m.GetProperty("item").GetInt32(), m => m.GetProperty("recipe").GetString()) : new Dictionary<int, string>(),
                 Guide = GuideOf(root),
                 Said = root.GetProperty("said").GetString() ?? "",
                 Fighting = root.GetProperty("fighting").GetBoolean(),

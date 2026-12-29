@@ -162,6 +162,10 @@ public sealed class AscendiaTutorialTests : IDisposable
             Assert.True(window.RootElement.GetProperty("recipes")[0].GetProperty("can").GetBoolean());
         Assert.Contains("open the Forge from your menu.\",\"done\":true", Shown(session));
         Assert.True((await ForgeWindow.CraftAsync(session, "spark")).Done);
+        // Nothing else can be made yet: every Dofus is shown, the one that was made too.
+        Assert.Equal(ForgeWindow.Dofus, ForgeWindow.FirstOf(session));
+        using (var window = JsonSerializer.SerializeToDocument(ForgeWindow.Of(session, new(true, ""))))
+            Assert.Equal([true, false], window.RootElement.GetProperty("recipes").EnumerateArray().Select(r => r.GetProperty("made").GetBoolean()));
         Assert.Equal((AscendiaTutorial.Crafted, 1, 0), (AscendiaTutorial.Of(id).Step, Equipment.HowMany(session, Spark), Equipment.HowMany(session, Fragment)));
         await HearAsync(session, "dorrin", "crafted");
         await HearAsync(session, "dorrin", "wear", "Goodbye.");

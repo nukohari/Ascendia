@@ -20,6 +20,8 @@ namespace Jondo.Unity.Server.Ascendia
     {
         /// <summary>What is chosen when it is not a recipe.</summary>
         internal const string Gear = "gear";
+        /// <summary>The list of every Dofus the forge makes.</summary>
+        internal const string Dofus = "dofus";
 
         /// <summary>How long after its last question the window counts as open. It asks every four seconds.</summary>
         private static readonly TimeSpan Fresh = TimeSpan.FromSeconds(9);
@@ -61,9 +63,12 @@ namespace Jondo.Unity.Server.Ascendia
             => Equipment.ByUid(session, piece) is { } worn && Equipment.IsWorn(worn.Position) ? await GearForge.ForgeAsync(session, piece, rarity)
                 : new(false, "Put on the piece you want to ascend.");
 
-        /// <summary>What to open on: the first recipe that can be made, or the last one still to be made, or the gear.</summary>
+        /// <summary>Each item the forge makes, with its recipe: the mod adds "Recipe" to what a right click on one offers.</summary>
+        internal static IEnumerable<object> Makes => (AscendedForge.Enabled ? Figures.Recipes : []).Select(r => new { item = r.Makes, recipe = r.Id });
+
+        /// <summary>What to open on: the first recipe that can be made, or the list of them all, or the gear.</summary>
         internal static string FirstOf(GameSession session)
-            => !AscendedForge.Enabled ? Gear : (GearForge.Anvil.Next(session) ?? Figures.Recipes.LastOrDefault(r => !Made(session, r)))?.Id ?? Gear;
+            => !AscendedForge.Enabled ? Gear : GearForge.Anvil.Next(session)?.Id ?? Dofus;
 
         private static bool Made(GameSession session, ForgeRecipe recipe) => recipe.Once && AscendedForge.HasMade(session.CharacterId, recipe.Id);
 
@@ -124,6 +129,7 @@ namespace Jondo.Unity.Server.Ascendia
                 about = $"Level {DatabaseManager.ItemLevelRequirement(recipe.Makes)}. " + (recipe.Once ? "Each character makes one." : "You can make more than one.")
                     + (recipe.Bound ? " It cannot be traded." : ""),
                 can = !made && missing.Count == 0 && hindrance == null,
+                made,
                 ready = !made && missing.Count == 0,
                 status = made ? "Already made" : missing.Count == 0 ? "Ready to craft" : $"{needs.Count - missing.Count} of {needs.Count} materials",
                 note = made ? $"You already made the {dofus.Name}."

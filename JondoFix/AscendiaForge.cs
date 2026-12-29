@@ -12,17 +12,17 @@ using UnityEngine.UIElements;
 namespace JondoFix
 {
     /// <summary>
-    /// The Ascended Forge's window: the Ascended Dofus and the gear on the left. On the right either one Dofus, with what it
-    /// takes, what the character has of it and what it gives at each rank; or the gear the character wears, where a piece and the
+    /// The Ascended Forge's window: a button for the Ascended Dofus and one for the gear on the left. On the right either every
+    /// Dofus with what it takes; or one of them, with what the character has of it and what it gives at each rank; or the gear the character wears, where a piece and the
     /// shards of a rarity are chosen and the piece is shown as it would be.
     /// </summary>
     /// <remarks>
-    /// The server says all of it and does all of it (<c>ascendia/forge</c>). It opens from the menu, and when Dorrin calls for
-    /// it: the server counts the calls in what the menu asks for (<c>ascendia/hud</c>).
+    /// The server says all of it and does all of it (<c>ascendia/forge</c>). It opens from the menu, from the "Recipe"
+    /// that a right click on an Ascended Dofus offers (AscendiaItemMenu.cs), and when Dorrin calls for it: the server counts the calls in what the menu asks for (<c>ascendia/hud</c>).
     /// </remarks>
     internal static partial class AscendiaHud
     {
-        private const string TheForge = "forge", Gear = "gear";
+        private const string TheForge = "forge", Gear = "gear", EveryDofus = "dofus";
         private const float ForgeWide = 1000f, ForgeHigh = 744f, ForgeListWide = 286f, ForgeAgain = 4f, ForgeAbout = ForgeWide - 48f - ForgeListWide - 16f;
         /// <summary>How soon after a talk the menu is asked again, and for how long: Dorrin may have called for the forge.</summary>
         private const float Hurried = 0.35f, HurryFor = 2.5f;
@@ -48,6 +48,17 @@ namespace JondoFix
             _forgeCalls = calls;
             if (!called || _state == null || !_state.ForgeOn) return;
             _hurryUntil = 0f;
+            ShowForge(what);
+        }
+
+        /// <summary>The recipe that makes an item, or null: for what is not made in the forge, or while the forge is off.</summary>
+        internal static string RecipeOf(int item) => _state != null && _state.ForgeOn && _state.ForgeMakes.TryGetValue(item, out string recipe) ? recipe : null;
+
+        /// <summary>Opens the window on a recipe, from the next frame on: what asks for it is the client's own menu, which is closing.</summary>
+        internal static void ShowRecipe(string recipe) => ToUnity.Enqueue(() => { if (InWorld) ShowForge(recipe); });
+
+        private static void ShowForge(string what)
+        {
             var window = Windows[TheForge];
             if (!window.IsOpen && !window.Open()) return;
             OpenForge(what);
@@ -136,7 +147,7 @@ namespace JondoFix
                     _forge = answer;
                     _forgeText = body;
                     if (_forgeOn.Length == 0) _forgeOn = all.GetProperty("chosen").GetString() ?? "";
-                    if (!Known(all, _forgeOn)) _forgeOn = all.GetProperty("recipes").EnumerateArray().Select(r => r.GetProperty("id").GetString()).FirstOrDefault() ?? Gear;
+                    if (!Known(all, _forgeOn)) _forgeOn = Known(all, EveryDofus) ? EveryDofus : Gear;
                     // Ascended or taken off: it can't be chosen any more.
                     if (_forgePiece != 0 && !PiecesOf(all).Any(p => p.GetProperty("uid").GetInt64() == _forgePiece)) _forgePiece = 0;
                     DrawForge();
@@ -145,7 +156,7 @@ namespace JondoFix
         }
 
         private static bool Known(JsonElement all, string what)
-            => what == Gear ? all.GetProperty(Gear).ValueKind == JsonValueKind.Object : all.GetProperty("recipes").EnumerateArray().Any(r => r.GetProperty("id").GetString() == what);
+            => what == Gear ? all.GetProperty(Gear).ValueKind == JsonValueKind.Object : what == EveryDofus ? all.GetProperty("recipes").GetArrayLength() > 0 : all.GetProperty("recipes").EnumerateArray().Any(r => r.GetProperty("id").GetString() == what);
 
         private static List<JsonElement> PiecesOf(JsonElement all)
             => all.GetProperty(Gear).ValueKind == JsonValueKind.Object ? all.GetProperty(Gear).GetProperty("pieces").EnumerateArray().ToList() : new List<JsonElement>();
@@ -171,22 +182,24 @@ namespace JondoFix
             var all = _forge.Value;
             if (_forgeRows == null) LayOutForge(window.Body);
             _forgeRows.Clear();
-            foreach (var recipe in all.GetProperty("recipes").EnumerateArray())
+            var recipes = all.GetProperty("recipes").EnumerateArray().ToList();
+            if (recipes.Count > 0)
             {
-                string id = recipe.GetProperty("id").GetString();
-                var row = ForgeRow(id, recipe.GetProperty("name").GetString(), recipe.GetProperty("status").GetString(), recipe.GetProperty("ready").GetBoolean() ? Good : Faint);
-                row.Insert(0, ItemPicture(recipe.GetProperty("item").GetInt32(), 46f));
+                int ready = recipes.Count(r => r.GetProperty("ready").GetBoolean());
+                var row = ForgeRow(EveryDofus, "Dofus", ready > 0 ? $"{ready} ready to craft" : $"See all {recipes.Count} recipes", ready > 0 ? Good : Faint, _forgeOn != Gear);
+                row.Insert(0, ItemPicture(recipes[0].GetProperty("item").GetInt32(), 46f));
             }
             var gear = all.GetProperty(Gear);
             if (gear.ValueKind == JsonValueKind.Object)
             {
-                var icon = DungeonIcon(ForgeRow(Gear, "Ascended gear", "Make a piece stronger", Faint), TheForge, 46f, 0f);
+                var icon = DungeonIcon(ForgeRow(Gear, "Ascended gear", "Make a worn piece stronger", Faint, _forgeOn == Gear), TheForge, 46f, 0f);
                 icon.SendToBack();
             }
 
             _forgeCard.Clear();
             if (_forgeOn == Gear) DrawGear(_forgeCard, gear);
-            else DrawRecipe(_forgeCard, all.GetProperty("recipes").EnumerateArray().First(r => r.GetProperty("id").GetString() == _forgeOn));
+            else if (_forgeOn == EveryDofus) DrawEveryDofus(_forgeCard, recipes);
+            else DrawRecipe(_forgeCard, recipes.First(r => r.GetProperty("id").GetString() == _forgeOn));
         }
 
         private static void LayOutForge(VisualElement into)
@@ -216,7 +229,8 @@ namespace JondoFix
             halves.Add(_forgeCard);
         }
 
-        private static VisualElement ForgeRow(string id, string name, string status, Color colour)
+        /// <param name="on">Whether it is what is shown, or what is shown belongs to it.</param>
+        private static VisualElement ForgeRow(string id, string name, string status, Color colour, bool on)
         {
             var row = Box(_forgeRows, 62f);
             row.style.marginBottom = new StyleLength(5f);
@@ -229,20 +243,20 @@ namespace JondoFix
             Cut(Line(words, name, 16f, Color.white, true));
             Cut(Line(words, status, 13f, colour));
             row.Add(words);
-            if (id == _forgeOn) Light(row, "row_current", Chosen, "row_current", Chosen);
-            else
-            {
-                Light(row, "row", Tile, "row_hover", TileLit);
-                OnPress(row, () =>
-                {
-                    if (_forgeDoing) return;
-                    _forgeOn = id;
-                    _forgeRank = 0;
-                    _forgeSaid = _forgeConfirm = "";
-                    DrawForge();
-                });
-            }
+            Light(row, on ? "row_current" : "row", on ? Chosen : Tile, on ? "row_current" : "row_hover", on ? Chosen : TileLit);
+            // From one Dofus the button leads back to them all.
+            if (id != _forgeOn) OnPress(row, () => Turn(id));
             return row;
+        }
+
+        /// <summary>Shows another page of the window.</summary>
+        private static void Turn(string to)
+        {
+            if (_forgeDoing) return;
+            _forgeOn = to;
+            _forgeRank = 0;
+            _forgeSaid = _forgeConfirm = "";
+            DrawForge();
         }
 
         private static void Heading(VisualElement into, string text, float above)
@@ -285,6 +299,59 @@ namespace JondoFix
             // What came of the last press stays until something else is chosen.
             if (_forgeSaid.Length > 0) (note, colour) = (_forgeSaid, _forgeDone ? Good : Short);
             Cut(Centred(into, note, 14f, colour));
+        }
+
+        // ─── Every Dofus ────────────────────────────────────────────────────────────────
+
+        /// <summary>Every Dofus the forge makes, the ones made already too, each with what it takes. A press shows the whole recipe.</summary>
+        private static void DrawEveryDofus(VisualElement into, List<JsonElement> recipes)
+        {
+            Heading(into, "Every Dofus you can craft", 0f);
+            var well = Well(into);
+            well.style.marginTop = new StyleLength(0f);
+            well.style.flexGrow = new StyleFloat(1f);
+            var list = new ScrollView(ScrollViewMode.Vertical);
+            list.style.flexGrow = new StyleFloat(1f);
+            list.style.flexBasis = new StyleLength(0f);
+            well.Add(list);
+            foreach (var recipe in recipes)
+            {
+                string id = recipe.GetProperty("id").GetString(), status = recipe.GetProperty("status").GetString();
+                int item = recipe.GetProperty("item").GetInt32();
+                // A server from before the list does not say it.
+                bool made = recipe.TryGetProperty("made", out var had) && had.GetBoolean();
+                var row = Box(list.contentContainer, 104f);
+                row.style.marginBottom = new StyleLength(6f);
+                row.Add(ItemPicture(item, 76f));
+                var words = new VisualElement();
+                words.pickingMode = PickingMode.Ignore;
+                words.style.flexGrow = new StyleFloat(1f);
+                words.style.flexBasis = new StyleLength(0f);
+                words.style.minWidth = new StyleLength(0f);
+                words.style.marginLeft = new StyleLength(10f);
+                Cut(Line(words, recipe.GetProperty("name").GetString(), 18f, Color.white, true));
+                Line(words, $"Level {DataOf(item)?.level ?? 0}", 14f, Faint);
+                Cut(Line(words, status, 14f, recipe.GetProperty("ready").GetBoolean() ? Good : made ? Faint : Gold));
+                row.Add(words);
+                var needs = recipe.GetProperty("needs").EnumerateArray().ToList();
+                // Four stand at their ease; more of them stand closer.
+                float wide = Math.Min(86f, 344f / Math.Max(1, needs.Count)), picture = Math.Min(48f, wide - 6f);
+                foreach (var need in needs)
+                {
+                    int held = need.GetProperty("held").GetInt32(), count = need.GetProperty("count").GetInt32();
+                    var one = new VisualElement();
+                    one.pickingMode = PickingMode.Ignore;
+                    one.style.width = new StyleLength(wide);
+                    one.style.flexShrink = new StyleFloat(0f);
+                    one.style.alignItems = new StyleEnum<Align>(Align.Center);
+                    one.Add(ItemPicture(need.GetProperty("item").GetInt32(), picture));
+                    Centred(one, made ? Number(count) : $"{Number(held)} / {Number(count)}", 13f, made ? Faint : held >= count ? Good : Short, true);
+                    row.Add(one);
+                }
+                Light(row, "row", Tile, "row_hover", TileLit);
+                OnPress(row, () => Turn(id));
+            }
+            Centred(into, "Click a Dofus to see what it gives and to craft it.", 14f, Faint).style.marginTop = new StyleLength(8f);
         }
 
         // ─── A Dofus ────────────────────────────────────────────────────────────────────

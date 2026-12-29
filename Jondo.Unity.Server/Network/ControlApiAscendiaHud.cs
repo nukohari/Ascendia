@@ -172,7 +172,7 @@ namespace Jondo.Unity.Server.Network
                 difficulties = AscendiaBalance.Current.Difficulties.Select(d => new { id = d.Id, name = d.Name, life = d.Life, damage = d.Damage, experience = d.Experience }),
                 spells = SpellAscension.Enabled,
                 dungeons = true,
-                forge = new { on = ForgeWindow.Enabled, called = me.State.ForgeCalled.Times, @for = me.State.ForgeCalled.For },
+                forge = new { on = ForgeWindow.Enabled, called = me.State.ForgeCalled.Times, @for = me.State.ForgeCalled.For, makes = ForgeWindow.Makes },
                 tutorial = AscendiaTutorial.Hud(me),
                 ascension = new
                 {
