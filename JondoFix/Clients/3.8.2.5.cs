@@ -62,7 +62,9 @@ namespace JondoFix
         internal static bool HookPace(HarmonyLib.Harmony harmony, System.Func<float, float> pace) => false;
 
         /// <summary>How this client plays a fight's sequences is not known yet: enemies attack at the usual pace.</summary>
-        internal static bool HookFightTurns(HarmonyLib.Harmony harmony, System.Action<System.Func<(long, bool)>> starts, System.Action left) => false;
+        internal static bool HookFightTurns(HarmonyLib.Harmony harmony, System.Action<System.Func<(long, bool)>> starts, System.Action left, System.Func<float> pace) => false;
+        internal static void SetTweenPace(float times) { }
+        internal static void AdvanceAnimations(float seconds) { }
 
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bjwr);

@@ -333,14 +333,18 @@ seem to slide a little.
 
 ## Enemies' turns twice as fast
 
-Asked for by the owner on 2026-12-28. While an enemy's turn is played, the client mod runs the game's clock at twice the pace
-(`JondoFix/EnemyAttackPace.cs`, `Times`): its steps, its casts, the hits and the waits between them. The clock is back to normal when the
-next player's turn starts, when the fight is left, and in any case after 30 seconds. What enemies do, players' turns and their summons'
-stay as they were, and so does 3.8.2.5. Sounds are not sped up.
+Asked for by the owner on 2026-12-28. While an enemy's turn is played, the client mod runs the fight at twice the pace
+(`JondoFix/EnemyAttackPace.cs`, `Times`). It is back to normal when the next player's turn starts, when the fight is left, and in any case
+after 30 seconds. What enemies do, players' turns and their summons' stay as they were, and so does 3.8.2.5. Four things are sped up
+(`JondoFix/Clients/3.6.10.11.cs`): every running animation is moved on by one more frame's time on each frame, entities set out at twice
+their pace, the waits for a frame of a cast or a projectile are halved, and `DOTween.timeScale` is 2. Sounds, pushes and slides are not
+sped up, and neither is anything that waits on Unity's clock by another way.
 
-The first version, for the casts alone, was played by the owner the same day and did not feel faster. The client checks its clock about
-once a second (`ekv.Run`) and puts it back to 1, so most of each attack still went at the usual pace. Now the mod sets it again on every
-frame. **This second version has not been seen in the real client yet.** The mod's log tells how long each enemy's turn took.
+**Do not use `Time.timeScale` for this.** The client checks it about once a second (`ekv.Run`), puts it back to 1 and logs an error, and its
+Sentry reporter, which is on, very likely sends that to Ankama. The second version (PR 12) set the clock again on every frame, was fast in
+the real client (enemies' turns of 1.0 to 2.3 s), and set that error off 12 times in one run. The check and the reporter are left alone.
+
+**This third version has not been seen in the real client yet.** The mod's log tells how long each enemy's turn took, to compare.
 
 ## Final damage on gear, for the owner's test ring
 
