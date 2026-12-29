@@ -624,9 +624,12 @@ The owner's wish of 2026-12-24: Ascendia keeps the original game and its own fea
 - `JondoAdditions` (off in `ascendia/server_settings.example.json`) covers the Jondo Coins monsters pay, the vendors and the
   dimension portals of the Amakna village square, the Koliseo's card against a bot, hero mode and the head hunters. The code
   stays, so JondoEmu's updates still merge, and `true` brings them back.
-- The starting kit (kamas, scrolled characteristics, Adventurer's Set), the haven bag machine's overpowered equipment, the
+- The starting kit (kamas and scrolled characteristics), the haven bag machine's overpowered equipment, the
   simulated players and the other optional extras are JondoEmu's own settings, now off.
 - `Start-Server.ps1` switches all of these off once in a settings file from before.
+- The Adventurer's Set was off with them until 2026-12-29, when the owner asked for it: every new character has its six pieces
+  in the bag, as they ask for levels 4 to 9. Characters made before get none. A settings file that already has
+  `StartingAdventurerSet` keeps its value, so on an installed server it is switched on by hand, in the file or on the Settings page.
 - F10 no longer opens the admin window (`JondoFix/AdminWindowKeys.cs`). Staff chat commands still work.
 - Not changed: characters made before keep their kamas, points, gear and coins. The game's own shop still takes coins or ogrines.
 - What JondoEmu had to fill in for the original game (dialogues, quest objectives, positions, monster groups) stays.

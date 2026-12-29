@@ -151,7 +151,7 @@ Ascendia's values come from `ascendia/server_settings.example.json`. Bonuses are
 | `SimulatedPlayers`, `EnableLobbyBots`, `RandomLoot`, `Hardcore`, `OpenWorld` | false | JondoEmu's optional extras |
 | `HavenBagLottery` | false | JondoEmu's haven bag machine, which gives equipment stronger than any in the game |
 | `StartingKamas`, `StartingScrollStats` | 0 | What a new character starts with. JondoEmu gives 1,000,000 kamas and 100 points in each characteristic |
-| `StartingAdventurerSet` | false | The Adventurer's Set for a new character |
+| `StartingAdventurerSet` | true | A new character has the six pieces of the Adventurer's Set in the bag. They ask for levels 4 to 9 |
 | `ExperienceBonusPercent` | 200 | 3x experience |
 | `AlternateExperienceBonusPercent` | 400 | 5x, in place of the 3x, for a character below the account's highest |
 | `DropBonusPercent`, `KamasBonusPercent` | 200 | 3x drops and kamas |

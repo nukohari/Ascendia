@@ -57,11 +57,12 @@ public sealed class JondoAdditionsTests : IDisposable
     }
 
     [Fact]
-    public void Ascendia_switches_them_off_with_the_starting_kit()
+    public void Ascendia_switches_them_off_and_of_the_starting_kit_keeps_the_set()
     {
         var settings = AscendiaRatesTests.Ascendia();
         Assert.False(settings.JondoAdditions || settings.SimulatedPlayers || settings.EnableLobbyBots || settings.RandomLoot
-            || settings.Hardcore || settings.OpenWorld || settings.HavenBagLottery || settings.StartingAdventurerSet);
+            || settings.Hardcore || settings.OpenWorld || settings.HavenBagLottery);
+        Assert.True(settings.StartingAdventurerSet);
         Assert.Equal((0L, 0), (settings.StartingKamas, settings.StartingScrollStats));
     }
 }

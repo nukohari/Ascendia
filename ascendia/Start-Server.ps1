@@ -26,7 +26,7 @@ else {
     $saved = Get-Content -Raw -Encoding UTF8 -LiteralPath $settings | ConvertFrom-Json
     $example = Get-Content -Raw -LiteralPath (Join-Path $PSScriptRoot 'server_settings.example.json') | ConvertFrom-Json
     $beforeRates = -not $saved.PSObject.Properties['AlternateExperienceBonusPercent']
-    # JondoEmu's additions and starting kit came out together: a file from before that has them switched off once.
+    # JondoEmu's additions and starting kit came out together: a file from before that gets Ascendia's values once.
     $jondo = 'JondoAdditions', 'SimulatedPlayers', 'EnableLobbyBots', 'RandomLoot', 'Hardcore', 'OpenWorld', 'HavenBagLottery',
         'StartingKamas', 'StartingScrollStats', 'StartingAdventurerSet'
     $beforeCleanup = -not $saved.PSObject.Properties['JondoAdditions']
