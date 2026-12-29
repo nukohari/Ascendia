@@ -464,7 +464,8 @@ namespace Jondo.Unity.Server.Handlers
         {
             long myId = me.State.CharacterId;
             var target = SessionRegistry.FindByCharacter(targetId);
-            if (myId == 0 || target == null || !target.IsInWorld || target.MapId != me.State.MapId) return;
+            if (myId == 0 || target == null || !target.IsInWorld || target.MapId != me.State.MapId
+                || Ascendia.AscendiaGrounds.Apart(me.State, target.State)) return;
             if (me.State.IsInFight || me.State.FightId != 0 || target.State.IsInFight || target.State.FightId != 0) return;
 
             var mine = AllianceStore.AllianceOf(myId);

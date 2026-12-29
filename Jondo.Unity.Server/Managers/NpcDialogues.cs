@@ -87,7 +87,13 @@ namespace Jondo.Unity.Server.Managers
         public static NpcDialogue? For(int npcId, long mapId)
         {
             Ensure();
-            return NpcDialogueContent.For(_dialogues, npcId, mapId);
+            var here = NpcDialogueContent.For(_dialogues, npcId, mapId);
+            // Ascendia: a guardian away from his own door says there what he says at it, if that is about the door. The words
+            // of a quest stay where the quest is: some lead to the door's replies, and nobody else would be shown them.
+            foreach (int kept in Ascendia.OpenDungeons.KeptBy(npcId, mapId))
+                if (here?.MapId != mapId && DungeonManager.Get(kept) is { } dungeon)
+                    return NpcDialogueContent.For(_dialogues, npcId, dungeon.EntranceMapId) is { OpensADoor: true } atTheDoor ? atTheDoor : null;
+            return here;
         }
 
         /// <summary>

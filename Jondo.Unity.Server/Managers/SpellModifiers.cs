@@ -94,11 +94,17 @@ namespace Jondo.Unity.Server.Managers
         /// The AP a cast costs: the level's, less 285, plus 296 -- the spell's rows and what the fighter
         /// carries for every spell or for the weapon -- never below zero.
         /// </summary>
+        /// <remarks>Ascendia's enhancement (Ascendia.SpellAscension) never takes it to zero, whatever else lowers it.</remarks>
         public static int ApCost(Fighter caster, int spell, int levelCost, int round)
-            => Math.Max(0, levelCost
+        {
+            int enhanced = caster.Enhancement(spell, SpellAspect.ApCostDown);
+            return LessEnhancement(Math.Max(0, levelCost
                            - caster.Buffs.DelHechizo(spell, SpellAspect.ApCostDown, round)
-                           - caster.AllSpellsModifier(spell, SpellAspect.ApCostDown)
-                           + caster.Buffs.DelHechizo(spell, SpellAspect.ApCostUp, round));
+                           - (caster.AllSpellsModifier(spell, SpellAspect.ApCostDown) - enhanced)
+                           + caster.Buffs.DelHechizo(spell, SpellAspect.ApCostUp, round)), enhanced);
+        }
+
+        private static int LessEnhancement(int figure, int enhanced) => enhanced == 0 || figure <= 1 ? figure : Math.Max(1, figure - enhanced);
 
         /// <summary>
         /// The range a cast may reach: the minimum the level's plus 280 less 295, the maximum what
@@ -142,10 +148,17 @@ namespace Jondo.Unity.Server.Managers
         public static int Critical(Fighter caster, int spell, int round)
             => caster.Buffs.DelHechizo(spell, SpellAspect.CriticalUp, round);
 
-        /// <summary>The cast interval, less 286, the spell's and every spell's.</summary>
+        /// <summary>
+        /// The cast interval, less 286, the spell's and every spell's. An enhancement leaves at least 1, a cast every turn:
+        /// at 0 nothing would keep it from being cast over and over in one.
+        /// </summary>
         public static int CastInterval(Fighter caster, int spell, int levelInterval, int round)
-            => Math.Max(0, levelInterval - caster.Buffs.DelHechizo(spell, SpellAspect.CastIntervalDown, round)
-                                         - caster.AllSpellsModifier(spell, SpellAspect.CastIntervalDown));
+        {
+            int enhanced = caster.Enhancement(spell, SpellAspect.CastIntervalDown);
+            return LessEnhancement(Math.Max(0, levelInterval
+                           - caster.Buffs.DelHechizo(spell, SpellAspect.CastIntervalDown, round)
+                           - (caster.AllSpellsModifier(spell, SpellAspect.CastIntervalDown) - enhanced)), enhanced);
+        }
 
         /// <summary>
         /// What the aimed cell has to be: the level's two flags, a 314 switching "occupied" on and a

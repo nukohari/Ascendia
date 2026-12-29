@@ -67,6 +67,8 @@ namespace Jondo.Unity.Server.Handlers
         internal static bool ClosedToLevel(int subAreaId, int level)
             => level < FrigostLevel && Interactives.AreaOfSubArea(subAreaId) == FrigostArea;
 
+        private static bool ZaapClosedToLevel(int subAreaId, int level) => !ServerSettings.Current.FreeZaaps && ClosedToLevel(subAreaId, level);
+
         /// <summary>
         /// The source teleporter type of a choice made with no teleporter open. The 3.8.2.5 client sends it from
         /// its autopilot's zaap shortcut (fdc ResolveZaapShortcut), from the world map's context menu and when a
@@ -110,12 +112,7 @@ namespace Jondo.Unity.Server.Handlers
             // while a normal zaap's carries forty-eight --. It makes sense: a vestige is not a zaap,
             // it is where an anomaly surfaces.
             bool vestige = Interactives.IsVestige(here, zaap);
-            if (!vestige && ZaapDiscoveries.Discover(session.CharacterId, here))
-            {
-                await EntryEnvironmentMessages.Live.SendKnownAsync(session);
-                // The player is told, as the real server does, that the zaap is now known.
-                await session.SendAsync(EntryEnvironmentMessages.ZaapMemorized());
-            }
+            if (!vestige) await DiscoverAsync(session, here);
             var destinations = vestige ? AnomalyDestinations(here) : Destinations(here);
 
             // f2 is the character's saved zaap, the same wherever the window is opened (eight captures).
@@ -124,6 +121,22 @@ namespace Jondo.Unity.Server.Handlers
 
             Console.WriteLine($"[{(vestige ? "Vestige" : "Zaap")}] Opened on map {here}: " +
                               $"{destinations.Count} destinations.");
+        }
+
+        internal static async Task DiscoverAsync(GameSession session, long here)
+        {
+            if (!ZaapDiscoveries.Learn(session.CharacterId, here)) return;
+            await EntryEnvironmentMessages.Live.SendKnownAsync(session);
+            // The player is told, as the real server does, that the zaap is now known.
+            await session.SendAsync(EntryEnvironmentMessages.ZaapMemorized());
+        }
+
+        /// <summary>The list of zaaps from one that is no element of the client's map: the tutorial island's (Ascendia.AscendiaGrounds).</summary>
+        internal static async Task OpenDrawnAsync(GameSession session)
+        {
+            using var scope = SessionContext.Push(session);
+            long saved = FightHandler.SavePointOf(session.CharacterId).Map;
+            await TravelWindow.ShowAsync(session, 0, saved == 0 ? null : saved, Destinations(session.MapId));
         }
 
         /// <summary>
@@ -141,7 +154,11 @@ namespace Jondo.Unity.Server.Handlers
         /// offers, or, where the version lets a known zaap be reached from anywhere, a zaap asked with no
         /// teleporter open (<see cref="NoTeleporter"/>).
         /// </summary>
-        public static async Task TravelAsync(GameSession session, Game.TeleportRequest request, Action onMapChange)
+        public static Task TravelAsync(GameSession session, Game.TeleportRequest request, Action onMapChange)
+            => TravelAsync(session, request, onMapChange, null);
+
+        /// <param name="straight">The offer taken without its window, from the zaap of the map one is on: Ascendia.AutoTravel's.</param>
+        internal static async Task TravelAsync(GameSession session, Game.TeleportRequest request, Action onMapChange, TravelOption? straight)
         {
             using var context = SessionContext.Push(session);
             int kind = (int)request.DestinationType;
@@ -151,7 +168,8 @@ namespace Jondo.Unity.Server.Handlers
             bool windowOpen = session.State.TravelWindow != null;
             TravelOption offer;
             long from;
-            if (fromAfar)
+            if (straight != null) (offer, from) = (straight, session.MapId);
+            else if (fromAfar)
             {
                 if (FarZaapOffer(session, request) is not { } far)
                 {
@@ -229,7 +247,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            if (ClosedToLevel(DatabaseManager.SubAreaOfMap(target), SessionContext.State.CharacterLevel))
+            if (ZaapClosedToLevel(DatabaseManager.SubAreaOfMap(target), SessionContext.State.CharacterLevel))
             {
                 Console.WriteLine($"[Zaap] Map {target} is in Frigost and {SessionContext.State.CharacterName} " +
                                   $"is below level {FrigostLevel}. No travelling.");
@@ -302,7 +320,7 @@ namespace Jondo.Unity.Server.Handlers
         /// Active, discovered zaaps that have a usable departure element.
         /// The current zaap is included at zero cost.
         /// </summary>
-        private static List<TravelOption> Destinations(long from)
+        internal static List<TravelOption> Destinations(long from)
         {
             var salida = new List<TravelOption>();
             var known = ZaapDiscoveries.KnownMaps(SessionContext.State.CharacterId).ToHashSet();
@@ -312,13 +330,13 @@ namespace Jondo.Unity.Server.Handlers
                 if (!waypoint.Activated) continue;
                 if (MapManager.GetMapInfo(waypoint.MapId) == null) continue;
                 if (waypoint.MapId != from && !known.Contains(waypoint.MapId)) continue;
-                if (waypoint.MapId != from && ClosedToLevel(waypoint.SubAreaId, level)) continue;
+                if (waypoint.MapId != from && ZaapClosedToLevel(waypoint.SubAreaId, level)) continue;
 
                 salida.Add(new TravelOption(
                     waypoint.MapId,
                     waypoint.SubAreaId,
                     Interactives.LevelOfSubArea(waypoint.SubAreaId),
-                    waypoint.MapId == from ? 0 : CostBetween(from, waypoint.MapId)));
+                    ZaapCost(from, waypoint.MapId)));
             }
 
             // And after them, the anomalies tab. They go in this same list: what separates them is
@@ -349,7 +367,7 @@ namespace Jondo.Unity.Server.Handlers
                     anomaly.MapId,
                     anomaly.SubAreaId,
                     anomaly.Level,
-                    anomaly.MapId == from ? 0 : CostBetween(from, anomaly.MapId),
+                    ZaapCost(from, anomaly.MapId),
                     Anomalies.Kind,
                     Anomalies.MinutesLeft(anomaly.SubAreaId)));
             }
@@ -364,7 +382,7 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
 #if !JONDO_MODERN_PROTOCOL
         public static Task TellCostAsync(GameSession session, long map) => map <= 0 ? Task.CompletedTask :
-            session.SendAsync(new Game.ZaapPriceEvent(map, checked((int)CostBetween(session.MapId, map))));
+            session.SendAsync(new Game.ZaapPriceEvent(map, checked((int)ZaapCost(session.MapId, map))));
 #endif
 
         /// <summary>
@@ -380,11 +398,16 @@ namespace Jondo.Unity.Server.Handlers
             return zaap.Count > 0 ? zaap[0] : zaapi.FirstOrDefault();
         }
 
+        /// <summary>What a zaap asks on this server: nothing where they are free (ServerSettings.FreeZaaps).</summary>
+        internal static long ZaapCost(long from, long to) => ServerSettings.Current.FreeZaaps ? 0 : CostBetween(from, to);
+
         internal static long CostBetween(long from, long to)
         {
             var a = MapManager.GetMapInfo(from);
             var b = MapManager.GetMapInfo(to);
             if (a == null || b == null || from == to) return 0;
+            // To Ascendia's tutorial island and back it costs nothing, so that nobody is held there for want of kamas.
+            if (Ascendia.AscendiaGrounds.Of(from) != null || Ascendia.AscendiaGrounds.Of(to) != null) return 0;
 
             long dx = a.PosX - b.PosX, dy = a.PosY - b.PosY;
             long steps = (long)Math.Floor(Math.Sqrt(dx * dx + dy * dy));

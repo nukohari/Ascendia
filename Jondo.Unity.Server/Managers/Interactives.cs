@@ -208,6 +208,13 @@ namespace Jondo.Unity.Server.Managers
         private static void Fill()
         {
             LoadWaypoints();
+            // Ascendia's own maps with a zaap, after the game's.
+            foreach (var ground in Ascendia.AscendiaGrounds.WithZaap)
+            {
+                var waypoint = new Waypoint { Id = _ordered.Select(w => w.Id).DefaultIfEmpty().Max() + 1, MapId = ground.Map, SubAreaId = ground.ZaapSubArea, Activated = true };
+                _waypoints[ground.Map] = waypoint;
+                _ordered.Add(waypoint);
+            }
             LoadElements();
             LoadMeasuredTypes();
             LoadSubAreaLevels();
@@ -552,6 +559,7 @@ namespace Jondo.Unity.Server.Managers
                 var elegido = ByElementId(mapId, elementId);
                 if (elegido.Id != 0) salida.Add(elegido);
             }
+            if (salida.Count == 0 && Ascendia.AscendiaGrounds.ZaapOf(mapId) is { Id: not 0 } drawn) salida.Add(drawn);
             return salida;
         }
 

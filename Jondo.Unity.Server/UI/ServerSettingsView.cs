@@ -112,6 +112,7 @@ internal sealed class ServerSettingsView : UserControl
         var world = Card("World",
             Number("CharacterSlots", "CharacterSlotsHint", s.CharacterSlots, 1, 20, 1, "", v => s.CharacterSlots = (int)v),
             Toggle("RequireZaap", "RequireZaapHint", s.RequireZaapDiscovery, v => s.RequireZaapDiscovery = v),
+            Toggle("FreeZaaps", "FreeZaapsHint", s.FreeZaaps, v => s.FreeZaaps = v),
             Toggle("OpenWorld", "OpenWorldHint", s.OpenWorld, v => s.OpenWorld = v, out var openWorld));
         // «Open world» as this page was built or last saved: the Mods page has a row for it too.
         bool openWorldBase = s.OpenWorld;

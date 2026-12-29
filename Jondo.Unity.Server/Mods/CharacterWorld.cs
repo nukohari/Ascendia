@@ -137,6 +137,8 @@ internal sealed partial class CharacterWorld : ICharacterWorld, ICompanionWorld,
         if (character == null || follower.IsInFight || master.IsInFight) return;
         try
         {
+            // On a map each player has alone, only that player's copy is told.
+            using var context = SessionContext.Push((GameSession)master);
             await SessionRegistry.BroadcastToMapAsync(position.MapId,
                 MapActorMessages.Refreshed(follower as GameSession, character, position.CellId, position.Orientation, master.AccountId), Guid.Empty);
         }

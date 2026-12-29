@@ -61,6 +61,38 @@ public sealed class ZaapFareTests
     }
 
     [Fact]
+    public async Task Where_zaaps_are_free_and_known_a_new_character_goes_anywhere_with_no_kamas()
+    {
+        await WithKnownZaapsAsync(async (zaaps, entry, pipe) =>
+        {
+            const int frigost = 48;
+            var state = pipe.Session.State;
+            state.Kamas = 0;
+            state.CharacterLevel = 1;
+            long cold = Interactives.Waypoints.First(w => w.Activated && Interactives.AreaOfSubArea(w.SubAreaId) == frigost && MapManager.GetMapInfo(w.MapId) != null).MapId;
+            Assert.DoesNotContain(ZaapTravelHandler.Destinations(zaaps[0]), d => d.MapId == cold);
+
+            ServerSettings.Current.FreeZaaps = true;
+            var all = ZaapTravelHandler.Destinations(zaaps[0]);
+            Assert.All(all, d => Assert.Equal(0, d.Cost));
+            Assert.Equal(ZaapDiscoveries.KnownMaps(Character).Where(m => MapManager.GetMapInfo(m) != null).Order(), all.Where(d => d.Kind == 0).Select(d => d.MapId).Order());
+            // Its first visit teaches it nothing, but is written down.
+            Assert.False(ZaapDiscoveries.Learn(Character, zaaps[1]));
+
+            foreach (long to in new[] { zaaps[1], cold })
+            {
+                long from = state.MapId;
+                var zaap = Interactives.ZaapElements(from).First();
+                var skill = Assert.Single(Assert.Single(InteractiveRegistry.OnMap(from), i => i.Element.Id == zaap.Id).Actions, a => a.Kind == InteractiveActionKind.Zaap);
+                state.ElementsUsed.Add(zaap.Id);
+                await pipe.DispatchAsync(new InteractiveUseRequest(skill.SkillInstanceId, zaap.Id, null), entry);
+                await pipe.DispatchAsync(new TeleportRequest(to), entry);
+                Assert.Equal((to, 0L), (state.MapId, state.Kamas));
+            }
+        });
+    }
+
+    [Fact]
     public async Task A_known_zaap_is_reached_from_afar_only_where_the_version_allows()
     {
         await WithKnownZaapsAsync(async (zaaps, entry, pipe) =>
@@ -127,7 +159,7 @@ public sealed class ZaapFareTests
         database.Open();
         ZaapDiscoveries.EnsureTable(database);
         var settings = ServerSettings.Current;
-        bool previous = settings.RequireZaapDiscovery;
+        bool previous = settings.RequireZaapDiscovery, free = settings.FreeZaaps;
         try
         {
             settings.RequireZaapDiscovery = false;
@@ -145,6 +177,7 @@ public sealed class ZaapFareTests
         finally
         {
             settings.RequireZaapDiscovery = previous;
+            settings.FreeZaaps = free;
             using var delete = database.CreateCommand();
             delete.CommandText = "DELETE FROM CharacterZaapDiscoveries WHERE CharacterId = $character;";
             delete.Parameters.AddWithValue("$character", Character);

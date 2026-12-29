@@ -88,7 +88,8 @@ public static partial class FightHandler
     {
         bool summon = fighter.EsInvocado && fighter.DoubleOf == 0;
         if (!string.IsNullOrEmpty(fighter.Look) && !(summon && fighter.LookBoneId > 0))
-            return MonsterMessages.Look(fighter.Look, ServerSettings.Current.Hardcore && fighter.TaxCollectorFirstName == 0);
+            return MonsterMessages.Look(fighter.Look, ServerSettings.Current.Hardcore && fighter.TaxCollectorFirstName == 0,
+                Ascendia.AscendedMonsters.LookScale(fighter.Ascended?.Rarity));
         int scale = summon ? Summons.De(fighter.MonsterId, fighter.GradeIndex)?.LookScale ?? 0 : 0;
         return new([], 3, fighter.LookBoneId, scale > 0 ? [scale] : [], [], []);
     }

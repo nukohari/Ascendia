@@ -40,6 +40,30 @@ namespace JondoFix
         /// <summary>The map's manager, for the guards of CartographyManager; empty when this client does not need them.</summary>
         internal const string Cartography = "";
 
+        /// <summary>What InteractiveCellManager does with the cell under the pointer; empty: MapMouse leaves clicks alone.</summary>
+        internal const string CellUnderPointer = "";
+
+        /// <summary>What draws the mark on the cell clicked to walk to: not looked for in this client.</summary>
+        internal static UnityEngine.MeshRenderer ClickMark() => null;
+
+        /// <summary>Not known in this client: it keeps every cell of its own map.</summary>
+        internal static bool HookMapCells(HarmonyLib.Harmony harmony, System.Action<long, Il2CppSystem.Collections.Generic.List<Il2CppEditor.AleCore.Data.ClientCellData>> arrives) => false;
+
+        // Running across the world: this client's own autopilot already takes the zaaps, and is left alone.
+        internal static bool HookTravel(HarmonyLib.Harmony harmony, System.Func<System.Collections.Generic.List<long>, bool> doubleClicked, System.Action<long> mapReady) => false;
+        internal static bool Running => false;
+        internal static bool LooksForTheWay => false;
+        internal static void RunTo(long map) { }
+        internal static void Say(string text) { }
+        internal static System.Collections.Generic.IEnumerable<bool> ReadWorld(TravelRoute route, System.Collections.Generic.HashSet<long> barred) { yield break; }
+        internal static bool RoadIsOpen(int id) => false;
+
+        /// <summary>Where this client keeps a player's pace is not known yet: it stays the usual one.</summary>
+        internal static bool HookPace(HarmonyLib.Harmony harmony, System.Func<float, float> pace) => false;
+
+        /// <summary>How this client plays a fight's sequences is not known yet: enemies attack at the usual pace.</summary>
+        internal static bool HookFightTurns(HarmonyLib.Harmony harmony, System.Action<System.Func<(long, bool)>> starts, System.Action left) => false;
+
         // Methods the mod hooks.
         internal const string MenuBuilt = nameof(BannerMenu.bjwr);
         internal const string MenuShopPressed = nameof(BannerMenu.bjyn);
@@ -61,6 +85,18 @@ namespace JondoFix
         internal static void RefreshEntry(this BannerMenu menu, MenuEntry which) => menu.bkac(which);
         internal static void Enable(this Il2Cpp.lr entry, Il2CppSystem.Func<bool> available) { entry.dfdy = available; entry.fkuk = true; }
 
+        // The bar's entries are not known for this client: its own menu stays where it is.
+        internal static Il2CppSystem.Collections.Generic.List<Il2Cpp.lr> ShownEntries(this BannerMenu menu) => null;
+        internal static VisualElement MenuWindow(this BannerMenu menu) => null;
+        internal static void StopFlash(this BannerMenu menu, Il2Cpp.lr entry) { }
+        internal static int Id(this Il2Cpp.lr entry) => 0;
+        internal static int Order(this Il2Cpp.lr entry) => 0;
+        internal static string Title(this Il2Cpp.lr entry) => "";
+        internal static bool IsOn(this Il2Cpp.lr entry) => false;
+        internal static bool Flashes(this Il2Cpp.lr entry) => false;
+        internal static void Press(this Il2Cpp.lr entry) { }
+        internal static Il2CppAnkama.AddressableUtilities.Runtime.AddressableEntry PictureAddress(this Il2Cpp.lr entry) => null;
+
         // What a message or a model holds.
         internal static long MapId(this MapComplementaryInfo info) => info.fmzc;
         internal static short SubAreaId(this MapComplementaryInfo info) => info.fmzd;
@@ -70,6 +106,13 @@ namespace JondoFix
         internal static Il2CppSystem.Collections.Generic.List<MonsterOfGroup> Underlings(this MonsterGroup group) => group.dsur;
         internal static int MonsterId(this MonsterOfGroup monster) => monster.ddvr;
         internal static int Grade(this MonsterOfGroup monster) => monster.ddvs;
+
+        /// <summary>The monsters drawn behind their group's leader: where this client keeps them is not known yet.</summary>
+        internal static System.Collections.Generic.List<UnityEngine.GameObject> Followers(UnityEngine.GameObject actor)
+            => new System.Collections.Generic.List<UnityEngine.GameObject>();
+
+        /// <summary>Not known in this client: the pointer still finds the actor, which has no name and no action.</summary>
+        internal static void LetTheMouseThrough(UnityEngine.GameObject actor) { }
 
         // The shop.
         internal static Il2CppCore.UILogic.Web.Shop.Data.ShopArticleData Article(this ShopPurchase purchase) => purchase.dkjv;

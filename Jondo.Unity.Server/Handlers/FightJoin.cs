@@ -121,14 +121,21 @@ namespace Jondo.Unity.Server.Handlers
 
         /// <summary>
         /// The fights that stand on a roleplay map: being placed or being fought, not over and not
-        /// the koliseo's, which takes people from anywhere and stands on no map.
+        /// the koliseo's, which takes people from anywhere and stands on no map. On a map each
+        /// player has alone, only the asking player's own.
         /// </summary>
         public static List<FightInstance> FightsOnMap(long roleplayMapId)
-            => _activeFights.Values
+        {
+            var here = _activeFights.Values
                 .Where(f => f.RoleplayMapId == roleplayMapId && f.State != FightState.Ended
-                            && !f.Reglas.PagaElKoliseo)
-                .OrderBy(f => f.FightId)
-                .ToList();
+                            && !f.Reglas.PagaElKoliseo);
+            if (Ascendia.AscendiaGrounds.IsPrivate(roleplayMapId) && SessionContext.Actual is { } viewer)
+            {
+                long owner = Ascendia.AscendiaGrounds.OwnerOf(viewer.State);
+                here = here.Where(f => f.Todos.Any(who => who.Id == owner));
+            }
+            return here.OrderBy(f => f.FightId).ToList();
+        }
 
         /// <summary>The ones still in their placement: the only ones with swords on the map.</summary>
         public static List<FightInstance> PlacementFightsOnMap(long roleplayMapId)
@@ -255,10 +262,17 @@ namespace Jondo.Unity.Server.Handlers
         /// A frame for the people standing on the fight's map, and only them: whoever is in a
         /// fight hears his fight and not the street (SessionRegistry.Hears with fight 0).
         /// </summary>
+        /// <remarks>On a map each player has alone, only the fight's own people: a fight's clock runs in nobody's context.</remarks>
         private static Task<int> ToTheMapAsync(FightInstance fight, Game.GameEvent message)
-            => fight.Reglas.PagaElKoliseo
-                ? Task.FromResult(0)
-                : SessionRegistry.BroadcastToMapAsync(fight.RoleplayMapId, message, fightId: 0);
+        {
+            if (fight.Reglas.PagaElKoliseo) return Task.FromResult(0);
+            if (!Ascendia.AscendiaGrounds.IsPrivate(fight.RoleplayMapId))
+                return SessionRegistry.BroadcastToMapAsync(fight.RoleplayMapId, message, fightId: 0);
+            var own = SessionRegistry.OnMap(fight.RoleplayMapId)
+                .Where(s => SessionRegistry.Hears(s.State.FightId, 0) && fight.Todos.Any(who => who.Id == s.CharacterId))
+                .ToArray();
+            return SessionRegistry.SendToAsync(own, message);
+        }
 
         /// <summary>
         /// Where the defenders' flag goes: on the group, unless the attacker stands on it -- then
@@ -664,6 +678,8 @@ namespace Jondo.Unity.Server.Handlers
 
                 await SendFightEntryAsync(who, fight, joining: true);
             }
+            await Ascendia.WorldDifficulty.TellAsync(who, fight);
+            await Ascendia.AscendedMonsters.TellAsync(who, fight);
 
             // Where he stands, with the side he faces: the enemies first and him last, as every
             // kmk of a placement move is (follow 152, dungeon 135, challenge 51).
@@ -753,6 +769,7 @@ namespace Jondo.Unity.Server.Handlers
                 // whom this join or leave may have changed (Managers.AdventureScaling); never once
                 // the fight is on, when nothing is rebuilt.
                 if (fight.State == FightState.Placement) Managers.AdventureScaling.Apply(fight);
+                Ascendia.WorldDifficulty.ScaleMonsters(fight);
                 return regrown;
             }
         }

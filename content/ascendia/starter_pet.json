@@ -1,0 +1,7 @@
+{
+  "comment": "The pet every character starts with: one of the game's own, given once, worn from the start and bound to the character. 'item' is its template; the client moves and draws it as it does any pet. 'gives' is all that this one gives, by the game's effect (111 is AP), in place of what the game's pet does; the same pet from elsewhere is untouched, and this one does not eat or grow. 'level' is the level that wearing any of that pet asks, on the server and, by JondoFix, in the client: the game's asks for 20, so a new character could not put it on again. Items in 'replaces' are turned into it wherever a character has one: 21838 was Snaggleflame, the first starter pet.",
+  "item": 16122,
+  "level": 1,
+  "gives": { "111": 1 },
+  "replaces": [21838]
+}

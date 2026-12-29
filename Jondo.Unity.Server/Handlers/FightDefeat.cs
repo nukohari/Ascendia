@@ -146,6 +146,8 @@ namespace Jondo.Unity.Server.Handlers
         /// </summary>
         internal static int CellBeside(long mapId, int anchor)
         {
+            // On a ground of Ascendia's own the map's floor goes on where the picture does not.
+            if (Ascendia.AscendiaGrounds.Of(mapId) is { } ground) return ground.Arrive;
             var (x, y) = MapGeometry.CellToPoint(anchor);
             foreach (var (dx, dy) in new[] { (0, -1), (1, 0), (-1, 0), (0, 1) })
             {

@@ -26,7 +26,7 @@ public sealed class AscendiaRatesTests : IDisposable
     private readonly ServerSettings _before = ServerSettings.Current;
     private readonly List<long> _characters = [];
 
-    private static ServerSettings Ascendia()
+    internal static ServerSettings Ascendia()
     {
         for (var folder = new DirectoryInfo(AppContext.BaseDirectory); folder != null; folder = folder.Parent)
         {
@@ -43,6 +43,18 @@ public sealed class AscendiaRatesTests : IDisposable
         ServerSettings.UseForTests(_before);
         GearDrops.UseForTests(null);
         foreach (long id in _characters) DatabaseManager.DeleteCharacter(id, Account);
+        ForgetLevels(Account);
+    }
+
+    /// <summary>An account's highest levels outlive its characters, so the next test would still earn with them.</summary>
+    internal static void ForgetLevels(long account)
+    {
+        using var db = new Microsoft.Data.Sqlite.SqliteConnection(DatabaseManager.WorldConnectionString);
+        db.Open();
+        using var command = db.CreateCommand();
+        command.CommandText = "DELETE FROM AscendiaLevelHistory WHERE AccountId = $account;";
+        command.Parameters.AddWithValue("$account", account);
+        command.ExecuteNonQuery();
     }
 
     private long Create(string name, int level, long account = Account)
@@ -134,6 +146,53 @@ public sealed class AscendiaRatesTests : IDisposable
         Assert.Equal(300, session.State.Kamas);
         await CharacterRewards.GiveKamasAsync(null!, 100);
         Assert.Equal(400, session.State.Kamas);
+    }
+
+    /// <summary>
+    /// Every achievement is looked at as a character enters: the ones for profession levels paid a new
+    /// character enough experience for level 10 at once.
+    /// </summary>
+    [Fact]
+    public async Task A_new_character_earns_no_achievement_for_the_professions_it_was_given()
+    {
+        MapManager.Initialize();
+        Merkasako.Initialize();
+        if (!SkillManager.TryGet(32, out _)) SkillManager.Initialize();
+        if (RecipeManager.ForSkill(32).Count == 0) RecipeManager.Initialize();
+        if (!JobManager.TryGet(24, out _)) JobManager.Initialize();
+        Achievements.Load();
+        long id = Create("Rates-Newcomer", 1);
+        var (session, sent) = Playing(id, 1);
+        using var context = SessionContext.Push(session);
+        Assert.True(DatabaseManager.LoadCharacter(id));
+        Achievements.LoadFrom(id);
+        Assert.NotNull(session.State.Achievements);
+        Assert.Equal(200, session.State.JobLevel(28));
+
+        await Achievements.SendListAsync(session);
+        await WorkshopHandler.GiveJobExperienceAsync(session, 28, 5000);
+        await Achievements.AfterJobLevelAsync(session);
+        await Achievements.AfterCraftAsync(session, 0, 1);
+
+        // «Fabricar 1 objeto» is his own doing; 14, 15, 16, 766 and 767 are the professions'.
+        Assert.Equal([120], sent().OfType<AchievementFinishedEvent>().Select(e => e.Achievement!.AchievementId));
+        Assert.Equal([(120, false)], DatabaseManager.LoadAchievements(id));
+        Assert.Equal((1, 0L), (session.State.CharacterLevel, session.State.Experience));
+        Assert.Equal(200, session.State.JobLevel(28));
+    }
+
+    [Fact]
+    public void What_a_character_was_paid_before_stays_his()
+    {
+        MapManager.Initialize();
+        Achievements.Load();
+        long id = Create("Rates-Settled", 10);
+        DatabaseManager.SaveAchievement(id, 14, claimed: true, level: 1);
+        var (session, _) = Playing(id, 10);
+        using var context = SessionContext.Push(session);
+        Achievements.LoadFrom(id);
+        Assert.True(session.State.Achievements!.Has(14));
+        Assert.True(session.State.Achievements.WasClaimed(14));
     }
 
     [Fact]

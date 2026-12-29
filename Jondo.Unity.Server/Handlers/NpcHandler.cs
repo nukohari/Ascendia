@@ -123,6 +123,13 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // Ascendia's own characters, whose template's words are not theirs.
+            if (Ascendia.AscendiaCharacters.Find(session.MapId, contextualId) is { } drawn)
+            {
+                await Ascendia.AscendiaCharacters.InteractAsync(session, drawn, action);
+                return;
+            }
+
             var npc = Npcs.Find(mapId, contextualId);
             if (npc == null)
             {
@@ -1681,6 +1688,8 @@ namespace Jondo.Unity.Server.Handlers
             if (await DimensionPortalHandler.ReplyAsync(session, reply)) return;
             // A statue that is a gate (ContributorStatues): its one reply takes the player where it leads.
             if (await StatueGateAsync(session, reply)) return;
+            // One of Ascendia's own characters.
+            if (await Ascendia.AscendiaCharacters.ReplyAsync(session, reply)) return;
 
             // A reply of another of his greetings, on screen because another quest needs it: the talk goes on from there.
             DialogueResume.GoToItsLine(session.State, reply);

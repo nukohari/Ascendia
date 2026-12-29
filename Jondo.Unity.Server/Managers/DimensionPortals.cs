@@ -66,13 +66,13 @@ namespace Jondo.Unity.Server.Managers
             .Select(d => new Portal { Dimension = d, MapId = VillageMap, Cell = Cells[d.PortalType - 1] })
             .ToList();
 
-        /// <summary>The four portals.</summary>
-        public static IReadOnlyList<Portal> All => _portals;
+        /// <summary>The four portals; none without <see cref="ServerSettings.JondoAdditions"/>.</summary>
+        public static IReadOnlyList<Portal> All => ServerSettings.Current.JondoAdditions ? _portals : [];
 
-        public static Portal? OfType(int type) => _portals.FirstOrDefault(p => p.Type == type);
+        public static Portal? OfType(int type) => All.FirstOrDefault(p => p.Type == type);
 
-        public static Portal? ByContext(long contextId) => _portals.FirstOrDefault(p => p.ContextId == contextId);
+        public static Portal? ByContext(long contextId) => All.FirstOrDefault(p => p.ContextId == contextId);
 
-        public static IEnumerable<Portal> OnMap(long mapId) => _portals.Where(p => p.MapId == mapId);
+        public static IEnumerable<Portal> OnMap(long mapId) => All.Where(p => p.MapId == mapId);
     }
 }

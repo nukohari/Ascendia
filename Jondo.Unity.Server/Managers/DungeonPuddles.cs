@@ -59,14 +59,18 @@ namespace Jondo.Unity.Server.Managers
         /// The boss rooms these puddles open: the room of every colour held the most times (a tie
         /// leaves the choice), and the room of all of them together once each colour is held.
         /// </summary>
-        internal static HashSet<long> Choice(DungeonManager.ColourRooms rule, IReadOnlyDictionary<int, int> puddles)
+        /// <param name="rooms">The colour rooms of a run. With fewer rooms than colours (Ascendia's shorter
+        /// dungeons), a different colour in each of them opens the room of all.</param>
+        internal static HashSet<long> Choice(DungeonManager.ColourRooms rule, IReadOnlyDictionary<int, int> puddles,
+                                             int rooms = int.MaxValue)
         {
             var open = new HashSet<long>();
             int most = rule.Monsters.Select(c => puddles.TryGetValue(c, out int n) ? n : 0).DefaultIfEmpty(0).Max();
             if (most == 0) return open;
             foreach (var (colour, room) in rule.Royals)
                 if (puddles.TryGetValue(colour, out int n) && n == most) open.Add(room);
-            if (rule.All != 0 && rule.Monsters.All(c => puddles.TryGetValue(c, out int n) && n > 0))
+            if (rule.All != 0 && rule.Monsters.Count(c => puddles.TryGetValue(c, out int n) && n > 0)
+                                 >= Math.Min(rooms, rule.Monsters.Count()))
                 open.Add(rule.All);
             return open;
         }
@@ -79,7 +83,7 @@ namespace Jondo.Unity.Server.Managers
         {
             var dungeon = DungeonManager.ColouredTo(map);
             if (dungeon?.Colours == null) return true;
-            return Choice(dungeon.Colours, Of(characterId, dungeon)).Contains(map);
+            return Choice(dungeon.Colours, Of(characterId, dungeon), dungeon.RunLength).Contains(map);
         }
 
         /// <summary>

@@ -44,7 +44,9 @@ internal sealed class ServerModLoader(Action<string> log, bool failFast,
         Func<string, IServerMod>? createMod, Action<ImmutableDictionary<string, ServerModStartupIssue>>? publishIssues)
     {
         var loader = new ServerModLoader(log, settings.FailOnServerModError, publishIssues) { _directory = directory, _createMod = createMod };
-        var enabledIds = settings.ServerMods.Distinct(Ids).ToArray();
+        // Hero mode and the head hunters are JondoEmu's additions too.
+        var enabledIds = settings.ServerMods.Distinct(Ids)
+            .Where(id => settings.JondoAdditions || !(Ids.Equals(id, "heroes") || Ids.Equals(id, "headhunters"))).ToArray();
         if (enabledIds.Length == 0) return loader;
 
         try

@@ -374,8 +374,9 @@ internal static class OpenWorldView
     {
         using var context = SessionContext.Push(viewer);
         var actors = new List<ActorPositionInformation>();
+        bool alone = Ascendia.AscendiaGrounds.IsPrivate(map);
         foreach (var other in SessionRegistry.All())
-            if (other.IsInWorld && other.MapId == map && other.Id != viewer.Id && other.CharacterId > 0
+            if (!alone && other.IsInWorld && other.MapId == map && other.Id != viewer.Id && other.CharacterId > 0
                 && SessionRegistry.StandsOnTheMap(other) && DatabaseManager.GetCharacterById(other.CharacterId) is { } player)
                 actors.Add(MapActorMessages.Player(player, other.State.CellId, other.State.Orientation, other.AccountId, other));
         foreach (var companion in CompanionPresence.On(map))

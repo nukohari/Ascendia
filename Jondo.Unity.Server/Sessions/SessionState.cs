@@ -509,6 +509,9 @@ namespace Jondo.Unity.Server
         /// </summary>
         public long OpenActorDialogue { get; set; }
 
+        /// <summary>Where it is in the tutorial's talks (Ascendia.AscendiaTutorial), or was when the window was closed.</summary>
+        internal Ascendia.TutorialPlace? Tutorial { get; set; }
+
         /// <summary>The prism whose crystal window is open (PrismHandler.CrystalWindowAsync), or zero.</summary>
         public long OpenPrismCrystals { get; set; }
 

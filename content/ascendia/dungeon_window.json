@@ -1,0 +1,29 @@
+{
+  "_comment": [
+    "What the dungeon window (Ascendia/DungeonTravel.cs) cannot tell from the dungeons' own data. Read again when it changes.",
+    "hidden: dungeons left out of it. Only the fights a quest takes you into: there is no door to go to without the quest.",
+    "names: for those the client has no name of its own for.",
+    "seasons: the yearly event a dungeon is open in (Managers/SeasonalEvents.cs), and what is said while it is not running.",
+    "notes: said in the place of the key, for a dungeon that is not entered by a door.",
+    "portraits: the monster whose picture is shown, where the data names no boss. 96 is Qu'Tan's. The four Vulkania rooms have none and show the gate."
+  ],
+  "hidden": [9001, 9002, 9014],
+  "names": {
+    "9015": "Cire Momore's Cavern",
+    "9016": "Grozilla and Grasmera",
+    "9017": "Grozilla and Grasmera (tired)",
+    "9018": "Grozilla and Grasmera (exhausted)",
+    "9019": "Grozilla and Grasmera (sleepwalking)"
+  },
+  "seasons": [
+    { "event": 90001, "said": "Only during Kwismas", "dungeons": [36, 37, 38] },
+    { "event": 967, "said": "Only during Al Howin", "dungeons": [66] },
+    { "event": 979, "said": "Only during Vulkania", "dungeons": [9016, 9017, 9018, 9019, 9020, 9021, 9022, 9023] }
+  ],
+  "notes": {
+    "24": "Use a Multijely to go in"
+  },
+  "portraits": {
+    "96": 1195
+  }
+}

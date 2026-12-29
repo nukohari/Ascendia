@@ -310,6 +310,7 @@ namespace Jondo.Unity.Server.Managers
             foreach (int characteristic in SheetCharacteristics)
                 monster.Otras[characteristic] = sheet.Otra(characteristic);
 
+            Ascendia.WorldDifficulty.AfterRebuild(monster);
             _scaledTo.AddOrUpdate(monster, new StrongBox<int>(strongest));
             return true;
         }

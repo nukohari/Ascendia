@@ -61,7 +61,9 @@ namespace Jondo.Unity.Tests.World
 
             var dungeon = DungeonManager.Get(dungeonId);
             Assert.NotNull(dungeon);
-            Assert.Equal(entrance, DungeonManager.WayOut(dungeon!));
+            // Ascendia lets some out before a second place of their guardian's (content/ascendia/open_dungeons.json).
+            long doorstep = Jondo.Unity.Server.Ascendia.OpenDungeons.WayOut(dungeonId);
+            Assert.Equal(doorstep != 0 ? doorstep : entrance, DungeonManager.WayOut(dungeon!));
             Assert.NotEqual(exitRoom, DungeonManager.WayOut(dungeon!));
             Assert.Contains(bossRoom, dungeon!.Rooms);
         }

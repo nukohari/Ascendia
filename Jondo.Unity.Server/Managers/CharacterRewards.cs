@@ -67,6 +67,8 @@ namespace Jondo.Unity.Server.Managers
             int rate = AccountCatchUp.ExperienceBonusPercent(state);
             if (serverBonus) experience = ServerSettings.WithBonus(experience, rate);
             if (limited) experience = ExperienceLimit.ApplyFor(state.CharacterId, experience);
+            // Ascendia: past the last regular level only fights give experience.
+            experience = Ascendia.AscensionLevels.Admit(state.Experience, experience, ascension: false);
             if (experience <= 0) return false;
             state.Experience += experience;
 

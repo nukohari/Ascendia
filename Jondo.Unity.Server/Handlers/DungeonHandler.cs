@@ -7,6 +7,7 @@ using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Mods;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.ServerMods;
+using Jondo.Unity.World.Fights;
 
 namespace Jondo.Unity.Server.Handlers
 {
@@ -174,7 +175,7 @@ namespace Jondo.Unity.Server.Handlers
             // A keeper is one whose replies the client words as the door's or whose written
             // conversation names them: Lorkos keeps the Minotot's door in the antechamber, and the
             // Minotot's «¿Qué relación tienes tú con el dofus Púrpura?» took the character in.
-            bool Keeps(int npc) => DungeonDoor.For(npc).Asks || NamesItsDoors(npc, mapId);
+            bool Keeps(int npc) => Ascendia.OpenDungeons.KeptBy(npc, mapId).Any() || DungeonDoor.For(npc).Asks || NamesItsDoors(npc, mapId);
             if (!Keeps(state.OpenDialogueNpcId) && Npcs.Of(mapId).Any(s => s.NpcId != state.OpenDialogueNpcId && Keeps(s.NpcId)))
                 return false;
 
@@ -247,7 +248,7 @@ namespace Jondo.Unity.Server.Handlers
             // what changes the map.
             await NpcHandler.CloseAsync(session);
 
-            Console.WriteLine($"[Dungeon] Enters {dungeon.Name}, room 1 of {dungeon.Rooms.Count}.");
+            Console.WriteLine($"[Dungeon] Enters {dungeon.Name}, room 1 of {dungeon.RunLength}.");
             // A new run from the door: the rooms around a lobby are all to be won again.
             DungeonProgress.SetHubWin(state.CharacterId, dungeon, 0);
             foreach (long follower in admission.FollowerIds) DungeonProgress.SetHubWin(follower, dungeon, 0);
@@ -479,7 +480,7 @@ namespace Jondo.Unity.Server.Handlers
 
         // Called before the fight sends its return map. A win saves the next room, or clears the
         // checkpoint after the boss. A defeat saves the room the character fought in.
-        internal static long RecordFightProgress(long characterId, long room, bool won)
+        internal static long RecordFightProgress(long characterId, long room, bool won, FightInstance? fight = null)
         {
             var dungeon = DungeonManager.OfRoom(room);
             if (dungeon == null) return 0;
@@ -493,9 +494,9 @@ namespace Jondo.Unity.Server.Handlers
             }
             if (dungeon.Authored && !dungeon.KeepsADoor) return 0;
 
-            long next = DungeonManager.NextRoom(dungeon, room);
+            long next = Ascendia.ShortDungeons.Next(dungeon, room, fight);
             if (won && next == 0) next = DungeonManager.ChoiceRoom(dungeon);
-            if (won && dungeon.Hub?.AfterAWin(room, DungeonProgress.HubWins(characterId, dungeon)) is { } lobby)
+            if (won && dungeon.ShortRun?.Holds(room) != true && dungeon.Hub?.AfterAWin(room, DungeonProgress.HubWins(characterId, dungeon)) is { } lobby)
             {
                 DungeonProgress.SetHubWin(characterId, dungeon, room);
                 next = lobby.Map;
@@ -508,7 +509,7 @@ namespace Jondo.Unity.Server.Handlers
 
         private static long WayBackAfterADefeat(DungeonManager.Dungeon dungeon, long characterId)
         {
-            long entrance = Expeditions.IsExpedition(dungeon.Id) ? 0 : dungeon.EntranceMapId;
+            long entrance = Expeditions.IsExpedition(dungeon.Id) || Ascendia.OpenDungeons.MapOf(dungeon.Id) != 0 ? 0 : dungeon.EntranceMapId;
             if (entrance != 0 && !DungeonManager.IsRoom(entrance) && MapManager.GetMapInfo(entrance) != null)
                 return entrance;
             long exit = Expeditions.WayOut(dungeon, characterId);
@@ -527,7 +528,7 @@ namespace Jondo.Unity.Server.Handlers
         /// A zero map means "not in a dungeon, or not somewhere this should interfere with", and the
         /// fight goes on doing what it did before.
         /// </remarks>
-        public static (long Map, int Cell) AfterAWinIn(long characterId, long roomMapId)
+        public static (long Map, int Cell) AfterAWinIn(long characterId, long roomMapId, FightInstance? fight = null)
         {
             var dungeon = DungeonManager.OfRoom(roomMapId);
             if (dungeon == null) return (0, TeleportHandler.MapCentre);
@@ -539,11 +540,13 @@ namespace Jondo.Unity.Server.Handlers
 
             // A room around a lobby leads back to it, and the last of them on (Kolosso's Caverns).
             // RecordFightProgress has already noted this win; the room is counted either way.
-            if (dungeon.Hub?.AfterAWin(roomMapId, DungeonProgress.HubWins(characterId, dungeon)) is { } lobby)
+            if (dungeon.ShortRun?.Holds(roomMapId) != true && dungeon.Hub?.AfterAWin(roomMapId, DungeonProgress.HubWins(characterId, dungeon)) is { } lobby)
                 return lobby;
 
-            long next = DungeonManager.NextRoom(dungeon, roomMapId);
+            long next = Ascendia.ShortDungeons.Next(dungeon, roomMapId, fight);
             if (next != 0) return (next, TeleportHandler.MapCentre);
+
+            if (Ascendia.OpenDungeons.QuestExit(dungeon, fight) is not 0 and var quested) return (quested, TeleportHandler.MapCentre);
 
             // The last room. Out through the exit, which for most of them is the door they came
             // in by.
@@ -661,7 +664,7 @@ namespace Jondo.Unity.Server.Handlers
                 Console.WriteLine($"[Dungeon] A written reply names dungeon {dungeonId}, which this world lacks.");
                 return null;
             }
-            if (dungeon.EntranceMapId != mapId)
+            if (dungeon.EntranceMapId != mapId && Ascendia.OpenDungeons.MapOf(dungeonId) != mapId)
             {
                 Console.WriteLine($"[Dungeon] A written reply names {dungeon.Name} ({dungeonId}), whose door is " +
                                   $"{dungeon.EntranceMapId}, from map {mapId}. It does not open.");

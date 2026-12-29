@@ -25,6 +25,9 @@ namespace Jondo.Unity.World.Fights
         /// </remarks>
         public FightRules Reglas { get; set; } = FightRules.ContraMonstruos;
 
+        /// <summary>The id of the Ascendia world difficulty it was opened at, which stays to its end; empty where none applies.</summary>
+        public string WorldDifficulty { get; set; } = "";
+
         /// <summary>
         /// A character's turn in this fight, in tenths, when the group fought sets one
         /// (groups.json «playerTurn»): the guided tutorial's Puch celestial gives ten minutes.
@@ -55,6 +58,10 @@ namespace Jondo.Unity.World.Fights
         public bool EsPvp => !Reglas.EnfrenteHayMonstruos;
 
         public long MapId { get; set; }
+
+        /// <summary>The step of Ascendia's tutorial this fight is for, whose win it counts as and which pays no Ascension Shards; 0 for any other fight.</summary>
+        public int TutorialStep { get; set; }
+
         /// <summary>Who in this fight has already received the preparation.</summary>
         /// <remarks>
         /// This was <c>HasLoadedMap</c>, ONE boolean for the whole fight, and it worked while
@@ -1671,6 +1678,17 @@ namespace Jondo.Unity.World.Fights
         /// </remarks>
         public sealed record CastSnapshot(long Caster, int Spell, IReadOnlyDictionary<long, int> Cells);
 
+        /// <summary>
+        /// The damage lines Ascendia adds to the cast being resolved, each with its draw, and who has taken them already.
+        /// Null outside a cast that has any.
+        /// </summary>
+        public CastStrikes Strikes { get; set; }
+
+        public sealed record CastStrikes(long Caster, int Spell, IReadOnlyList<(AddedDamageLine Line, int Drawn)> Lines)
+        {
+            public HashSet<long> Struck { get; } = new HashSet<long>();
+        }
+
         /// <summary>The cells of the cast <paramref name="caster"/> is resolving of <paramref name="spell"/>, or null.</summary>
         public IReadOnlyDictionary<long, int> CellsAtCast(long caster, int spell)
             => CastLanded is { } landed && landed.Caster == caster && landed.Spell == spell ? landed.Cells : null;
@@ -2027,6 +2045,9 @@ namespace Jondo.Unity.World.Fights
         /// hear no more of it, they had their end and went back to their map.
         /// </summary>
         public HashSet<long> Gone { get; } = new HashSet<long>();
+
+        /// <summary>The characters whose Ascension Shards of this fight are paid: once each, whoever asks again.</summary>
+        public System.Collections.Concurrent.ConcurrentDictionary<long, byte> ShardsPaid { get; } = new();
 
         /// <summary>
         /// Whom each challenge points at: challenge → fighter. There are challenges that demand killing a specific one

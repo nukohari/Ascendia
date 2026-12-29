@@ -970,7 +970,7 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
-            var (mapId, npcs) = DatabaseManager.GetMapWithMostNpcSpawns();
+            var (mapId, npcs) = ServerSettings.Current.JondoAdditions ? DatabaseManager.GetMapWithMostNpcSpawns() : (0, 0);
             if (mapId <= 0)
             {
                 await ReplyAsync(session, "shop.no_npcs");

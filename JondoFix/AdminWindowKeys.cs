@@ -7,6 +7,9 @@ namespace JondoFix
     /// </summary>
     public static class AdminWindowKeys
     {
+        /// <summary>Whether F10 opens it. Not in Ascendia: the window is JondoEmu's, and the owner does without it.</summary>
+        public static readonly bool Offered = false;
+
         public enum Action { None, Open, Close }
 
         public static Action For(bool f10, bool escape, bool open)

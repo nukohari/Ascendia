@@ -112,7 +112,7 @@ public static partial class FightHandler
         using (SessionContext.Push(session)) return SheetFromState();
     }
 
-    private static GameSession? SessionToPay(Fighter fighter)
+    internal static GameSession? SessionToPay(Fighter fighter)
         => SessionRegistry.FindByCharacter(fighter.Id)
            ?? (_controlledCharacters.TryGetValue(fighter, out var participant) ? participant.Session : null);
 
@@ -135,7 +135,7 @@ public static partial class FightHandler
                     if (reward.Xp > 0) GiveControlledParticipantExperience(reward.Xp);
                     if (reward.Kamas > 0) GameState.Kamas += reward.Kamas;
                     if (reward.Loot.Count > 0)
-                        EntregarBotin(GuildRaidManager.ForTheBag(fighter.Id, reward.Loot), out _, reward.Perfect);
+                        EntregarBotin(GuildRaidManager.ForTheBag(fighter.Id, reward.Loot), out _, reward.Perfect, fight);
                 }
                 AchievementWatcher.FightEnded(fight, fight.HaGanado(fighter.Id));
                 ChallengeWatcher.RecordDoneFor(fight, fighter.Id);
@@ -143,7 +143,7 @@ public static partial class FightHandler
                 session.State.FightId = 0;
                 bool won = fight.SigueVivo(fighter.TeamId);
                 if (fight.Reglas.AvanzaDeSala && (won || DefeatCostsIn(fight)))
-                    DungeonHandler.RecordFightProgress(fighter.Id, fight.RoleplayMapId, won);
+                    DungeonHandler.RecordFightProgress(fighter.Id, fight.RoleplayMapId, won, fight);
                 if (SessionRegistry.FindByCharacter(fighter.DrivenBy) is { } controller)
                 {
                     session.State.MapId = fight.RoleplayMapId;

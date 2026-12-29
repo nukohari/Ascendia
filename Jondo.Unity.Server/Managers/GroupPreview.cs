@@ -77,7 +77,7 @@ namespace Jondo.Unity.Server.Managers
             {
                 if (member.Monster <= 0) continue;
                 // The server's coin falls off every monster, without a roll (JondoCoin).
-                Add(JondoCoin.TemplateId, 100.0);
+                if (ServerSettings.Current.JondoAdditions) Add(JondoCoin.TemplateId, 100.0);
 
                 foreach (var row in DatabaseManager.GetMonsterDrops(member.Monster, Math.Max(0, member.Grade - 1)))
                 {
@@ -88,6 +88,9 @@ namespace Jondo.Unity.Server.Managers
                 int level = DatabaseManager.GetMonsterGradeStats(member.Monster, Math.Max(0, member.Grade - 1))?.Level ?? 0;
                 foreach (var (item, percent) in LevelDrops.For(level))
                     Add(item, ChanceOf(percent, false, multiplier, bonus));
+
+                foreach (var (key, percent) in Ascendia.KeyDrops.Of(member.Monster, mapId))
+                    Add(key, ChanceOf(percent, false, multiplier, 0));
 
                 foreach (var row in DatabaseManager.GetMonsterGlobalDrops(member.Monster))
                 {
@@ -107,6 +110,10 @@ namespace Jondo.Unity.Server.Managers
         /// (EH: a dungeon boss's «Duo», «Zombie»...). The ones of another game type (SC) are left out.
         /// </summary>
         public static List<Unlock> Unlocks(IReadOnlyList<Member> group, AchievementCatalogue? book, AchievementLog? log)
+            => About(group.Select(m => m.Monster), book).Where(u => log?.Has(u.Achievement) != true).Take(MostUnlocks).ToList();
+
+        /// <summary>All the achievements beating those monsters counts towards, had or not.</summary>
+        internal static List<Unlock> About(IEnumerable<int> monsters, AchievementCatalogue? book)
         {
             var found = new List<Unlock>();
             if (book == null || !book.Ready) return found;
@@ -114,14 +121,14 @@ namespace Jondo.Unity.Server.Managers
             var seen = new HashSet<int>();
             void Consider(int achievementId, int monster)
             {
-                if (!seen.Add(achievementId) || log?.Has(achievementId) == true) return;
+                if (!seen.Add(achievementId)) return;
                 var achievement = book.Of(achievementId);
                 if (achievement == null || !OfThisServer(achievement)) return;
                 found.Add(new Unlock(achievementId, achievement.Points, monster));
             }
 
             // The boss first: its achievements are the ones a player looks for on the tooltip.
-            foreach (int monster in group.Select(m => m.Monster).Where(m => m > 0).Distinct()
+            foreach (int monster in monsters.Where(m => m > 0).Distinct()
                          .OrderByDescending(m => DungeonManager.IsBoss(m)))
             {
                 foreach (var challenge in Challenges.CarriedBy(monster))
@@ -130,7 +137,7 @@ namespace Jondo.Unity.Server.Managers
                 foreach (int id in book.WaitingOn("Ef", monster)) Consider(id, monster);
             }
 
-            return found.Take(MostUnlocks).ToList();
+            return found;
         }
 
         /// <summary>Whether nothing in it asks for another game type than this server's (SC).</summary>

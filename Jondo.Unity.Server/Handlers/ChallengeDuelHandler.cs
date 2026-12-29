@@ -22,7 +22,8 @@ public static class ChallengeDuelHandler
         }
 
         var target = SessionRegistry.FindByCharacter(targetId);
-        if (target == null || !target.IsInWorld || target.MapId != session.MapId) return;
+        if (target == null || !target.IsInWorld || target.MapId != session.MapId
+            || Ascendia.AscendiaGrounds.Apart(session.State, target.State)) return;
         if (Duels.Busy(challengerId) || Duels.Busy(targetId)) return;
 
         var duel = Duels.Open(challengerId, targetId, session.MapId);

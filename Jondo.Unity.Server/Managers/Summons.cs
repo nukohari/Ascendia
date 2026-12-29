@@ -231,6 +231,7 @@ namespace Jondo.Unity.Server.Managers
             invocado.ControlledFromState = SteamerTurrets.Contains(receta.Plantilla) ? EvolutionIII : 0;
             invocado.Autonomous = AutonomousSummons.Contains(receta.Plantilla) || OwnSideBiters.Is(receta.Hechizos);
             invocado.Dominable = quienInvoca.MastersSummons && IsDominable(receta.Plantilla);
+            invocado.LeftToItself = Ascendia.QuickActions.LeavesSummons(quienInvoca);
 
             // A Steamer's turret fights with his characteristics on top of its own: its blows grow
             // with his build and its «best element» is his (the arponera's Espadon). Measured by the
@@ -247,6 +248,9 @@ namespace Jondo.Unity.Server.Managers
             }
 
             if (receta.Raza == OsamodasRace) InheritFromOsamodas(invocado, receta, quienInvoca);
+
+            // Ascendia: a monster's summons fight at the world difficulty it does.
+            Ascendia.WorldDifficulty.InheritFrom(quienInvoca, invocado);
         }
 
         /// <summary>The race of the Osamodas' creatures, 8070 to 8083: Tofus, Bouftous, Crapauds, Dragons and the rest.</summary>

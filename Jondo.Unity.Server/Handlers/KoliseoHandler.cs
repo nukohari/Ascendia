@@ -15,12 +15,13 @@ public static class KoliseoHandler
     // The fourth (seasonal) card is a 1v1 against a JondoBot. It pays as a Koliseo
     // but leaves the ladder alone. The three standard cards use default settings.
     public const int JondoBotMode = 3;
-    public static readonly IReadOnlyList<Mode> Modes = new[]
+    // Without the server's JondoAdditions its card is closed.
+    public static IReadOnlyList<Mode> Modes => new[]
     {
         new Mode(0, 1, true, true),
         new Mode(1, 2, true, true),
         new Mode(2, 3, true, true),
-        new Mode(JondoBotMode, 1, true, false),
+        new Mode(JondoBotMode, 1, ServerSettings.Current.JondoAdditions, false),
     };
 
     public static int CountOpen() => Modes.Count(mode => mode.Open);

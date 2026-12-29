@@ -235,6 +235,12 @@ namespace Jondo.Unity.Server.Managers
             /// </remarks>
             public const int MaxWrittenGrades = 6;
             public int Level { get; set; }
+
+            /// <summary>Its rarity and modifiers when it is an Ascended Monster (Ascendia.AscendedMonsters); null when not.</summary>
+            public Ascendia.Ascended? Ascended { get; set; }
+
+            /// <summary>Whether that was settled: once, the first time anybody sees its group.</summary>
+            public bool AscendedDrawn { get; set; }
         }
 
         public class MobGroup
@@ -817,13 +823,14 @@ namespace Jondo.Unity.Server.Managers
         {
             long room = dungeon.Rooms[index];
             if (dungeon.EmptyRooms.Contains(room)) return null;
+            var (place, places) = dungeon.PlaceInRun(index);
             if (cell is int seeded && !MapManager.IsCellWalkable(room, seeded)) cell = null;
             // An adventure room (AdventureMode): its monsters and its boss at their adventure grade.
             bool adventure = AdventureMode.IsAdventureMap(room);
             if (dungeon.AloneRooms.TryGetValue(room, out var alone))
             {
                 var them = alone.Where(m => _monsters.TryGetValue(m, out var d) && d.Grades.Count > 0)
-                                .Select(m => MemberAt(_monsters[m], RoomGrade(index, dungeon.Rooms.Count))).ToList();
+                                .Select(m => MemberAt(_monsters[m], RoomGrade(place, places))).ToList();
                 if (them.Count == 0) return null;
                 if (adventure) them = AtAdventureGrade(them);
                 return new MobGroup
@@ -853,8 +860,8 @@ namespace Jondo.Unity.Server.Managers
 
             // A boss fought alone (DungeonManager.BossFightsAlone): his room is him and nobody else.
             var members = bossAlone
-                ? ComposeRoom(Array.Empty<int>(), dungeon.Bosses, index, dungeon.Rooms.Count, room)
-                : ComposeRoom(roster, bosses, index, dungeon.Rooms.Count, room,
+                ? ComposeRoom(Array.Empty<int>(), dungeon.Bosses, place, places, room)
+                : ComposeRoom(roster, bosses, place, places, room,
                               QuarryOf(dungeon, room, bossRoom), capacity);
             if (members.Count == 0) return null;
             if (adventure) members = AtAdventureGrade(members);
@@ -893,7 +900,8 @@ namespace Jondo.Unity.Server.Managers
 
             var colours = rule.Monsters.Where(m => _monsters.TryGetValue(m, out var d) && d.Grades.Count > 0).ToList();
             var cells = SpreadCells(room, colours.Count);
-            int grade = RoomGrade(index, dungeon.Rooms.Count);
+            var (place, places) = dungeon.PlaceInRun(index);
+            int grade = RoomGrade(place, places);
             for (int k = 0; k < colours.Count; k++)
             {
                 groups.Add(new MobGroup
@@ -1239,6 +1247,7 @@ namespace Jondo.Unity.Server.Managers
                     {
                         back.MobId = ActorIds.NuevoMonstruo();
                         standing.Add(back);
+                        SettleAscended(mapId, back);
                     }
                     _mapMobs[mapId] = standing;
                     return missing[0];
@@ -1248,6 +1257,7 @@ namespace Jondo.Unity.Server.Managers
                                                ActorIds.NuevoMonstruo(), null);
                 if (group == null) return null;
                 _mapMobs[mapId] = new List<MobGroup> { group };
+                SettleAscended(mapId, group);
                 return group;
             }
         }
@@ -1310,7 +1320,11 @@ namespace Jondo.Unity.Server.Managers
                 || MonsterPartyGrades.GradeFor(member.Monster.Id, fighters, AdventureMode.PartyGrades(member.Monster)) is not int grade
                 || grade == member.GradeIndex)
                 return member;
-            return new MobMember { Monster = member.Monster, GradeIndex = grade, Level = member.Monster.Grades[grade].Level };
+            return new MobMember
+            {
+                Monster = member.Monster, GradeIndex = grade, Level = member.Monster.Grades[grade].Level,
+                Ascended = member.Ascended, AscendedDrawn = member.AscendedDrawn,
+            };
         }
 
 
@@ -1489,6 +1503,7 @@ namespace Jondo.Unity.Server.Managers
                         || (_asLoaded.TryGetValue(mapId, out var written) && written.Count > 0)))
                 {
                     DressForEvents(mapId, mobs);
+                    foreach (var group in mobs) SettleAscended(mapId, group);
                     return new List<MobGroup>(mobs);
                 }
 
@@ -1496,8 +1511,20 @@ namespace Jondo.Unity.Server.Managers
                 mobs = GenerateDynamicMobsForMap(mapId);
                 _mapMobs[mapId] = mobs;
                 DressForEvents(mapId, mobs);
+                foreach (var group in mobs) SettleAscended(mapId, group);
                 return new List<MobGroup>(mobs);
             }
+        }
+
+        /// <summary>
+        /// Which of a group's monsters are Ascended, settled once. Only the world's own population: the groups
+        /// that roam and the dungeons' rooms, not the ones a quest or a person placed. Under the lock.
+        /// </summary>
+        private static void SettleAscended(long mapId, MobGroup group)
+        {
+            if (!Ascendia.AscendedMonsters.Enabled || group.QuestSpawn
+                || !(group.CanRoam || DungeonManager.IsLoaded && DungeonManager.IsRoom(mapId))) return;
+            Ascendia.AscendedMonsters.Settle(group, comesBackAfterARestart: _fromTable.Contains(group.MobId));
         }
 
         internal static MapInfo? NearestArchmonster(GameSession session)
@@ -1752,6 +1779,7 @@ namespace Jondo.Unity.Server.Managers
                 if (group == null) return null;
 
                 mobs.Add(group);
+                SettleAscended(mapId, group);
                 return group;
             }
         }
@@ -1914,7 +1942,11 @@ namespace Jondo.Unity.Server.Managers
             Criterion = group.Criterion,
             WinItems = group.WinItems,
             Allies = group.Allies,
-            Members = group.Members.Select(m => new MobMember { Monster = m.Monster, GradeIndex = m.GradeIndex, Level = m.Level }).ToList(),
+            Members = group.Members.Select(m => new MobMember
+            {
+                Monster = m.Monster, GradeIndex = m.GradeIndex, Level = m.Level,
+                Ascended = m.Ascended, AscendedDrawn = m.AscendedDrawn,
+            }).ToList(),
         };
 
         /// <summary>
@@ -2562,6 +2594,7 @@ namespace Jondo.Unity.Server.Managers
                     if (_village.Withholding(zone))
                         hold = _village.Cleared(zone, mapId, group.Members.Select(m => m.Monster.Id));
                 }
+                if (_fromTable.Contains(mobId)) Ascendia.AscendedMonsters.Defeated(mobId);
                 RemoveMobGroup(mapId, mobId);
                 return hold;
             }

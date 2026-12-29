@@ -1,0 +1,90 @@
+{
+  // Dungeons that could only be entered after something else: a labyrinth, another boss, a quest, a hunt, a shrinking wand
+  // (owner, 2026-12-28: "you can just enter the dungeon and fight the bosses without having to do all that extra work").
+  // Each one's own guardian also stands on a map anybody can get to, most of them a zaap's, and lets in for the same key or
+  // keyring as at his own door, which stays where it was. Leaving the dungeon, or losing in it, leads back to him.
+  //
+  //   dungeon      its id in datos/dungeons.json or content/world/dungeons.json; the names are only for the reader
+  //   npc          who keeps the door; what he says is what he says at the dungeon's entrance, unless content/npcs/dialogues.json
+  //                has a conversation of his on this map
+  //   map, cell    where he stands; one the game already has on that map (Martalo) stays where he is
+  //   ownExit      true: the dungeon's own way out is in the open already and stays
+  //   exitFor      quests that need the room the dungeon's own way out leads to: whoever wins with one under way goes there
+  //
+  // Take a line out and its guardian is only at his own door again. Read once, when the server starts.
+  "doorsteps": [
+    // the zaap of [-34,-8]
+    { "dungeon": 4, "npc": 783, "map": 100270593, "cell": 129, "orientation": 1, "name": "Centro del Laberinto del Minotauroro", "guardian": "Lorkos" },
+    { "dungeon": 53, "npc": 783, "map": 100270593, "cell": 129, "orientation": 1, "name": "Sala del Minotot", "guardian": "Lorkos" },
+
+    // Otomai's coast, the zaap of [-46,18]
+    { "dungeon": 31, "npc": 2043, "map": 154642, "cell": 200, "orientation": 3, "name": "Antro del Kralamar Gigante", "guardian": "Carraspa Dre" },
+    { "dungeon": 39, "npc": 942, "map": 154642, "cell": 203, "orientation": 1, "name": "Cala del Arca de Otomai", "guardian": "Capitán Flams" },
+
+    // the cemetery, [10,15]
+    { "dungeon": 47, "npc": 1163, "map": 82314497, "cell": 345, "orientation": 1, "name": "Mazmorra de los Esqueletos", "guardian": "Klik Klak", "ownExit": true },
+
+    // the Lake of Cania, [-7,-43]
+    { "dungeon": 49, "npc": 1034, "map": 156238337, "cell": 287, "orientation": 1, "name": "Antro del Blop Multicolor Real", "guardian": "Bibiblop", "ownExit": true },
+
+    // Frigost, the zaap of [-67,-77]
+    { "dungeon": 67, "npc": 2005, "map": 108789760, "cell": 171, "orientation": 1, "name": "Transportador de Sylargh", "guardian": "Jirous" },
+    { "dungeon": 68, "npc": 2006, "map": 108789760, "cell": 215, "orientation": 1, "name": "Sala Privada de Klim", "guardian": "Domy Nadora" },
+    { "dungeon": 69, "npc": 2007, "map": 108789760, "cell": 284, "orientation": 3, "name": "Forjafría de Mizz Frizz", "guardian": "Hoon" },
+    { "dungeon": 70, "npc": 2004, "map": 108789760, "cell": 355, "orientation": 1, "name": "Laboratorio de Nileza", "guardian": "André Davul" },
+    { "dungeon": 71, "npc": 2008, "map": 108789760, "cell": 358, "orientation": 3, "name": "Mazmorra del Conde Kontatrás", "guardian": "Duke Dorleans" },
+    { "dungeon": 108, "npc": 4189, "map": 108789760, "cell": 426, "orientation": 3, "name": "Torre de Bethel", "guardian": "Portero sumergido" },
+
+    // Frigost, the zaap of [-78,-41]
+    { "dungeon": 84, "npc": 2636, "map": 54172969, "cell": 200, "orientation": 3, "name": "Vientre de la Ballena", "guardian": "Matilde Ualtzin" },
+
+    // Astrub, [3,-17]
+    { "dungeon": 88, "npc": 2766, "map": 191102980, "cell": 272, "orientation": 3, "name": "Escondrijo de Blatarata", "guardian": "Cochiportero", "ownExit": true },
+
+    // the isle of Moon, the zaap of [35,12]
+    { "dungeon": 91, "npc": 3008, "map": 156762120, "cell": 144, "orientation": 3, "name": "Navío de Le Chuko", "guardian": "John Martello" },
+
+    // Saharach, the zaap of [15,-58]
+    { "dungeon": 103, "npc": 3686, "map": 173278210, "cell": 287, "orientation": 1, "name": "Cámara de Tal Kasha", "guardian": "Drol Novranrac" },
+
+    // the zaap of [-25,12]
+    { "dungeon": 109, "npc": 4188, "map": 171967506, "cell": 298, "orientation": 3, "name": "Torre de Solar", "guardian": "Portero calcinado" },
+
+    // New Albuera, the zaap of [39,-82]
+    { "dungeon": 140, "npc": 6929, "map": 223349001, "cell": 131, "orientation": 1, "name": "Cámara de los Maleficios", "guardian": "Bulbybell" },
+    { "dungeon": 141, "npc": 6848, "map": 223349001, "cell": 164, "orientation": 3, "name": "Bastión de los Martilloseco", "guardian": "Salty Seña" },
+    { "dungeon": 9015, "npc": 6917, "map": 223349001, "cell": 246, "orientation": 3, "name": "Caverne de Cire Momore", "guardian": "Crujibola de cenipiedra" },
+
+    // the zaap of [40,-44]
+    { "dungeon": 135, "npc": 6214, "map": 207095811, "cell": 245, "orientation": 1, "name": "Ritual de Kabaal", "guardian": "Na'Hama" },
+
+    // Pandala, the zaap of [20,-29]
+    { "dungeon": 133, "npc": 6020, "map": 207619076, "cell": 315, "orientation": 1, "name": "Memoria de Orukam", "guardian": "Kagikam", "exitFor": [2201, 2203] },
+    { "dungeon": 134, "npc": 6021, "map": 207619076, "cell": 353, "orientation": 1, "name": "Recuerdo de Imagiro", "guardian": "Imakagi", "exitFor": [2201, 2203] },
+
+    // the zaap of [15,-20]
+    { "dungeon": 117, "npc": 5367, "map": 202899464, "cell": 177, "orientation": 1, "name": "Árbol de Muerte", "guardian": "Arrasia la Fétida" },
+    { "dungeon": 118, "npc": 5319, "map": 202899464, "cell": 271, "orientation": 1, "name": "Cadenas de la Tiranía", "guardian": "Toloteo" },
+    { "dungeon": 119, "npc": 5363, "map": 202899464, "cell": 274, "orientation": 3, "name": "Sentencia de la Balanza", "guardian": "Man Hytas" },
+    { "dungeon": 120, "npc": 5325, "map": 202899464, "cell": 383, "orientation": 1, "name": "Trono de Sangre", "guardian": "Kapaluche" },
+    { "dungeon": 121, "npc": 5469, "map": 202899464, "cell": 343, "orientation": 3, "name": "Tormenta del Selocalipsis", "guardian": "Martalo" },
+
+    // the zaap of [-20,-20]
+    { "dungeon": 76, "npc": 2364, "map": 164364304, "cell": 120, "orientation": 3, "name": "Palacio del Rey Nidas", "guardian": "Rick Hachón, el tesorero" },
+    { "dungeon": 77, "npc": 2353, "map": 164364304, "cell": 150, "orientation": 3, "name": "Fábrica de Malefíscof", "guardian": "Inés Karcela" },
+    { "dungeon": 79, "npc": 2352, "map": 164364304, "cell": 176, "orientation": 3, "name": "Galería de Perfósil", "guardian": "Dian Perfosé" },
+    { "dungeon": 81, "npc": 2444, "map": 164364304, "cell": 206, "orientation": 3, "name": "Ring del Capitán Eskarlata", "guardian": "Tak Hillero" },
+    { "dungeon": 82, "npc": 2445, "map": 164364304, "cell": 275, "orientation": 1, "name": "Cueva de Toxoliat", "guardian": "Stark Sytruper" },
+    { "dungeon": 83, "npc": 2446, "map": 164364304, "cell": 283, "orientation": 1, "name": "Trono de la Corte Tenebrosa", "guardian": "Chambella" },
+    { "dungeon": 85, "npc": 2661, "map": 164364304, "cell": 339, "orientation": 1, "name": "Megalito de Fraktal", "guardian": "Hyperia Alcauda" },
+    { "dungeon": 86, "npc": 2660, "map": 164364304, "cell": 341, "orientation": 1, "name": "Relojarium de XLII", "guardian": "Guardián del Relojarium" },
+    { "dungeon": 87, "npc": 2662, "map": 164364304, "cell": 343, "orientation": 1, "name": "Ojo de Vórtex", "guardian": "Tessy Bud" },
+    { "dungeon": 93, "npc": 3097, "map": 164364304, "cell": 345, "orientation": 1, "name": "Miausoleo de Piojoporojo", "guardian": "Cabo Altomonte", "exitFor": [1705] },
+    { "dungeon": 94, "npc": 3103, "map": 164364304, "cell": 398, "orientation": 3, "name": "Plataforma de Ush", "guardian": "Miaulfred", "exitFor": [1710] },
+    { "dungeon": 95, "npc": 3099, "map": 164364304, "cell": 400, "orientation": 3, "name": "Reto de Miauvizor", "guardian": "Picarocruz", "exitFor": [1702, 1905, 1908, 1915, 2048] },
+    { "dungeon": 136, "npc": 6381, "map": 164364304, "cell": 402, "orientation": 3, "name": "Batalla de la Aurora Púrpura", "guardian": "Horror de la Aurora" },
+    { "dungeon": 163, "npc": 7669, "map": 164364304, "cell": 423, "orientation": 1, "name": "Puesto de Control del Bzupervibzor", "guardian": "Fortachobz grande" },
+    { "dungeon": 164, "npc": 7699, "map": 164364304, "cell": 453, "orientation": 1, "name": "Coto del Venerable", "guardian": "Arcotalante" },
+    { "dungeon": 165, "npc": 7701, "map": 164364304, "cell": 455, "orientation": 1, "name": "Altar de la Despedazadora", "guardian": "Felíndrama" }
+  ]
+}

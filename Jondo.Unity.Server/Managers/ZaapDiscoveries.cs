@@ -26,12 +26,12 @@ namespace Jondo.Unity.Server.Managers
             var discovered = ServerSettings.Current.RequireZaapDiscovery ? Read(characterId) : null;
             return Interactives.Waypoints
                 .Where(waypoint => waypoint.Activated &&
-                    (discovered == null || discovered.Contains(waypoint.MapId)) &&
+                    (discovered == null || discovered.Contains(waypoint.MapId) || Ascendia.AscendiaGrounds.Of(waypoint.MapId) != null) &&
                     HasTravelZaap(waypoint.MapId))
                 .Select(waypoint => waypoint.MapId);
         }
 
-        private static bool HasTravelZaap(long mapId)
+        internal static bool HasTravelZaap(long mapId)
             => Interactives.ZaapElements(mapId).Exists(element => !Interactives.IsVestige(mapId, element));
 
         private static HashSet<long> Read(long characterId)
@@ -56,6 +56,9 @@ namespace Jondo.Unity.Server.Managers
 
             return known;
         }
+
+        /// <summary>Records the visit, and whether it taught the character a zaap: none does where all are known from the start.</summary>
+        internal static bool Learn(long characterId, long mapId) => Discover(characterId, mapId) && ServerSettings.Current.RequireZaapDiscovery;
 
         internal static bool Discover(long characterId, long mapId)
         {

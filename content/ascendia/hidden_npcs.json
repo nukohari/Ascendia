@@ -1,0 +1,7 @@
+{
+  "comment": "NPCs of the original game that Ascendia does not show, by the owner's wish: nobody sees them or can talk to them, whatever quest or shop they have. Their placements, quests and shops stay as they are in content/npcs, so taking a line out brings that NPC back. Read when the server starts.",
+  "hidden": [
+    { "map": 191105026, "npc": 6831, "name": "Tokageko",     "why": "Astrub zaap. Without him nobody sells the 18 items he trades for his badges (27504); he stands nowhere else." },
+    { "map": 191105026, "npc": 4962, "name": "Cokralcrolak", "why": "Astrub zaap. Without him the quest «Lost in time» (2085, from level 50) cannot be started, nor the three after it (2086 to 2088, level 180 on)." }
+  ]
+}

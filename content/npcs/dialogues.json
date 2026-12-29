@@ -2036,7 +2036,7 @@
       ],
       "why": "Stak. DPLN, savez-vous-boucher-les-trous.html. Gloves must be worn for the three trees only. The hand-in checks three balls of gum and one pumice stone."
     },
-    {"npc": 1468, "map": 74977795, "opening": 9093, "lines": [{"message": 9093, "choices": [{"reply": 9237, "next": 9094}, {"reply": 9240, "teleport": 74973185, "cell": 301}]}, {"message": 9094, "choices": [{"reply": 9238, "startsQuest": 923, "params": [[34, 923]], "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 9238, "quest": 923, "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12961, "startsQuest": 732, "params": [[34, 732]], "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12961, "quest": 732, "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12960, "startsQuest": 922, "params": [[34, 922]], "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12960, "quest": 922, "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12959, "startsQuest": 921, "params": [[34, 921]], "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12959, "quest": 921, "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12958, "next": 11632}, {"reply": 9241, "teleport": 74973185, "cell": 301}]}, {"message": 11632, "choices": [{"reply": 12965, "startsQuest": 923, "params": [[34, 923]], "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12965, "quest": 923, "teleport": 74978817, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12964, "startsQuest": 732, "params": [[34, 732]], "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12964, "quest": 732, "teleport": 74978819, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12963, "startsQuest": 922, "params": [[34, 922]], "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12963, "quest": 922, "teleport": 74978821, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12962, "startsQuest": 921, "params": [[34, 921]], "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12962, "quest": 921, "teleport": 74978823, "cell": 326, "criterion": "Sc=979&Qf=741"}, {"reply": 12966, "teleport": 74973185, "cell": 301}]}], "why": "Malikila lets any admitted visitor choose one of four difficulties. The return pads lead back here. Lines and reply IDs from NPC 1468, order inferred. Dofus pour les noobs, Grozilla et Grasmera."},
+    {"npc": 1468, "map": 74977795, "opening": 9093, "lines": [{"message": 9093, "choices": [{"reply": 9237, "next": 9094}, {"reply": 9240, "teleport": 74973185, "cell": 301}]}, {"message": 9094, "choices": [{"reply": 9238, "startsQuest": 923, "params": [[34, 923]], "teleport": 74978817, "cell": 326, "criterion": "Sc=979"}, {"reply": 9238, "quest": 923, "teleport": 74978817, "cell": 326, "criterion": "Sc=979"}, {"reply": 12961, "startsQuest": 732, "params": [[34, 732]], "teleport": 74978819, "cell": 326, "criterion": "Sc=979"}, {"reply": 12961, "quest": 732, "teleport": 74978819, "cell": 326, "criterion": "Sc=979"}, {"reply": 12960, "startsQuest": 922, "params": [[34, 922]], "teleport": 74978821, "cell": 326, "criterion": "Sc=979"}, {"reply": 12960, "quest": 922, "teleport": 74978821, "cell": 326, "criterion": "Sc=979"}, {"reply": 12959, "startsQuest": 921, "params": [[34, 921]], "teleport": 74978823, "cell": 326, "criterion": "Sc=979"}, {"reply": 12959, "quest": 921, "teleport": 74978823, "cell": 326, "criterion": "Sc=979"}, {"reply": 12958, "next": 11632}, {"reply": 9241, "teleport": 74973185, "cell": 301}]}, {"message": 11632, "choices": [{"reply": 12965, "startsQuest": 923, "params": [[34, 923]], "teleport": 74978817, "cell": 326, "criterion": "Sc=979"}, {"reply": 12965, "quest": 923, "teleport": 74978817, "cell": 326, "criterion": "Sc=979"}, {"reply": 12964, "startsQuest": 732, "params": [[34, 732]], "teleport": 74978819, "cell": 326, "criterion": "Sc=979"}, {"reply": 12964, "quest": 732, "teleport": 74978819, "cell": 326, "criterion": "Sc=979"}, {"reply": 12963, "startsQuest": 922, "params": [[34, 922]], "teleport": 74978821, "cell": 326, "criterion": "Sc=979"}, {"reply": 12963, "quest": 922, "teleport": 74978821, "cell": 326, "criterion": "Sc=979"}, {"reply": 12962, "startsQuest": 921, "params": [[34, 921]], "teleport": 74978823, "cell": 326, "criterion": "Sc=979"}, {"reply": 12962, "quest": 921, "teleport": 74978823, "cell": 326, "criterion": "Sc=979"}, {"reply": 12966, "teleport": 74973185, "cell": 301}]}], "why": "Malikila lets any admitted visitor choose one of four difficulties. The return pads lead back here. Lines and reply IDs from NPC 1468, order inferred. Dofus pour les noobs, Grozilla et Grasmera."},
     {"npc": 1468, "map": 74979841, "opening": 11973, "lines": [{"message": 11973, "choices": [{"reply": 13467}]}], "why": "Malikila after the normal pair. Reply 13467 leaves the dungeon."},
     {"npc": 1468, "map": 74979843, "opening": 11973, "lines": [{"message": 11973, "choices": [{"reply": 13467}]}], "why": "Malikila after the tired pair. Reply 13467 leaves the dungeon."},
     {"npc": 1468, "map": 74979845, "opening": 11973, "lines": [{"message": 11973, "choices": [{"reply": 13467}]}], "why": "Malikila after the exhausted pair. Reply 13467 leaves the dungeon."},
@@ -46456,8 +46456,8 @@
         {
           "message": 3166,
           "choices": [
-            { "reply": 78002, "criterion": "HA=632&HA=633&HA=634", "door": "key" },
-            { "reply": 78005, "criterion": "HA=632&HA=633&HA=634", "door": "keyring" },
+            { "reply": 78002, "door": "key" },
+            { "reply": 78005, "door": "keyring" },
             { "reply": 77997, "next": 57297 },
             { "reply": 78019, "passage": 774002 }
           ]
@@ -46475,7 +46475,7 @@
           ]
         }
       ],
-      "why": "Virgil in the First Room of Lord Crow's library [-15,-61], the only room he keeps since the remake: «Une fois que vous avez trouvé et vaincu les 3 monstres uniques, il faut retourner à la Première salle du donjon pour reparler à Virgil « Montrer les plumes, et utiliser le trousseau de clefs. »» (Dofus pour les noobs). With the three feathers (alterations 632-634, content/fights/win_alterations.json), «Enseñar las plumas, darle la llave y entrar» or «Mostrarle las plumas y utilizar el manojo de llaves» takes the key or the keyring to Capsálocke's room (the dungeon's door, content/world/dungeons.json). «Salir de la biblioteca» back to the Pénates. The confirmations 57301/57302 are left out, as at every guardian's door here."
+      "why": "Virgil in the First Room of Lord Crow's library [-15,-61], the only room he keeps since the remake: «Une fois que vous avez trouvé et vaincu les 3 monstres uniques, il faut retourner à la Première salle du donjon pour reparler à Virgil « Montrer les plumes, et utiliser le trousseau de clefs. »» (Dofus pour les noobs). With the three feathers (alterations 632-634, content/fights/win_alterations.json), «Enseñar las plumas, darle la llave y entrar» or «Mostrarle las plumas y utilizar el manojo de llaves» takes the key or the keyring to Capsálocke's room (the dungeon's door, content/world/dungeons.json). «Salir de la biblioteca» back to the Pénates. The confirmations 57301/57302 are left out, as at every guardian's door here. Ascendia: the feathers are not asked for (owner, 2026-12-28)."
     },
   {
       "npc": 774,
@@ -54444,7 +54444,7 @@
         {
           "message": 3208,
           "choices": [
-            { "reply": 2837, "next": 3209, "criterion": "PO=8305&PO=8306" },
+            { "reply": 2837, "next": 3209 },
             { "reply": 2842, "next": 3212 },
             { "reply": 2834, "next": 10395 }
           ]
@@ -54452,15 +54452,15 @@
         {
           "message": 3212,
           "choices": [
-            { "reply": 2837, "next": 3209, "criterion": "PO=8305&PO=8306" },
+            { "reply": 2837, "next": 3209 },
             { "reply": 2834, "next": 10395 }
           ]
         },
         {
           "message": 3209,
           "choices": [
-            { "reply": 2838, "door": "key", "criterion": "PO=7924", "takesAll": [8305, 8306] },
-            { "reply": 6610, "door": "keyring", "criterion": "PO=10207", "takesAll": [8305, 8306] }
+            { "reply": 2838, "door": "key", "criterion": "PO=7924" },
+            { "reply": 6610, "door": "keyring", "criterion": "PO=10207" }
           ]
         },
         {
@@ -54470,7 +54470,7 @@
           ]
         }
       ],
-      "why": "Lorkos in the labyrinth's centre, the Thirteenth Room (dungeon 4's entrance): «Casi has llegado al centro de este laberinto» (3208). The Minotoror needs the labyrinth's key and the two relics, the Mominotor's and the Deminoboule's (3212); «Enseñarle las reliquias» (2837) shows them and he takes both with the key (3209), «Aceptar y utilizar la llave del laberinto» (2838) or «... el manojo de llaves» (6610): the relics go only when the door opens. «Salir del laberinto» (2834, 10395, 2835) walks the character back to the Entrance. INFERRED: which message each reply answers; the client keeps no such link."
+      "why": "Lorkos in the labyrinth's centre, the Thirteenth Room (dungeon 4's entrance): «Casi has llegado al centro de este laberinto» (3208). The Minotoror needs the labyrinth's key and the two relics, the Mominotor's and the Deminoboule's (3212); «Enseñarle las reliquias» (2837) shows them and he takes both with the key (3209), «Aceptar y utilizar la llave del laberinto» (2838) or «... el manojo de llaves» (6610): the relics go only when the door opens. «Salir del laberinto» (2834, 10395, 2835) walks the character back to the Entrance. INFERRED: which message each reply answers; the client keeps no such link. Ascendia: the relics are neither asked for nor taken (owner, 2026-12-28)."
     },
   {
       "npc": 783,
@@ -86122,12 +86122,13 @@
         {
           "message": 3163,
           "choices": [
+            { "reply": 2781 },
             { "reply": 6612 },
             { "reply": 11163 }
           ]
         }
       ],
-      "why": "As the official server says it, with no quest under way.",
+      "why": "As the official server says it, with no quest under way, and the key reply (2781), which it only shows to whoever carries the key: without it a key in the bag opened nothing.",
       "_source": "official server packet captures, 2026-11-17 to 11-21"
     },
   {
@@ -135221,6 +135222,7 @@
       ],
       "why": "Martalo at the Arch of Vili [15,-20] (39975): his template offers «Viajar en el tiempo e ir al santuario» (52318) and nothing else is authored yet (the keys, the Storm of the Eliocalypse and the caves are later content). The reply takes the player to the Sanctuary of Last Hope, the first room (203685888) the zaap's time travel also lands in (ways.json). INFERRED: the destination; the reply's own text says 'the sanctuary'."
     },
+    {"npc": 5469, "map": 202899464, "opening": 39975, "lines": [{"message": 39975, "choices": [{"reply": 52318, "teleport": 203685888}]}], "why": "Ascendia (content/ascendia/open_dungeons.json): the same words as his other line, on the map where he also takes the key of the Storm of the Eliocalypse, whose replies are put before this one."},
     {
       "npc": 2722,
       "map": 144706560,
@@ -146162,7 +146164,7 @@
           "message": 9032,
           "choices": [
             { "reply": 9161, "next": 9033, "quest": 741, "afterObjective": 4711, "beforeObjective": 4712, "completes": 4712, "params": [[30, 4712]] },
-            { "reply": 9162, "teleport": 74973185, "cell": 301, "criterion": "Sc=979&Qf=741" },
+            { "reply": 9162, "teleport": 74973185, "cell": 301, "criterion": "Sc=979" },
             { "reply": 9163, "next": 9034 },
             { "reply": 9164 },
             { "reply": 9165, "next": 9035, "startsQuest": 731, "alsoStartsQuests": [924], "params": [[34, 731], [34, 924]], "criterion": "Qf=741" },
@@ -146172,7 +146174,7 @@
         {
           "message": 9033,
           "choices": [
-            { "reply": 9159, "teleport": 74973185, "cell": 301, "criterion": "Sc=979&Qf=741" }
+            { "reply": 9159, "teleport": 74973185, "cell": 301, "criterion": "Sc=979" }
           ]
         },
         {
@@ -163702,6 +163704,35 @@
         }
       ],
       "why": "Native 3.6.10.11 IDs/text, objective/reward data, recipe and asset evidence; dialogue links reconstructed. Prepared only, no client replay and zero coverage credit."
+    },
+    {
+      "npc": 783,
+      "map": 100270593,
+      "opening": 3209,
+      "lines": [
+        { "message": 3209, "choices": [
+            { "reply": 2838, "dungeon": 4, "door": "key", "criterion": "PO=7924" },
+            { "reply": 6610, "dungeon": 4, "door": "keyring", "criterion": "PO=10207" },
+            { "reply": 2840, "next": 3211 }
+          ] },
+        { "message": 3211, "choices": [
+            { "reply": 2841, "dungeon": 53, "door": "key", "criterion": "PO=8307" },
+            { "reply": 6625, "dungeon": 53, "door": "keyring", "criterion": "PO=10207" }
+          ] }
+      ],
+      "why": "Ascendia: Lorkos outside the labyrinth, at the zaap of [-34,-8], opens the Minotoror's room and the Minotot's to whoever has their key or the keyring (content/ascendia/open_dungeons.json; owner, 2026-12-28)."
+    },
+    {
+      "npc": 6917,
+      "map": 223349001,
+      "opening": 52156,
+      "lines": [
+        { "message": 52156, "choices": [
+            { "reply": 69945, "teleport": 227280130 },
+            { "reply": 69944 }
+          ] }
+      ],
+      "why": "Ascendia: Cire Momore's cave opened at New Albuera's zaap to everybody, without quest 2477 nor its breath (content/ascendia/open_dungeons.json; owner, 2026-12-28)."
     },
     {
       "npc": 6917,

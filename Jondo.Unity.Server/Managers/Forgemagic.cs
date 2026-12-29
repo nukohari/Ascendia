@@ -299,7 +299,14 @@ namespace Jondo.Unity.Server.Managers
         /// its range for a bonus and the bottom for a malus. Weapon damage keeps its range and a
         /// compound effect its three numbers, as in <see cref="Roll"/>.
         /// </summary>
-        public static List<Equipment.ItemEffect> Perfect(Template template)
+        public static List<Equipment.ItemEffect> Perfect(Template template) => AtOneEnd(template, best: true);
+
+        /// <summary>
+        /// The opposite of <see cref="Perfect"/>: every characteristic at its worst, so that all the pieces of a template are alike.
+        /// </summary>
+        public static List<Equipment.ItemEffect> Lowest(Template template) => AtOneEnd(template, best: false);
+
+        private static List<Equipment.ItemEffect> AtOneEnd(Template template, bool best)
         {
             var effects = new List<Equipment.ItemEffect>();
             foreach (var line in template.Lines)
@@ -312,7 +319,7 @@ namespace Jondo.Unity.Server.Managers
                 }
                 if (info.UseDice || info.Weight != 0)
                 {
-                    effects.Add(new Equipment.ItemEffect(line.Effect, info.IsMalus ? line.Min : line.Max, 0, 0));
+                    effects.Add(new Equipment.ItemEffect(line.Effect, info.IsMalus == best ? line.Min : line.Max, 0, 0));
                     continue;
                 }
                 effects.Add(new Equipment.ItemEffect(line.Effect, line.Value, line.Min, line.Max));

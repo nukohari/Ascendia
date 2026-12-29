@@ -33,6 +33,12 @@
   <ItemGroup>
     <!-- The admin window's key rule from the client mod, which has no Unity in it. -->
     <Compile Include="..\JondoFix\AdminWindowKeys.cs" Link="JondoFix\AdminWindowKeys.cs" />
+    <!-- How it makes its pictures smaller, likewise. -->
+    <Compile Include="..\JondoFix\PictureSize.cs" Link="JondoFix\PictureSize.cs" />
+    <Compile Include="..\JondoFix\PlayerPace.cs" Link="JondoFix\PlayerPace.cs" />
+    <Compile Include="..\JondoFix\CapsulePlaces.cs" Link="JondoFix\CapsulePlaces.cs" />
+    <Compile Include="..\JondoFix\MenuBarPlaces.cs" Link="JondoFix\MenuBarPlaces.cs" />
+    <Compile Include="..\JondoFix\TravelRoute.cs" Link="JondoFix\TravelRoute.cs" />
   </ItemGroup>
 
   <ItemGroup>

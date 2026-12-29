@@ -35,6 +35,9 @@ namespace Jondo.Unity.World.Fights
         /// <summary>287, "#1: +#3% de crítico".</summary>
         CriticalUp = 287,
 
+        /// <summary>288, "#1: lanzamiento en línea desactivado": it may be aimed off its lines.</summary>
+        LinearOff = 288,
+
         /// <summary>289, "#1: línea de visión desactivada".</summary>
         LineOfSightOff = 289,
 
@@ -73,6 +76,18 @@ namespace Jondo.Unity.World.Fights
 
         /// <summary>2935, "#1: +#3 de curas básicas": the heal's twin of 293.</summary>
         BaseHeal = 2935,
+
+        // Ascendia's own, which no effect of the catalogue has: only a character's enhancements
+        // (Fighter.SpellEnhancements) carry them.
+
+        /// <summary>That many percent more base damage.</summary>
+        BaseDamagePercent = 1_000_001,
+
+        /// <summary>That many percent more healing.</summary>
+        HealingPercent = 1_000_002,
+
+        /// <summary>Its zones reach that many cells farther.</summary>
+        AreaUp = 1_000_003,
     }
 
     /// <summary>
