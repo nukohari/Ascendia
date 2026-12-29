@@ -118,9 +118,9 @@ def main():
     # A hood's back is drawn by itself: without these, a class's own would stay behind the hat.
     empty = [f'ChapeauB_{view}' for view in VIEWS] if given.kind == 'hat' else []
     if given.hide_hair:
-        empty += [f'cheveux_{view}' for view in VIEWS]
+        empty += [f'{name}_{view}' for name in ('cheveux', 'cheveuxCrane') for view in VIEWS]
         # Seen from behind, the bare head as well: from the front it carries the face.
-        empty += [f'{name}_{view}' for name in ('Crane', 'cheveuxCrane') for view in VIEWS[3:]]
+        empty += [f'Crane_{view}' for view in VIEWS[3:]]
     have = {p['name'] for p in parts}
     empty += [f'{name}_{view}' for name in (['Chapeau'] if given.kind == 'hat' else ['Cape', 'CapeBas']) for view in VIEWS if f'{name}_{view}' not in have]
     given.to.mkdir(parents=True, exist_ok=True)
