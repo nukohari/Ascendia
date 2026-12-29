@@ -10,6 +10,7 @@ using Jondo.Unity.Server.Handlers;
 using Jondo.Unity.Server.Managers;
 using Jondo.Unity.Server.Network;
 using Jondo.Unity.Tests.Economy;
+using Jondo.Unity.World.Maps;
 using Microsoft.Data.Sqlite;
 using Xunit;
 
@@ -137,16 +138,17 @@ public sealed class AscendiaCharactersTests
         finally { DatabaseManager.DeleteCharacter(id, account); }
     }
 
-    /// <summary>The owner's row by the Astrub zaap, from left to right with a cell between them, and nothing for sale from Jitsuma until his goods are chosen.</summary>
+    /// <summary>The owner's row by the Astrub zaap, along one line of floor tiles with a cell between them, and nothing for sale from Jitsuma until his goods are chosen.</summary>
     [Fact]
     public async Task Aguria_Jitsuma_and_Seva_stand_in_a_row_and_Jitsuma_only_talks()
     {
         if (!MapManager.WalkableCells.ContainsKey(AstrubZaap)) MapManager.Initialize();
-        var row = AscendiaCharacters.Parse(Text).Where(c => c.Map == AstrubZaap).OrderBy(c => c.Cell).ToList();
-        Assert.Equal([("Aguria", 254, "gear"), ("Jitsuma", 256, null), ("Seva", 258, "shards")], row.Select(c => (c.Name, c.Cell, c.Trades)));
-        // Fourteen cells to a line of the map: all three on the same one, with room to walk between them.
-        Assert.Single(row.Select(c => c.Cell / 14).Distinct());
-        Assert.All(new[] { 255, 257 }, cell => Assert.Contains(cell, MapManager.WalkableCells[AstrubZaap]));
+        var row = AscendiaCharacters.Parse(Text).Where(c => c.Map == AstrubZaap).OrderByDescending(c => c.Cell).ToList();
+        Assert.Equal([("Aguria", 283, "gear"), ("Jitsuma", 256, null), ("Seva", 229, "shards")], row.Select(c => (c.Name, c.Cell, c.Trades)));
+        // One line of tiles goes up to the right by one step of the grid at a time: the same x or y for all, and room to walk between them.
+        Assert.Single(row.Select(c => MapGeometry.CellToPoint(c.Cell).X).Distinct());
+        Assert.All(row.Zip(row.Skip(1)), pair => Assert.Equal(2, MapGeometry.Distance(pair.First.Cell, pair.Second.Cell)));
+        Assert.All(new[] { 269, 242 }, cell => Assert.Contains(cell, MapManager.WalkableCells[AstrubZaap]));
 
         const long account = 8_963_000_081;
         long id = DatabaseManager.CreateCharacter(account, 1, "Row-Visitor", 1, 0, 1, [-1, -1, -1, -1, -1], AstrubZaap, 260, 0, 0, []);

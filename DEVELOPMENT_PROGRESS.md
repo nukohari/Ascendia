@@ -576,8 +576,8 @@ real client yet.**
 ## Jitsuma, and the row by the Astrub zaap
 
 The owner drew Jitsuma on 2026-12-29, a salesman whose goods are still to be chosen, and wanted Aguria, Jitsuma and Seva in a row by the
-Astrub zaap. They stand in that order on cells 254, 256 and 258, with a cell between them. Aguria was on 258 and Seva on 254 before; what
-they trade is unchanged. Jitsuma only greets, and no reply of his opens a shop.
+Astrub zaap. They stand in that order on cells 283, 256 and 229, along one line of floor tiles with a tile between them. At first they were
+on 254, 256 and 258, level on the screen, which cuts across the tiles: the owner chose the line of tiles. What Aguria and Seva trade is unchanged. Jitsuma only greets, and no reply of his opens a shop.
 
 To open his shop: `"trades": "kamas"` and a reply with `"trade": true` in his line of `content/ascendia/characters.json`, and a line for
 NPC 5232 in `content/npcs/shops.json`, as Revoke has. His template (5232) only has the talk, so the shop opens from that reply; for a "buy"
