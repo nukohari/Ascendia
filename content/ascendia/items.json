@@ -1,5 +1,5 @@
 {
-  "comment": "Ascendia's own items. The client can only show items it has a template for, so each takes the place of one the game left unused: 'id' is that template (here, markers of the 15th anniversary event of 2019, which nothing gives or asks for). The server rewrites the template at each start and JondoFix does the same in the client, from this file. 'type' is the client's item type (15, miscellaneous resource: bank, trade and the resources marketplace). 'picture' is a PNG in content/ascendia/icons.",
+  "comment": "Ascendia's own items. The client can only show items it has a template for, so each takes the place of one the game left unused: 'id' is that template (here, markers of the 15th anniversary event of 2019, which nothing gives or asks for). The server rewrites the template at each start and JondoFix does the same in the client, from this file. 'type' is the client's item type (15, miscellaneous resource: bank, trade and the resources marketplace). 'picture' is a PNG in content/ascendia/icons. 'monster', on a boss's card, is whose picture the client draws over it, out of its own files.",
   "items": [
     { "id": 21829, "name": "Common Ascension Shard",    "type": 15, "level": 1, "picture": "shard_common",
       "description": "A grey splinter of Ascension, left behind by a Common Ascended Monster. Enough of them can be traded for an Uncommon one." },
@@ -18,6 +18,14 @@
     { "id": 21836, "name": "Awakened Core",             "type": 15, "level": 1, "picture": "awakened_core",
       "description": "The heart of something that has begun to wake. Dorrin asks for one to make a Spark Dofus." },
     { "id": 21837, "name": "Dormant Egg",               "type": 15, "level": 1, "picture": "dormant_egg",
-      "description": "An egg that waits for a spark. Dorrin asks for one to make a Spark Dofus." }
+      "description": "An egg that waits for a spark. Dorrin asks for one to make a Spark Dofus." },
+    { "id": 21840, "name": "Infernal Dofus",            "type": 23, "level": 200, "picture": "infernal_dofus",
+      "description": "Three great fires sealed in one shell. It has never cooled, and it never will." },
+    { "id": 21841, "name": "Crocabulia Card",           "type": 15, "level": 120, "picture": "card_infernal", "monster": 854,
+      "description": "Won now and then from Crocabulia, in her lair. Dorrin combines the cards of Crocabulia, War and Kabaal into an Infernal Dofus." },
+    { "id": 21842, "name": "War Card",                  "type": 15, "level": 200, "picture": "card_infernal", "monster": 6014,
+      "description": "Won now and then from War, on the Blood Throne or in the Eliocalypse Storm. Dorrin combines the cards of Crocabulia, War and Kabaal into an Infernal Dofus." },
+    { "id": 21843, "name": "Kabaal Card",               "type": 15, "level": 200, "picture": "card_infernal", "monster": 6654,
+      "description": "Won now and then from Kabaal, at his ritual. Dorrin combines the cards of Crocabulia, War and Kabaal into an Infernal Dofus." }
   ]
 }

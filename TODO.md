@@ -36,7 +36,8 @@ In order. A phase is finished and tested before the next one starts. The rules a
 - [ ] **10. Ascended Dofus: Infernal and Spark.** The Spark Dofus is made and raised on the server, for the tutorial
   - [ ] To check in the real client: the four items' names and pictures, and the Dofus worn and raised
   - [ ] A window to raise them; until then `.dofus upgrade`
-  - [ ] The Infernal Dofus: final damage as a rank's figure, its recipe and costs
+  - [x] The Infernal Dofus on the server: the three bosses' cards, its recipe, and five ranks with final damage
+  - [ ] To check in the real client: the bosses drawn on their cards, the recipe at the forge, and the Dofus worn
 - [ ] **11. Sanctuary of the First Spark**
 - [ ] **12. Integration, balance and polish**
 
@@ -48,6 +49,6 @@ In order. A phase is finished and tested before the next one starts. The rules a
 | Strength, duration and range of the seven monster modifiers | Phase 5 |
 | Whether dungeon bosses can be Ascended. They cannot now, because the design says regular monsters | Phase 5 |
 | Exclusive crafting materials of the higher difficulties | Phase 6 or 9 |
-| Infernal Dofus: recipe and upgrade costs | Phase 10 |
+| Infernal Dofus: whether 4 cards of each at 20%, and the upgrade costs as built, play well | Phase 10 |
 | Spark Dofus: upgrade costs. 200 Common and 200 Uncommon until then | Phase 10 |
 | Inherited music and artwork whose rights are not settled | Before anything public |

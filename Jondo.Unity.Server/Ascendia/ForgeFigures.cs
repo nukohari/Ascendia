@@ -18,6 +18,11 @@ namespace Jondo.Unity.Server.Ascendia
 
     public sealed record AscendedDofus(int Item, string Name, IReadOnlyList<DofusRank> Ranks);
 
+    /// <summary>A card that a dungeon's boss gives now and then, for the recipe of an Ascended Dofus.</summary>
+    /// <param name="Percent">The chance for each winner, before his prospecting and what the fight adds.</param>
+    /// <param name="Bosses">The monsters that give it, each in the last room of its dungeon.</param>
+    public sealed record BossCard(int Item, double Percent, IReadOnlyList<int> Bosses);
+
     /// <summary>What a character is given a single time: bound items, spell slots and enhancements.</summary>
     /// <param name="Slots">How many first slots of a spell it opens for free.</param>
     /// <param name="Unlocks">How many enhancements of each rarity it unlocks for SpellAscensionFigures.FirstUnlock instead of their price.</param>
@@ -38,6 +43,9 @@ namespace Jondo.Unity.Server.Ascendia
         public IReadOnlyList<AscendedDofus> Dofus { get; init; } = [];
         public IReadOnlyList<ForgeGift> Gifts { get; init; } = [];
 
+        /// <summary>The bosses' cards. None is a server without them.</summary>
+        public IReadOnlyList<BossCard> Cards { get; init; } = [];
+
         /// <summary>Ascended gear, by rarity. None is a server without it.</summary>
         public IReadOnlyList<GearTier> Gear { get; init; } = [];
 
@@ -45,6 +53,7 @@ namespace Jondo.Unity.Server.Ascendia
         internal static readonly IReadOnlyDictionary<string, int> Effects = new Dictionary<string, int>
         {
             ["vitality"] = 125, ["strength"] = 118, ["intelligence"] = 126, ["chance"] = 123, ["agility"] = 119, ["wisdom"] = 124, ["prospecting"] = 176,
+            ["finalDamage"] = 1171,
         };
 
         public ForgeRecipe? Recipe(string id) => Recipes.FirstOrDefault(r => r.Id == id);
@@ -78,6 +87,9 @@ namespace Jondo.Unity.Server.Ascendia
                     $"the {t.Rarity} Ascended gear needs a rarity with a shard, a percentage, and a refund under its cost");
             foreach (var r in Recipes)
                 require(r.Id is { Length: > 0 } && DofusOf(r.Makes) != null && r.Needs is { Count: > 0 } && Counted(r.Needs), $"the recipe \"{r.Id}\" has something missing or out of range");
+            require(Apart(Cards.Select(c => c.Item)), "two cards of the forge are the same item");
+            foreach (var c in Cards)
+                require(c.Item > 0 && c.Percent is >= 0 and <= 100 && c.Bosses is { Count: > 0 } && c.Bosses.All(b => b > 0) && Apart(c.Bosses), $"the card {c.Item} needs a chance of 0 to 100 and its bosses");
             foreach (var g in Gifts)
                 require(g.Id is { Length: > 0 } && Counted(g.Items) && g.Slots >= 0 && (g.Until == null || Recipe(g.Until) is { Once: true }) && (g.Unlocks ?? new Dictionary<string, int>()).All(u => spells.Unlocks.ContainsKey(u.Key) && u.Value > 0),
                     $"the gift \"{g.Id}\" has something missing or out of range");

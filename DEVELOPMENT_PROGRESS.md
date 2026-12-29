@@ -263,7 +263,11 @@ Automated results on Linux, 2026-12-23. The window itself is only compiled so fa
 - The forge itself is the anvil beside Dorrin, a character that only trades (`"trades": "forge"`), in the same window: the materials of any
   recipe in balance.json become its Dofus there, bound ones too. The tutorial's Spark Dofus is made so. If the client will not move a
   bound item onto the table, Dorrin lays them out when spoken to (`AscendiaTutorial.LayOutAsync`). **Not seen in the real client yet.**
-- No Infernal Dofus yet: its recipe and costs are the owner's to give.
+- The Infernal Dofus (21840) is made from three bosses' cards (21841 to 21843) and Common Shards, and has five ranks; its final damage is
+  effect 1171. `Ascendia/BossCards.cs` gives a card in the last room of the boss's dungeon only, and the drop preview shows it.
+- The cards share one picture, by the owner. No game art is in the repository: `JondoFix/BossCardArt.cs` asks the client for the boss's
+  own picture while it runs, and `JondoFix/CardPicture.cs` draws it over the card, tilted as the card is. If the client gives none, the
+  card stays plain. The drawing is tested; **asking the client for the picture has not been seen in the real client yet.**
 
 ## The tutorial island
 

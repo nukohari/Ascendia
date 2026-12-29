@@ -28,6 +28,8 @@ namespace JondoFix
         private sealed class Own
         {
             public int Id, Type, Level;
+            /// <summary>On a boss's card, whose picture goes on it (BossCardArt); 0 on any other item.</summary>
+            public int Monster;
             public string Name, Description, Picture;
             public ItemData Item;
             public string Address;
@@ -63,6 +65,7 @@ namespace JondoFix
                 {
                     Id = item.GetProperty("id").GetInt32(), Type = item.GetProperty("type").GetInt32(), Level = item.GetProperty("level").GetInt32(),
                     Name = item.GetProperty("name").GetString(), Description = item.GetProperty("description").GetString(), Picture = item.GetProperty("picture").GetString(),
+                    Monster = item.TryGetProperty("monster", out var monster) ? monster.GetInt32() : 0,
                 });
             return items;
         }
@@ -113,6 +116,7 @@ namespace JondoFix
                 {
                     var picture = AscendiaArt.Picture(own.Picture);
                     if (picture == null) continue;
+                    if (own.Monster > 0) picture = BossCardArt.On(picture, own.Monster);
                     own.Address ??= new AddressableEntry(
                         Il2CppCore.UILogic.Admin.AdminSelectItemUI.FindIconAddressableEntryType(Il2CppCore.UILogic.Admin.AdminSelectItemUI.ResourceType.Item),
                         OwnIcons + own.Id).address;

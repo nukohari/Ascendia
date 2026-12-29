@@ -190,7 +190,10 @@ successfully, without destroying or recrafting the item and with no level requir
 limit on how many are worn beyond the slots and an item's own rules.
 
 - **Infernal Dofus**, level 200, ranks I-V. Per rank: +2% final damage, +100 vitality, +20 strength, intelligence, chance,
-  agility, prospecting and wisdom. **Not final:** recipe and upgrade costs.
+  agility, prospecting and wisdom. Made from the cards of three bosses of fire (owner, 2026-12-29): Crocabulia, War and Kabaal.
+  A card drops from its boss, in the boss's own dungeon, and the cards of one set share a colour, crimson for this one. Recipe:
+  4 cards of each and 200 Common Shards; ranks II to V cost 200 Uncommon, 200 Rare, 100 Epic and 30 Legendary. Proposed to the
+  owner and built as proposed; the figures can still change in `balance.json`.
 - **Spark Dofus**, level 1, ranks I-III, bound to the character. Per rank: +25 vitality, +5 strength, intelligence, chance,
   agility, wisdom and prospecting. A small pale sapphire egg with a golden spark: "Every great ascension begins with a single
   spark." Recipe: 3 Spark Fragments, 1 Awakened Core, 1 Dormant Egg, 1 tutorial Common Shard. **Not final:** upgrade costs.

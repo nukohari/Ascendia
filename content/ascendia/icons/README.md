@@ -40,6 +40,8 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `divider.png` | 1200 x 24, transparent | The line between two parts of a window |
 | `shard_common.png`, `shard_uncommon.png`, `shard_rare.png`, `shard_epic.png`, `shard_legendary.png` | 256 x 256, transparent | The Ascension Shards, by the owner, in the bag and in every window that shows an item |
 | `spark_fragment.png`, `awakened_core.png`, `dormant_egg.png`, `spark_dofus.png` | 256 x 256, transparent | The three materials of the Spark Dofus and the Dofus itself, by the owner |
+| `infernal_dofus.png` | 256 x 256, transparent | The Infernal Dofus, by the owner |
+| `card_infernal.png` | 256 x 256, transparent | The card of the Infernal Dofus's bosses, by the owner, in the set's crimson. The game draws each boss over it from its own files, inside the frame and at its angle, so keep both if it is redrawn |
 | `emblem.png` | 256 x 211, transparent, no empty margin | Over groups with an Ascended Monster, and over each one in a fight, whose rarity has no emblem of its own. Draw it in greys: it is tinted |
 | `seva_face.png`, `aguria_face.png`, `dorrin_face.png` | 256 x 256, transparent | Their faces in the trade window, cut from their pictures. `face` in `../characters.json` names them |
 | `revoke_face.png` | 256 x 256, transparent | Revoke's portrait, from the owner's picture of him without the sword. `talkFace` puts it over the talk window |

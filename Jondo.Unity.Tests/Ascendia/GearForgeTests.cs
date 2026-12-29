@@ -49,7 +49,7 @@ public sealed class GearForgeTests : IDisposable
     public async Task Any_recipe_of_the_balance_file_is_made_there_from_plain_materials()
     {
         var before = AscendiaBalance.Current;
-        var spark = before.Forge.Recipes.Single();
+        var spark = before.Forge.Recipes.Single(r => r.Id == "spark");
         AscendiaBalance.UseForTests(new AscendiaBalance
         {
             AscendedMonsters = before.AscendedMonsters,

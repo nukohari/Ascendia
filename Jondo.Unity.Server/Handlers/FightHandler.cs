@@ -15554,8 +15554,8 @@ namespace Jondo.Unity.Server.Handlers
                     loot[gear] = q + 1;
                 }
 
-                // And the dungeon keys (Ascendia.KeyDrops): one roll each, raised like the gear's.
-                foreach (var (key, percent) in Ascendia.KeyDrops.Of(monster.MonsterId, fight.RoleplayMapId))
+                // And the dungeon keys and the bosses' cards (Ascendia.KeyDrops, Ascendia.BossCards): one roll each, raised like the gear's.
+                foreach (var (key, percent) in Ascendia.KeyDrops.Of(monster.MonsterId, fight.RoleplayMapId).Concat(Ascendia.BossCards.Of(monster.MonsterId, fight.RoleplayMapId)))
                 {
                     double chance = WithAlmanax(Math.Min(100.0, percent * prospecting * (100.0 + Math.Max(0, extra)) / 100.0));
                     if (TirarPorcentaje() < chance) loot[key] = loot.GetValueOrDefault(key) + 1;

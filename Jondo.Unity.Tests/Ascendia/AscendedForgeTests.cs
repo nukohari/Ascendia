@@ -140,6 +140,43 @@ public sealed class AscendedForgeTests : IDisposable
     }
 
     [Fact]
+    public async Task The_Infernal_Dofus_is_made_from_the_bosses_cards_and_raised_to_its_fifth_rank()
+    {
+        const int infernal = 21840, finalDamage = 107;
+        var me = Playing();
+        int[] cards = [21841, 21842, 21843];
+        foreach (int card in cards) Give(me, card, 9);
+        Give(me, Common, 199);
+        Assert.Contains("you still need 1 ", (await AscendedForge.CraftAsync(me, "infernal")).Said);
+        Give(me, Common, 201);
+        // Not once: each set of cards makes another, and it can be traded.
+        Assert.True((await AscendedForge.CraftAsync(me, "infernal")).Done);
+        Assert.True((await AscendedForge.CraftAsync(me, "infernal")).Done);
+        Assert.False((await AscendedForge.CraftAsync(me, "infernal")).Done);
+        Assert.Equal([1, 1, 1, 0], cards.Append(Common).Select(InBag));
+        Assert.Equal(2, AscendedForge.Carried(me).Count);
+        var dofus = AscendedForge.Carried(me)[0];
+        Assert.False(ItemBinding.BlocksTransfer(dofus.Effects, DateTimeOffset.UtcNow));
+        Assert.Equal(200, DatabaseManager.ItemLevelRequirement(infernal));
+        Assert.True(Equipment.MayGoIn(infernal, 9));
+
+        Sql($"UPDATE CharacterItems SET Position = 9 WHERE CharacterId = {Me} AND Uid = {dofus.Uid};");
+        Equipment.Move(me, dofus.Uid, 9);
+        Assert.Equal((2, 100), (Equipment.Bonuses(me)[finalDamage], Equipment.Bonuses(me)[Vitality]));
+        foreach (var (shard, count) in new[] { (Uncommon, 200), (21831, 200), (21832, 100), (21833, 30) })
+        {
+            Give(me, shard, count - 1);
+            Assert.False((await AscendedForge.UpgradeAsync(me, dofus.Uid)).Done);
+            Give(me, shard, 1);
+            Assert.True((await AscendedForge.UpgradeAsync(me, dofus.Uid)).Done);
+            Assert.Equal(0, InBag(shard));
+        }
+        dofus = AscendedForge.Carried(me).Single(d => d.Uid == dofus.Uid);
+        Assert.Equal((5, 10, 500), (AscendedForge.RankOf(dofus), Equipment.Bonuses(me)[finalDamage], Equipment.Bonuses(me)[Vitality]));
+        Assert.All(new[] { 118, 126, 123, 119, 176, 124 }, e => Assert.Equal(100, Gives(dofus, e)));
+    }
+
+    [Fact]
     public async Task Nothing_is_made_or_raised_during_a_fight()
     {
         var me = Playing();

@@ -116,7 +116,8 @@ Under `forge`. Items are those of [items.json](content/ascendia/items.json).
 | Name | What it does |
 |---|---|
 | `recipes` | What the forge makes: `makes` a Dofus of the list below at its first rank, from `needs`. `bound` ties it to its maker, `once` lets each character make one. Another one added here can be made at the island's forge without any code; of two with the same materials, the dearer one that is paid for is made |
-| `dofus` | Each rank `gives` its whole figures (vitality, strength, intelligence, chance, agility, wisdom, prospecting) and `cost`s shards. The Spark Dofus' figures are the design's; 200 Common and 200 Uncommon **await the owner's word** |
+| `cards` | The bosses' cards: `item` drops from any of `bosses`, in the last room of a dungeon only, one at most for each winner. `percent` is the chance before prospecting, challenges and the Duo and Team bonus, which raise it; the server's drop bonus does not. 20 is what was proposed to the owner |
+| `dofus` | Each rank `gives` its whole figures (finalDamage in percent, vitality, strength, intelligence, chance, agility, wisdom, prospecting) and `cost`s shards. The Spark Dofus' figures are the design's; 200 Common and 200 Uncommon **await the owner's word**. The Infernal Dofus costs 200 Uncommon, 200 Rare, 100 Epic and 30 Legendary for ranks II to V, as proposed to the owner |
 | `gifts` | What the tutorial gives a character once: bound `items`, free first `slots` and `unlocks` at the price of `firstUnlock`. Items lost before the recipe `until` is made are given again, and those `forUnlock` until that first enhancement is unlocked |
 | `gear` | Ascended gear, the owner's figures: `percent` more on a normal piece's figures and weapon damage for `cost` shards of its rarity, once. Aguria gives `refund` back, which has to be less. AP, MP, range and summons stay as they are |
 

@@ -89,13 +89,27 @@
     ],
     "recipes": [
       { "id": "spark", "makes": 21834, "bound": true, "once": true,
-        "needs": [ { "item": 21835, "count": 3 }, { "item": 21836, "count": 1 }, { "item": 21837, "count": 1 }, { "item": 21829, "count": 1 } ] }
+        "needs": [ { "item": 21835, "count": 3 }, { "item": 21836, "count": 1 }, { "item": 21837, "count": 1 }, { "item": 21829, "count": 1 } ] },
+      { "id": "infernal", "makes": 21840,
+        "needs": [ { "item": 21841, "count": 4 }, { "item": 21842, "count": 4 }, { "item": 21843, "count": 4 }, { "item": 21829, "count": 200 } ] }
+    ],
+    "cards": [
+      { "item": 21841, "percent": 20, "bosses": [854] },
+      { "item": 21842, "percent": 20, "bosses": [6014] },
+      { "item": 21843, "percent": 20, "bosses": [6654] }
     ],
     "dofus": [
       { "item": 21834, "name": "Spark Dofus", "ranks": [
         { "gives": { "vitality": 25, "strength": 5, "intelligence": 5, "chance": 5, "agility": 5, "wisdom": 5, "prospecting": 5 } },
         { "gives": { "vitality": 50, "strength": 10, "intelligence": 10, "chance": 10, "agility": 10, "wisdom": 10, "prospecting": 10 }, "cost": { "common": 200 } },
         { "gives": { "vitality": 75, "strength": 15, "intelligence": 15, "chance": 15, "agility": 15, "wisdom": 15, "prospecting": 15 }, "cost": { "uncommon": 200 } }
+      ] },
+      { "item": 21840, "name": "Infernal Dofus", "ranks": [
+        { "gives": { "finalDamage": 2, "vitality": 100, "strength": 20, "intelligence": 20, "chance": 20, "agility": 20, "prospecting": 20, "wisdom": 20 } },
+        { "gives": { "finalDamage": 4, "vitality": 200, "strength": 40, "intelligence": 40, "chance": 40, "agility": 40, "prospecting": 40, "wisdom": 40 }, "cost": { "uncommon": 200 } },
+        { "gives": { "finalDamage": 6, "vitality": 300, "strength": 60, "intelligence": 60, "chance": 60, "agility": 60, "prospecting": 60, "wisdom": 60 }, "cost": { "rare": 200 } },
+        { "gives": { "finalDamage": 8, "vitality": 400, "strength": 80, "intelligence": 80, "chance": 80, "agility": 80, "prospecting": 80, "wisdom": 80 }, "cost": { "epic": 100 } },
+        { "gives": { "finalDamage": 10, "vitality": 500, "strength": 100, "intelligence": 100, "chance": 100, "agility": 100, "prospecting": 100, "wisdom": 100 }, "cost": { "legendary": 30 } }
       ] }
     ],
     "gifts": [
