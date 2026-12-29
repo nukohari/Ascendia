@@ -656,7 +656,8 @@ namespace JondoFix
         internal static VisualElement MonsterIcon(int monster, float size)
         {
             int portrait = 0;
-            try { portrait = MonsterData.GetById(monster)?.adminSelectionIconId ?? 0; } catch { }
+            // Its look's number, which names the pictures: adminSelectionIconId is the monster's own, and gave another monster's or none.
+            try { portrait = MonsterData.GetById(monster)?.gfxId ?? 0; } catch { }
             return Icon(Il2CppCore.UILogic.Admin.AdminSelectItemUI.ResourceType.Monster, portrait, size);
         }
 

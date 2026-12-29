@@ -598,8 +598,20 @@ namespace JondoFix
         {
             var picture = DungeonIcon(into, monster > 0 ? null : "dungeons", size, 0f);
             picture.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
-            if (monster > 0) picture.Add(MonsterGroupTooltip.MonsterIcon(monster, size));
+            if (monster > 0)
+            {
+                var icon = MonsterGroupTooltip.MonsterIcon(monster, size);
+                Bare(icon);
+                picture.Add(icon);
+            }
             return picture;
+        }
+
+        /// <summary>Without the square the client's tile puts behind its picture.</summary>
+        private static void Bare(VisualElement element)
+        {
+            element.style.backgroundColor = new StyleColor(Color.clear);
+            for (int i = 0; i < element.hierarchy.childCount; i++) Bare(element.hierarchy[i]);
         }
 
         /// <summary>One of Ascendia's pictures in a square, or the square alone.</summary>
