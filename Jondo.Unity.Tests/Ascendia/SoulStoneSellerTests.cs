@@ -23,7 +23,7 @@ namespace Jondo.Unity.Tests.Ascendia;
 public sealed class SoulStoneSellerTests
 {
     private static readonly int[] Stones = [9686, 9687, 9688, 9689, 9690];
-    private static readonly long[] Prices = [500, 2000, 5000, 10000, 20000];
+    private static readonly long[] Prices = [5000, 7500, 10000, 15000, 25000];
 
     private readonly ITestOutputHelper _output;
 
@@ -114,7 +114,7 @@ public sealed class SoulStoneSellerTests
         {
             await using var me = await ClientPipe.OpenAsync(account, id, room);
             using var scope = SessionContext.Push(me.Session);
-            me.Session.State.Kamas = 21_000;
+            me.Session.State.Kamas = 26_000;
             var seller = AscendiaCharacters.OnMap(room).Single(c => c.Rooms != null);
             Assert.Contains(MapInformationMessages.Live.Snapshot(me.Session, DatabaseManager.GetCharacterById(id)!).Actors, a => a.ActorId == seller.ContextId && a.Disposition.CellId == seller.Cell);
 

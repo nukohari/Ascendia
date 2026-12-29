@@ -451,7 +451,7 @@ await Step("gear: Aguria opens the trade, and refuses a piece that is not Ascend
 });
 await Step("soul stones: Revoke sells one for kamas in the Royal Gobball's room", async () =>
 {
-    const int BossRoom = 121374211, Stone = 9686, Price = 500;
+    const int BossRoom = 121374211, Stone = 9686, Price = 5000;
     using var file = JsonDocument.Parse(File.ReadAllText(Path.Combine(host.Root, "content", "ascendia", "characters.json")));
     int revoke = -960001 - file.RootElement.GetProperty("characters").EnumerateArray().ToList().FindIndex(r => r.TryGetProperty("rooms", out _));
     long from = ana.Map;

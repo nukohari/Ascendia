@@ -550,15 +550,15 @@ greeting, and buying opens the game's own shop at once.
 
 | Soul stone (item) | Captures up to level | Kamas |
 |---|---|---|
-| Small (9686) | 50 | 500 |
-| Medium (9687) | 100 | 2,000 |
-| Large (9688) | 150 | 5,000 |
-| Huge (9689) | 190 | 10,000 |
-| Gigantic (9690) | any | 20,000 |
+| Small (9686) | 50 | 5,000 |
+| Medium (9687) | 100 | 7,500 |
+| Large (9688) | 150 | 10,000 |
+| Huge (9689) | 190 | 15,000 |
+| Gigantic (9690) | any | 25,000 |
 
 - The owner wants the perfect stones only, and no splinters in his shop. These five are Otomai's stones without a defect, which
   capture every time (effect 705 at 100 %). The game's data has no lesser ones; its other stones belong to quests or one boss.
-- The prices and his words are Claude's. The prices are in `content/npcs/shops.json` (NPC 5231), read when the server starts.
+- The prices are the owner's and his words Claude's. The prices are in `content/npcs/shops.json` (NPC 5231), read when the server starts.
 - The stones still ask for the Soul Capture spell to be worn, which the Volatile Spirit teaches after the Kwakwa's Nest.
 
 **Soul splinters no longer drop**, by the owner's wish of the same day: `"enabled": false` in `content/fights/level_drops.json`. 84 recipes
