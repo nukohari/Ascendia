@@ -1,0 +1,119 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using System.Text.Json;
+using Jondo.Unity.Launcher;
+using Jondo.Unity.Server;
+using Jondo.Unity.Server.Ascendia;
+using Jondo.Unity.Server.Managers;
+using Jondo.Unity.Server.Network;
+using Microsoft.Data.Sqlite;
+using Xunit;
+
+namespace Jondo.Unity.Tests.Ascendia;
+
+/// <summary>Ascendia's own hat and cape: worn in the appearance window over the real ones, for their looks alone.</summary>
+[Collection("Character look configurations")]
+public sealed class WornDrawingsTests : IDisposable
+{
+    private const long Account = 8_963_000_141;
+    private const int Helm = 34561, Cape = 34560, HelmSkin = 32001, CapeSkin = 32002, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
+
+    private readonly ServerSettings _before = ServerSettings.Current;
+    private readonly IReadOnlyList<AscendiaItem> _items = AscendiaItems.Parse(File.ReadAllText(Paths.ContentFile(AscendiaItems.File)));
+
+    public WornDrawingsTests()
+    {
+        ServerSettings.UseForTests(new ServerSettings { AscendedMonsters = true });
+        AscendiaItems.Remember(_items);
+        Wardrobe.Initialize();
+    }
+
+    public void Dispose()
+    {
+        foreach (var character in DatabaseManager.GetCharactersByAccountId(Account)) DatabaseManager.DeleteCharacter(character.Id, Account);
+        CosmeticCollection.Forget(Account);
+        AscendiaItems.Remember([]);
+        ServerSettings.UseForTests(_before);
+    }
+
+    [Fact]
+    public void They_go_over_the_real_ones_in_the_look_and_give_nothing()
+    {
+        long id = DatabaseManager.CreateCharacter(Account, 1, "Worndrawings", 8, 0, HeadTable.DefaultHeadId(8, 0), [-1, -1, -1, -1, -1], 191105026, 50, 0, 0, []);
+        var session = GameSession.SinSocket();
+        session.State.CharacterId = id;
+        using var context = SessionContext.Push(session);
+        long uid = DatabaseManager.NextItemUid();
+        Assert.True(DatabaseManager.InsertCharacterItem(uid, id, RealCape, 1, RealCapeSlot, "[]"));
+        Equipment.Add(session, uid, RealCape, 1, RealCapeSlot, "[]");
+        var character = DatabaseManager.GetCharacterById(id)!;
+        Assert.Contains(RealCapeSkin, CharacterLookBuilder.SemanticMapLook(session, character).Skins);
+        var bonuses = Equipment.Bonuses(session).OrderBy(b => b.Key).ToList();
+
+        foreach (int gid in new[] { Helm, Cape })
+        {
+            Assert.True(CosmeticCollection.Takes(gid));
+            Assert.NotNull(CosmeticCollection.Add(Account, gid, ""));
+        }
+        Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape), (Cosmetics.SlotOf(Helm), Cosmetics.SlotOf(Cape)));
+        Wardrobe.Wear(id, Cosmetics.SlotHat, Helm * 1000L, Helm);
+        Wardrobe.Wear(id, Cosmetics.SlotCape, Cape * 1000L, Cape);
+
+        var skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
+        Assert.Contains(HelmSkin, skins);
+        Assert.Contains(CapeSkin, skins);
+        Assert.DoesNotContain(RealCapeSkin, skins);
+        Assert.Equal(bonuses, Equipment.Bonuses(session).OrderBy(b => b.Key).ToList());
+    }
+
+    [Fact]
+    public void Each_has_its_drawings_for_the_client_with_every_part_on_the_picture()
+    {
+        var worn = _items.Where(i => i.Skin != 0).ToList();
+        Assert.NotEmpty(worn);
+        foreach (var item in worn)
+        {
+            string files = Paths.ContentFile($"ascendia/worn/{item.Skin}");
+            Assert.True(File.Exists(files + ".png"), $"{item.Name} has no picture.");
+            Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{item.Picture}.png")), $"{item.Name} has no icon.");
+            using var drawn = JsonDocument.Parse(File.ReadAllText(files + ".json"));
+            var parts = drawn.RootElement.GetProperty("parts").EnumerateArray().ToList();
+            string[] prefixes = item.Type == 246 ? ["Chapeau"] : ["Cape", "CapeBas"];
+            var expected = from prefix in prefixes from view in new[] { 0, 1, 2, 5, 6 } select $"{prefix}_{view}";
+            Assert.Equal(expected.Order(), parts.Select(p => p.GetProperty("name").GetString()!).Order());
+            foreach (var part in parts)
+            {
+                var at = part.GetProperty("at").EnumerateArray().Select(n => n.GetDouble()).ToArray();
+                var on = part.GetProperty("on").EnumerateArray().Select(n => n.GetDouble()).ToArray();
+                Assert.True(at.Length == 4 && at[0] < at[2] && at[1] < at[3]);
+                Assert.True(on.Length == 4 && on[0] < on[2] && on[1] < on[3] && on.All(n => n is >= 0 and <= 1));
+            }
+        }
+    }
+
+    [Theory]
+    [InlineData(246, 31_999), InlineData(246, 32_768), InlineData(15, 32_001)]
+    public void A_skin_the_client_cannot_have_is_refused(int type, int skin)
+        => Assert.Throws<InvalidDataException>(() => AscendiaItems.Parse(
+            $$"""{"items":[{"id":1,"name":"a","description":"b","type":{{type}},"level":1,"picture":"c","skin":{{skin}}}]}"""));
+
+    [Fact]
+    public void A_template_without_a_name_gets_one_and_loses_it_again()
+    {
+        using var db = new SqliteConnection("Data Source=:memory:");
+        db.Open();
+        Run("CREATE TABLE ItemTemplates (Id INTEGER PRIMARY KEY, Type INTEGER, Data TEXT); CREATE TABLE Translations (Key TEXT PRIMARY KEY, Text TEXT);" +
+            "CREATE TABLE AscendiaReplacedItems (Id INTEGER PRIMARY KEY, Type INTEGER, Data TEXT, NameId INTEGER, Name TEXT, DescriptionId INTEGER, Description TEXT);" +
+            "INSERT INTO ItemTemplates VALUES (7, 246, '{\"id\":7,\"typeId\":246,\"level\":1,\"nameId\":70,\"descriptionId\":71,\"itemSetId\":1104}');");
+        AscendiaItems.Apply(db, [new(7, "Named", "Told", 246, 1, "", HelmSkin)]);
+        Assert.Equal("Named", Run("SELECT Text FROM Translations WHERE Key = '70';"));
+        Assert.Contains("\"itemSetId\":-1", (string)Run("SELECT Data FROM ItemTemplates;")!);
+        AscendiaItems.Apply(db, []);
+        Assert.Equal(0L, Run("SELECT COUNT(*) FROM Translations;"));
+        Assert.Contains("\"itemSetId\":1104", (string)Run("SELECT Data FROM ItemTemplates;")!);
+
+        object? Run(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; return c.ExecuteScalar(); }
+    }
+}

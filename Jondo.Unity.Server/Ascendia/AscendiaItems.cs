@@ -13,7 +13,8 @@ namespace Jondo.Unity.Server.Ascendia
     /// <param name="Id">The unused template's.</param>
     /// <param name="Type">The client's item type: what shelf of the bag and which marketplace it goes to.</param>
     /// <param name="Picture">Its PNG in content/ascendia/icons, without the extension, for the client mod.</param>
-    public sealed record AscendiaItem(int Id, string Name, string Description, int Type, int Level, string Picture);
+    /// <param name="Skin">What wearing it in the appearance window draws, from content/ascendia/worn; 0 for what is not worn there.</param>
+    public sealed record AscendiaItem(int Id, string Name, string Description, int Type, int Level, string Picture, int Skin = 0);
 
     /// <summary>
     /// Ascendia's items: content/ascendia/items.json put into world.db's templates at each start.
@@ -28,10 +29,20 @@ namespace Jondo.Unity.Server.Ascendia
 
         private sealed record Catalogue(List<AscendiaItem> Items);
 
+        /// <summary>The skins of ours start here: far over the game's own, and the most the client can count to is 32767.</summary>
+        internal const int FirstSkin = 32_000;
+
+        /// <summary>The appearance window's types: hat, cape and shield, costume, shoulder pads and wings.</summary>
+        private static readonly int[] WornTypes = [246, 247, 248, 199, 299, 300];
+
         private static IReadOnlyDictionary<int, string> _names = new Dictionary<int, string>();
+        private static IReadOnlyDictionary<int, int> _skins = new Dictionary<int, int>();
 
         /// <summary>One of Ascendia's items by its id, as the client shows it; null for any other.</summary>
         internal static string? NameOf(int id) => _names.GetValueOrDefault(id);
+
+        /// <summary>The look of ours that a garment of the appearance window has; 0 for one that looks as the game made it.</summary>
+        internal static int SkinOf(int id) => _skins.GetValueOrDefault(id);
 
         private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -42,6 +53,11 @@ namespace Jondo.Unity.Server.Ascendia
             foreach (var item in items)
                 if (item.Id <= 0 || item.Type <= 0 || item.Level < 1 || string.IsNullOrWhiteSpace(item.Name) || string.IsNullOrWhiteSpace(item.Description))
                     throw new InvalidDataException($"Ascendia's items: {item.Id} has something missing or out of range.");
+            var worn = items.Where(i => i.Skin != 0).ToList();
+            if (worn.Select(i => i.Skin).Distinct().Count() != worn.Count) throw new InvalidDataException("Ascendia's items: two share a skin.");
+            foreach (var item in worn)
+                if (item.Skin is < FirstSkin or > short.MaxValue || !WornTypes.Contains(item.Type))
+                    throw new InvalidDataException($"Ascendia's items: {item.Id} has a skin out of range, or is not of a type the appearance window takes.");
             return items;
         }
 
@@ -49,11 +65,17 @@ namespace Jondo.Unity.Server.Ascendia
         public static void Initialize()
         {
             var items = AscendedMonsters.Enabled ? Parse(System.IO.File.ReadAllText(Paths.ContentFile(File))) : [];
-            _names = items.ToDictionary(i => i.Id, i => i.Name);
+            Remember(items);
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();
             Apply(db, items);
             if (items.Count > 0) Console.WriteLine($"[Ascendia] {items.Count} items of its own in place.");
+        }
+
+        internal static void Remember(IReadOnlyList<AscendiaItem> items)
+        {
+            _names = items.ToDictionary(i => i.Id, i => i.Name);
+            _skins = items.Where(i => i.Skin != 0).ToDictionary(i => i.Id, i => i.Skin);
         }
 
         internal static void Apply(SqliteConnection db, IReadOnlyList<AscendiaItem> items)
@@ -65,6 +87,8 @@ namespace Jondo.Unity.Server.Ascendia
                 "UPDATE ItemTemplates SET Type = was.Type, Data = was.Data FROM AscendiaReplacedItems was WHERE was.Id = ItemTemplates.Id;" +
                 "UPDATE Translations SET Text = was.Name FROM AscendiaReplacedItems was WHERE Translations.Key = CAST(was.NameId AS TEXT);" +
                 "UPDATE Translations SET Text = was.Description FROM AscendiaReplacedItems was WHERE Translations.Key = CAST(was.DescriptionId AS TEXT);" +
+                // Some templates of the game's have no name at all: that is what they go back to.
+                "DELETE FROM Translations WHERE Text = '' AND Key IN (SELECT CAST(NameId AS TEXT) FROM AscendiaReplacedItems UNION SELECT CAST(DescriptionId AS TEXT) FROM AscendiaReplacedItems);" +
                 "DELETE FROM AscendiaReplacedItems;";
             command.ExecuteNonQuery();
 
@@ -85,14 +109,16 @@ namespace Jondo.Unity.Server.Ascendia
 
                 template["typeId"] = item.Type;
                 template["level"] = item.Level;
+                // None of ours belongs to a set of the game's.
+                if (item.Skin != 0) template["itemSetId"] = -1;
                 command.Parameters.AddWithValue("$type", item.Type);
                 command.Parameters.AddWithValue("$data", template.ToJsonString());
                 command.Parameters.AddWithValue("$called", item.Name);
                 command.Parameters.AddWithValue("$told", item.Description);
                 command.CommandText =
                     "UPDATE ItemTemplates SET Type = $type, Data = $data WHERE Id = $id;" +
-                    "UPDATE Translations SET Text = $called WHERE Key = CAST($name AS TEXT);" +
-                    "UPDATE Translations SET Text = $told WHERE Key = CAST($description AS TEXT);";
+                    "INSERT INTO Translations (Key, Text) VALUES (CAST($name AS TEXT), $called), (CAST($description AS TEXT), $told) " +
+                    "ON CONFLICT (Key) DO UPDATE SET Text = excluded.Text;";
                 command.ExecuteNonQuery();
             }
             transaction.Commit();
