@@ -14,7 +14,8 @@ namespace Jondo.Unity.Server.Ascendia
     /// <param name="Type">The client's item type: what shelf of the bag and which marketplace it goes to.</param>
     /// <param name="Picture">Its PNG in content/ascendia/icons, without the extension, for the client mod.</param>
     /// <param name="Skin">What wearing it in the appearance window draws, from content/ascendia/worn; 0 for what is not worn there.</param>
-    public sealed record AscendiaItem(int Id, string Name, string Description, int Type, int Level, string Picture, int Skin = 0);
+    /// <param name="WholeHead">A mask with a face of its own: the wearer's head is hidden under it.</param>
+    public sealed record AscendiaItem(int Id, string Name, string Description, int Type, int Level, string Picture, int Skin = 0, bool WholeHead = false);
 
     /// <summary>
     /// Ascendia's items: content/ascendia/items.json put into world.db's templates at each start.
@@ -37,12 +38,16 @@ namespace Jondo.Unity.Server.Ascendia
 
         private static IReadOnlyDictionary<int, string> _names = new Dictionary<int, string>();
         private static IReadOnlyDictionary<int, int> _skins = new Dictionary<int, int>();
+        private static IReadOnlySet<int> _masks = new HashSet<int>();
 
         /// <summary>One of Ascendia's items by its id, as the client shows it; null for any other.</summary>
         internal static string? NameOf(int id) => _names.GetValueOrDefault(id);
 
         /// <summary>The look of ours that a garment of the appearance window has; 0 for one that looks as the game made it.</summary>
         internal static int SkinOf(int id) => _skins.GetValueOrDefault(id);
+
+        /// <summary>Whether a look of ours stands in for the wearer's whole head.</summary>
+        internal static bool HidesHead(int skin) => _masks.Contains(skin);
 
         private static readonly JsonSerializerOptions Json = new() { PropertyNameCaseInsensitive = true };
 
@@ -58,6 +63,7 @@ namespace Jondo.Unity.Server.Ascendia
             foreach (var item in worn)
                 if (item.Skin is < FirstSkin or > short.MaxValue || !WornTypes.Contains(item.Type))
                     throw new InvalidDataException($"Ascendia's items: {item.Id} has a skin out of range, or is not of a type the appearance window takes.");
+            if (items.Any(i => i.WholeHead && (i.Skin == 0 || i.Type != 246))) throw new InvalidDataException("Ascendia's items: only a hat with a look of its own hides the head.");
             return items;
         }
 
@@ -76,6 +82,7 @@ namespace Jondo.Unity.Server.Ascendia
         {
             _names = items.ToDictionary(i => i.Id, i => i.Name);
             _skins = items.Where(i => i.Skin != 0).ToDictionary(i => i.Id, i => i.Skin);
+            _masks = items.Where(i => i.WholeHead).Select(i => i.Skin).ToHashSet();
         }
 
         internal static void Apply(SqliteConnection db, IReadOnlyList<AscendiaItem> items)

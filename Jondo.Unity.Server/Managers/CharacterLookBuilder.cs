@@ -104,6 +104,8 @@ public static class CharacterLookBuilder
             Build(character, CharacterLookPurpose.PresetAppearance, overrides));
     }
 
+    private const int Rogue = 13;
+
     private static ResolvedLook Resolve(GameSession? session, DbCharacter character, CharacterLookPurpose purpose,
         CharacterLookOverrides overrides)
     {
@@ -122,6 +124,14 @@ public static class CharacterLookBuilder
         var body = BuildBodyLook(breed, BodyTable.SkinFor(bodyId, character.Breed, character.Sex),
             HeadTable.SkinFor(overrides.HeadId ?? character.HeadId, character.Breed, character.Sex),
             colors, scales, equipment, garments);
+
+        // A mask hides the head by the names of its parts, and the male Rogue's skull has none: the other Rogue's
+        // head goes under it, which hides whole and hangs from the same place.
+        if (character is { Breed: Rogue, Sex: 0 } && body.Skins.Any(Ascendia.AscendiaItems.HidesHead))
+        {
+            int own = HeadTable.SkinFor(overrides.HeadId ?? character.HeadId, Rogue, 0), other = HeadTable.SkinFor(0, Rogue, 1);
+            if (own > 0 && other > 0) body = body with { Skins = [.. body.Skins.Select(s => s == own ? other : s)] };
+        }
 
         // Apply custom skin with admin-only .skin command, if provided
         if (owner > 0 && TrialSkins.TryGetValue(owner, out int trial) && !body.Skins.Contains(trial))

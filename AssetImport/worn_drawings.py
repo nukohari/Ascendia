@@ -100,12 +100,21 @@ def pack(made):
     return Image.fromarray(spread(np.array(sheet))), parts
 
 
+# Every part a head is made of, by the names all the classes share.
+HEAD = ['ChapeauB', 'Crane', 'cheveux', 'cheveuxCrane', 'Frange', 'Natte', 'NatteB', 'Natte_Basse', 'NatteHaute', 'Patte', 'Patte_g', 'Patte_d',
+        'Oreille', 'Oreille_g', 'Oreille_d', 'Oreille_b', 'Oreille_B', 'Oreille_G', 'Oreille_D', 'Oreille_haute', 'Barbe', 'Custo',
+        'Bandeau', 'BandeauB', 'Masque', 'MasqueB'] + ['visage' + mood for mood in (
+        '', '_aim', '_base', '_blink', '_course', '_enerver', '_furieux', '_hit', '_hurlement', '_hurt', '_IdleCombat', '_ivre', '_KO', '_mdr',
+        '_moqueur', '_peur', '_sourire')]
+
+
 def main():
     ask = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ask.add_argument('kind', choices=TOP)
     ask.add_argument('folder', type=Path)
     ask.add_argument('skin', type=int)
     ask.add_argument('--hide-hair', action='store_true', help="for a hat that closes round the head: the hair outside it, as an Iop's crest, is not drawn, nor the head from behind")
+    ask.add_argument('--whole-head', action='store_true', help="for a mask with a face of its own: nothing of the wearer's head is drawn. The item needs wholeHead in items.json too")
     ask.add_argument('--to', type=Path, default=Path(__file__).resolve().parent.parent / 'content' / 'ascendia' / 'worn')
     given = ask.parse_args()
     drawings = []
@@ -121,6 +130,8 @@ def main():
         empty += [f'{name}_{view}' for name in ('cheveux', 'cheveuxCrane') for view in VIEWS]
         # Seen from behind, the bare head as well: from the front it carries the face.
         empty += [f'Crane_{view}' for view in VIEWS[3:]]
+    if given.whole_head:
+        empty = [f'{name}_{view}' for name in HEAD for view in VIEWS]
     have = {p['name'] for p in parts}
     empty += [f'{name}_{view}' for name in (['Chapeau'] if given.kind == 'hat' else ['Cape', 'CapeBas']) for view in VIEWS if f'{name}_{view}' not in have]
     given.to.mkdir(parents=True, exist_ok=True)

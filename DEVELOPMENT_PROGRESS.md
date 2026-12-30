@@ -396,8 +396,9 @@ Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, 
 ## Hats and capes of our own
 
 The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. The Ember Helm
-(34561) is drawn from the owner's own five pictures of 2026-12-29. The Ember Cape (34560) is a stand-in until the owner sends
-one. Not seen in the real client yet.
+(34561) is a mask from the owner's own pictures of 2026-12-30, with the back of the helm it replaced. It hides the wearer's whole
+head. The Ember Cape (34560) is a stand-in until the owner sends one. The earlier helm and the cape were worn in the real client on
+2026-12-29. The mask was not yet.
 
 | Piece | How it works |
 | --- | --- |
