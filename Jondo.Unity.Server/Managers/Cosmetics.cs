@@ -463,7 +463,8 @@ namespace Jondo.Unity.Server.Managers
 
             var piece = Of(gid);
             if (piece == null) return MimicrySlotOf(gid);
-            return SlotOfType.TryGetValue(piece.Type, out int porTipo) ? porTipo : -1;
+            int type = Ascendia.AscendiaItems.WornTypeOf(gid) is > 0 and var own ? own : piece.Type;
+            return SlotOfType.TryGetValue(type, out int porTipo) ? porTipo : -1;
         }
 
         /// <summary>

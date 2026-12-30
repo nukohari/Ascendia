@@ -393,18 +393,18 @@ and the alliance prisms charge as before. The tutorial island still holds a new 
 
 Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, its 1 AP, and level 1 in its tooltip. **Not verified there:** the tooltip without the grey lines, and the pet following its owner.
 
-## Hats and capes of our own
+## Hats, capes and costumes of our own
 
 The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. The Ember Helm
 (34561) is a mask from the owner's own pictures of 2026-12-30, with the back of the helm it replaced. It hides the wearer's whole
-head. The Ember Cape (34560) is a stand-in until the owner sends one. The earlier helm and the cape were worn in the real client on
-2026-12-29. The mask was not yet.
+head. The Ember Cape (34560) is a stand-in until the owner sends one. The Ember Armor (34559) is a costume from five more of the owner's pictures. The earlier helm and the cape were worn in the real client on
+2026-12-29. The mask and the armor were not yet.
 
 | Piece | How it works |
 | --- | --- |
-| The items | Two of the game's nameless appearance garments, never released, named in `content/ascendia/items.json`. They go into the account's appearance collection and are worn over the real hat and cape. They give nothing |
-| Their looks | Each has a `skin`, 32001 and 32002, numbers the game does not use. The server sends it as the character's look, and `JondoFix/AscendiaWorn.cs` puts our drawing among the looks the client has loaded, where it searches first |
-| The drawings | `content/ascendia/worn`, made from five drawings a piece by `AssetImport/worn_drawings.py`. Its [README](content/ascendia/worn/README.md) says how |
+| The items | Three of the game's nameless appearance garments, never released, named in `content/ascendia/items.json`. They go into the account's appearance collection and are worn over the real gear. They give nothing. The armor's came as a shield, and is made a costume in the server and in the client |
+| Their looks | Each has a `skin`, 32001 to 32003, numbers the game does not use. The server sends it as the character's look, and `JondoFix/AscendiaWorn.cs` puts our drawing among the looks the client has loaded, where it searches first |
+| The drawings | `content/ascendia/worn`, made from five drawings a piece, the hat and the cape by `AssetImport/worn_drawings.py`. Its [README](content/ascendia/worn/README.md) says how |
 | Who has them | Nobody is given them yet. Staff can hand them out. How players get them is the owner's to decide |
 
 A client without this mod has no drawing under those numbers and may fail to draw a character who wears one, so the
