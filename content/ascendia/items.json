@@ -28,8 +28,8 @@
     { "id": 21843, "name": "Kabaal Card",               "type": 15, "level": 200, "picture": "card_infernal", "monster": 6654,
       "description": "Won now and then from Kabaal, at his ritual. Dorrin combines the cards of Crocabulia, War and Kabaal into an Infernal Dofus." },
 
-    { "id": 34561, "name": "Ember Helm",                "type": 246, "level": 1, "picture": "ember_helm", "skin": 32001,
-      "description": "A dark helm with a crest of living flame. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
+    { "id": 34561, "name": "Ember Helm",                "type": 246, "level": 1, "picture": "ember_helm", "skin": 32001, "wholeHead": true,
+      "description": "A horned mask of black stone with a burning face of its own, which hides the wearer's. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
     { "id": 34560, "name": "Ember Cape",                "type": 247, "level": 1, "picture": "ember_cape", "skin": 32002,
       "description": "A red cape whose hem never stops burning. It is worn in the appearance window, over any cape, and gives nothing but its looks." }
   ]
