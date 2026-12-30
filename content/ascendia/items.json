@@ -31,6 +31,8 @@
     { "id": 34561, "name": "Ember Helm",                "type": 246, "level": 1, "picture": "ember_helm", "skin": 32001, "wholeHead": true,
       "description": "A horned mask of black stone with a burning face of its own, which hides the wearer's. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
     { "id": 34560, "name": "Ember Cape",                "type": 247, "level": 1, "picture": "ember_cape", "skin": 32002,
-      "description": "A red cape whose hem never stops burning. It is worn in the appearance window, over any cape, and gives nothing but its looks." }
+      "description": "A red cape whose hem never stops burning. It is worn in the appearance window, over any cape, and gives nothing but its looks." },
+    { "id": 34559, "name": "Ember Armor",               "type": 199, "level": 1, "picture": "ember_armor", "skin": 32003,
+      "description": "A suit of black stone plates with fire running in the cracks, from the shoulders down to the boots. It is worn in the appearance window, over everything else, and gives nothing but its looks." }
   ]
 }

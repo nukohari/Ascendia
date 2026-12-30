@@ -13,12 +13,16 @@ using Xunit;
 
 namespace Jondo.Unity.Tests.Ascendia;
 
-/// <summary>Ascendia's own hat and cape: worn in the appearance window over the real ones, for their looks alone.</summary>
+/// <summary>Ascendia's own hat, cape and costume: worn in the appearance window over the real ones, for their looks alone.</summary>
 [Collection("Character look configurations")]
 public sealed class WornDrawingsTests : IDisposable
 {
     private const long Account = 8_963_000_141;
-    private const int Helm = 34561, Cape = 34560, HelmSkin = 32001, CapeSkin = 32002, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
+    private const int Helm = 34561, Cape = 34560, Armor = 34559, HelmSkin = 32001, CapeSkin = 32002, ArmorSkin = 32003, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
+
+    /// <summary>What a costume has to cover, seen from every side.</summary>
+    private static readonly string[] Body =
+        ["Torse", "Abdomen", "Ceinture", "Jupe", "Bassin", "EpauleD", "EpauleG", "BrasD", "BrasG", "CuisseD", "CuisseG", "JambeD", "JambeG", "PiedD", "PiedG"];
 
     private readonly ServerSettings _before = ServerSettings.Current;
     private readonly IReadOnlyList<AscendiaItem> _items = AscendiaItems.Parse(File.ReadAllText(Paths.ContentFile(AscendiaItems.File)));
@@ -52,18 +56,21 @@ public sealed class WornDrawingsTests : IDisposable
         Assert.Contains(RealCapeSkin, CharacterLookBuilder.SemanticMapLook(session, character).Skins);
         var bonuses = Equipment.Bonuses(session).OrderBy(b => b.Key).ToList();
 
-        foreach (int gid in new[] { Helm, Cape })
+        foreach (int gid in new[] { Helm, Cape, Armor })
         {
             Assert.True(CosmeticCollection.Takes(gid));
             Assert.NotNull(CosmeticCollection.Add(Account, gid, ""));
         }
-        Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape), (Cosmetics.SlotOf(Helm), Cosmetics.SlotOf(Cape)));
+        // The armor's template came as a shield: it goes where its own type says.
+        Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(Helm), Cosmetics.SlotOf(Cape), Cosmetics.SlotOf(Armor)));
         Wardrobe.Wear(id, Cosmetics.SlotHat, Helm * 1000L, Helm);
         Wardrobe.Wear(id, Cosmetics.SlotCape, Cape * 1000L, Cape);
+        Wardrobe.Wear(id, Cosmetics.SlotCostume, Armor * 1000L, Armor);
 
         var skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
         Assert.Contains(HelmSkin, skins);
         Assert.Contains(CapeSkin, skins);
+        Assert.Contains(ArmorSkin, skins);
         Assert.DoesNotContain(RealCapeSkin, skins);
         Assert.Equal(bonuses, Equipment.Bonuses(session).OrderBy(b => b.Key).ToList());
     }
@@ -80,9 +87,13 @@ public sealed class WornDrawingsTests : IDisposable
             Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{item.Picture}.png")), $"{item.Name} has no icon.");
             using var drawn = JsonDocument.Parse(File.ReadAllText(files + ".json"));
             var parts = drawn.RootElement.GetProperty("parts").EnumerateArray().ToList();
-            string[] prefixes = item.Type == 246 ? ["Chapeau"] : ["Cape", "CapeBas"];
+            string[] prefixes = item.Type switch { 246 => ["Chapeau"], 247 => ["Cape", "CapeBas"], _ => Body };
             var expected = from prefix in prefixes from view in new[] { 0, 1, 2, 5, 6 } select $"{prefix}_{view}";
-            Assert.Equal(expected.Order(), parts.Select(p => p.GetProperty("name").GetString()!).Order());
+            var names = parts.Select(p => p.GetProperty("name").GetString()!).ToList();
+            Assert.Equal(names.Count, names.Distinct().Count());
+            Assert.Empty(expected.Except(names));
+            // Some poses of the body have a drawing of their own (BrasD_B, PiedGC): a costume may have those too.
+            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count);
             foreach (var part in parts)
             {
                 var at = part.GetProperty("at").EnumerateArray().Select(n => n.GetDouble()).ToArray();

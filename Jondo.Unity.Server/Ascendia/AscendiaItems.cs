@@ -37,14 +37,17 @@ namespace Jondo.Unity.Server.Ascendia
         private static readonly int[] WornTypes = [246, 247, 248, 199, 299, 300];
 
         private static IReadOnlyDictionary<int, string> _names = new Dictionary<int, string>();
-        private static IReadOnlyDictionary<int, int> _skins = new Dictionary<int, int>();
+        private static IReadOnlyDictionary<int, AscendiaItem> _worn = new Dictionary<int, AscendiaItem>();
         private static IReadOnlySet<int> _masks = new HashSet<int>();
 
         /// <summary>One of Ascendia's items by its id, as the client shows it; null for any other.</summary>
         internal static string? NameOf(int id) => _names.GetValueOrDefault(id);
 
         /// <summary>The look of ours that a garment of the appearance window has; 0 for one that looks as the game made it.</summary>
-        internal static int SkinOf(int id) => _skins.GetValueOrDefault(id);
+        internal static int SkinOf(int id) => _worn.GetValueOrDefault(id)?.Skin ?? 0;
+
+        /// <summary>The type of a garment with a look of ours, which need not be the one its template came with; 0 for any other item.</summary>
+        internal static int WornTypeOf(int id) => _worn.GetValueOrDefault(id)?.Type ?? 0;
 
         /// <summary>Whether a look of ours stands in for the wearer's whole head.</summary>
         internal static bool HidesHead(int skin) => _masks.Contains(skin);
@@ -81,7 +84,7 @@ namespace Jondo.Unity.Server.Ascendia
         internal static void Remember(IReadOnlyList<AscendiaItem> items)
         {
             _names = items.ToDictionary(i => i.Id, i => i.Name);
-            _skins = items.Where(i => i.Skin != 0).ToDictionary(i => i.Id, i => i.Skin);
+            _worn = items.Where(i => i.Skin != 0).ToDictionary(i => i.Id);
             _masks = items.Where(i => i.WholeHead).Select(i => i.Skin).ToHashSet();
         }
 
