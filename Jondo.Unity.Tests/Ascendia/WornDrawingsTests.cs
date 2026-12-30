@@ -94,6 +94,29 @@ public sealed class WornDrawingsTests : IDisposable
     }
 
     [Theory]
+    [InlineData(true), InlineData(false)]
+    public void Only_a_mask_changes_the_head_under_it_and_only_a_male_Rogues(bool mask)
+    {
+        AscendiaItems.Remember([.. _items.Select(i => i.Id == Helm ? i with { WholeHead = mask } : i)]);
+        foreach (int breed in new[] { 8, 13 })
+        {
+            int own = HeadTable.SkinFor(0, breed, 0), other = HeadTable.SkinFor(0, 13, 1);
+            long id = DatabaseManager.CreateCharacter(Account, 1, $"Masked{(char)('a' + breed)}", breed, 0, HeadTable.DefaultHeadId(breed, 0), [-1, -1, -1, -1, -1], 191105026, 50, 0, 0, []);
+            var character = DatabaseManager.GetCharacterById(id)!;
+            Assert.Contains(own, CharacterLookBuilder.SemanticMapLook(null, character).Skins);
+            Wardrobe.Wear(id, Cosmetics.SlotHat, Helm * 1000L, Helm);
+            var skins = CharacterLookBuilder.SemanticMapLook(null, character).Skins;
+            bool changed = mask && breed == 13;
+            Assert.Equal((!changed, changed), (skins.Contains(own), skins.Contains(other)));
+        }
+    }
+
+    [Fact]
+    public void Only_a_hat_hides_the_head()
+        => Assert.Throws<InvalidDataException>(() => AscendiaItems.Parse(
+            """{"items":[{"id":1,"name":"a","description":"b","type":247,"level":1,"picture":"c","skin":32001,"wholeHead":true}]}"""));
+
+    [Theory]
     [InlineData(246, 31_999), InlineData(246, 32_768), InlineData(15, 32_001)]
     public void A_skin_the_client_cannot_have_is_refused(int type, int skin)
         => Assert.Throws<InvalidDataException>(() => AscendiaItems.Parse(
