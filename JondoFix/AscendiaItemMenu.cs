@@ -13,7 +13,7 @@ namespace JondoFix
     /// </summary>
     /// <remarks>
     /// The client builds that menu in one place for the bag, the worn gear and wherever else an item stands
-    /// (<c>ItemMenuMaker.CreateMenu</c>). Ours is added at its end, so nothing of the client's moves. Its icon is a struct
+    /// (<c>ItemMenuMaker.CreateMenu</c>). Ours is put second, after "Equip": the last is "Destroy the item". Its icon is a struct
     /// of the client's: left out it is null here, and the call fails before it reaches the client.
     /// </remarks>
     internal static class AscendiaItemMenu
@@ -44,10 +44,17 @@ namespace JondoFix
                 id = (int)item.id;
                 string recipe = AscendiaHud.RecipeOf(id);
                 if (recipe == null) return;
+                int before = __result.menuItems?.Count ?? 0;
                 __result.AppendDefaultItem("Recipe", DelegateSupport.ConvertDelegate<ContextMenuItem.ClickCallbackHandler.ClickCallback>(
                     new Action<ContextMenuItem.ContextMenuItemView>(_ => AscendiaHud.ShowRecipe(recipe))), asset: AdminItemsUi.NoIcon());
                 if (!_said) MelonLogger.Msg($"[JondoFix] Item menu: a recipe was added for item {id}.");
                 _said = true;
+                // Where the list is not as expected it stays last.
+                var items = __result.menuItems;
+                if (items == null || before < 2 || items.Count != before + 1) return;
+                var ours = items[before];
+                items.Insert(1, ours);
+                items.RemoveAt(before + 1);
             }
             catch (Exception ex)
             {
