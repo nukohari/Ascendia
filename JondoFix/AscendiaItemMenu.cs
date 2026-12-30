@@ -13,11 +13,13 @@ namespace JondoFix
     /// </summary>
     /// <remarks>
     /// The client builds that menu in one place for the bag, the worn gear and wherever else an item stands
-    /// (<c>ItemMenuMaker.CreateMenu</c>). Ours is added at its end, so nothing of the client's moves.
+    /// (<c>ItemMenuMaker.CreateMenu</c>). Ours is added at its end, so nothing of the client's moves. Its icon is a struct
+    /// of the client's: left out it is null here, and the call fails before it reaches the client.
     /// </remarks>
     internal static class AscendiaItemMenu
     {
-        private static bool _patched, _said, _failed;
+        private static bool _patched, _said;
+        private static int _failed;
 
         internal static void Tick()
         {
@@ -34,21 +36,23 @@ namespace JondoFix
 
         public static void AfterMenu(ItemMenuMaker __instance, DofusContextualMenu __result)
         {
+            int id = 0;
             try
             {
                 var item = __result == null || __instance?.m_item == null ? null : __instance.m_data;
-                string recipe = item == null ? null : AscendiaHud.RecipeOf((int)item.id);
+                if (item == null) return;
+                id = (int)item.id;
+                string recipe = AscendiaHud.RecipeOf(id);
                 if (recipe == null) return;
                 __result.AppendDefaultItem("Recipe", DelegateSupport.ConvertDelegate<ContextMenuItem.ClickCallbackHandler.ClickCallback>(
-                    new Action<ContextMenuItem.ContextMenuItemView>(_ => AscendiaHud.ShowRecipe(recipe))));
-                if (!_said) MelonLogger.Msg("[JondoFix] Item menu: a recipe was added.");
+                    new Action<ContextMenuItem.ContextMenuItemView>(_ => AscendiaHud.ShowRecipe(recipe))), asset: AdminItemsUi.NoIcon());
+                if (!_said) MelonLogger.Msg($"[JondoFix] Item menu: a recipe was added for item {id}.");
                 _said = true;
             }
             catch (Exception ex)
             {
                 // The client's own menu opens all the same.
-                if (!_failed) MelonLogger.Warning($"[JondoFix] Item menu: the recipe was not added: {ex.Message}");
-                _failed = true;
+                if (_failed++ < 5) MelonLogger.Warning($"[JondoFix] Item menu: the recipe was not added for item {id}: {ex}");
             }
         }
     }
