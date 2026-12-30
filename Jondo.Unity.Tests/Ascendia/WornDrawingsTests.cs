@@ -20,9 +20,9 @@ public sealed class WornDrawingsTests : IDisposable
     private const long Account = 8_963_000_141;
     private const int Helm = 34561, Cape = 34560, Armor = 34559, HelmSkin = 32001, CapeSkin = 32002, ArmorSkin = 32003, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
 
-    /// <summary>What a costume has to cover, seen from every side.</summary>
+    /// <summary>What a costume has to cover, seen from every side. Thorax is the chest and the neck as one, which most poses draw instead of Torse.</summary>
     private static readonly string[] Body =
-        ["Torse", "Abdomen", "Ceinture", "Jupe", "Bassin", "EpauleD", "EpauleG", "BrasD", "BrasG", "CuisseD", "CuisseG", "JambeD", "JambeG", "PiedD", "PiedG"];
+        ["Thorax", "Torse", "Abdomen", "Ceinture", "Jupe", "Bassin", "EpauleD", "EpauleG", "BrasD", "BrasG", "CuisseD", "CuisseG", "JambeD", "JambeG", "PiedD", "PiedG"];
 
     private readonly ServerSettings _before = ServerSettings.Current;
     private readonly IReadOnlyList<AscendiaItem> _items = AscendiaItems.Parse(File.ReadAllText(Paths.ContentFile(AscendiaItems.File)));

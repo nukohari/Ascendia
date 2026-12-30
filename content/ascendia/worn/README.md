@@ -20,4 +20,7 @@ A costume (32003) is not made by that script. Its five drawings were cut by hand
 game moves by themselves: chest, belly, belt, skirt, shoulders, sleeves, thighs, shins and feet, some of them again for poses that
 have a piece of their own. The hands stay the wearer's. The upper arms, which the drawings do not have, are plain dark sleeves.
 
+`Thorax` is a group in the game's poses: the chest (`Torse`) and the neck (`Cou`). A look that has a `Thorax` draws it in place of
+both, and one that lists it under `empty` hides both. So a costume needs a `Thorax` of its own as well as a `Torse`.
+
 **Only drawings of our own go here.** This repository is public, and the game's are Ankama's.

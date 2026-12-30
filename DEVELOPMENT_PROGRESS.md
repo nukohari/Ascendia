@@ -390,7 +390,8 @@ Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, 
 The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. The Ember Helm
 (34561) is a mask from the owner's own pictures of 2026-12-30, with the back of the helm it replaced. It hides the wearer's whole
 head. The Ember Cape (34560) is a stand-in until the owner sends one. The Ember Armor (34559) is a costume from five more of the owner's pictures. The earlier helm and the cape were worn in the real client on
-2026-12-29. The mask and the armor were not yet.
+2026-12-29. The mask and the armor were on 2026-12-30: the armor's chest and neck were missing, as
+its `Thorax` had been left empty. It has one since, not yet seen there.
 
 | Piece | How it works |
 | --- | --- |
