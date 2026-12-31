@@ -18,7 +18,7 @@ namespace Jondo.Unity.Tests.Ascendia;
 public sealed class WornDrawingsTests : IDisposable
 {
     private const long Account = 8_963_000_141;
-    private const int Helm = 34590, Cape = 34560, Armor = 34559, JadeHelm = 34558, JadeArmor = 34536, HelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, JadeHelmSkin = 32006, JadeArmorSkin = 32005, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
+    private const int Helm = 34590, Cape = 34560, Armor = 34559, JadeHelm = 34558, JadeArmor = 34536, TideHelm = 21852, TideCape = 21853, TideArmor = 21851, TideHelmSkin = 32008, TideCapeSkin = 32009, TideArmorSkin = 32007, HelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, JadeHelmSkin = 32006, JadeArmorSkin = 32005, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
 
     /// <summary>What a costume has to cover, seen from every side. Thorax is the chest and the neck as one, which most poses draw instead of Torse.</summary>
     private static readonly string[] Body =
@@ -56,11 +56,13 @@ public sealed class WornDrawingsTests : IDisposable
         Assert.Contains(RealCapeSkin, CharacterLookBuilder.SemanticMapLook(session, character).Skins);
         var bonuses = Equipment.Bonuses(session).OrderBy(b => b.Key).ToList();
 
-        foreach (int gid in new[] { Helm, Cape, Armor, JadeHelm, JadeArmor })
+        foreach (int gid in new[] { Helm, Cape, Armor, JadeHelm, JadeArmor, TideHelm, TideCape, TideArmor })
         {
             Assert.True(CosmeticCollection.Takes(gid));
             Assert.NotNull(CosmeticCollection.Add(Account, gid, ""));
         }
+        // Tidewarden's templates were markers of an event, in no list of garments.
+        Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(TideHelm), Cosmetics.SlotOf(TideCape), Cosmetics.SlotOf(TideArmor)));
         // The armor's template and the helm's came as shields, and the dragon's as pets: they go where their own type says.
         Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCostume), (Cosmetics.SlotOf(JadeHelm), Cosmetics.SlotOf(JadeArmor)));
         Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(Helm), Cosmetics.SlotOf(Cape), Cosmetics.SlotOf(Armor)));
@@ -80,6 +82,12 @@ public sealed class WornDrawingsTests : IDisposable
         Assert.Contains(JadeArmorSkin, skins);
         Assert.DoesNotContain(HelmSkin, skins);
         Assert.DoesNotContain(ArmorSkin, skins);
+        // The cape after the armor, or the armor would take the clasp away from it.
+        Wardrobe.Wear(id, Cosmetics.SlotHat, TideHelm * 1000L, TideHelm);
+        Wardrobe.Wear(id, Cosmetics.SlotCape, TideCape * 1000L, TideCape);
+        Wardrobe.Wear(id, Cosmetics.SlotCostume, TideArmor * 1000L, TideArmor);
+        skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
+        Assert.Equal([TideHelmSkin, TideArmorSkin, TideCapeSkin], skins.Where(s => s >= 32_000));
         Assert.Equal(bonuses, Equipment.Bonuses(session).OrderBy(b => b.Key).ToList());
     }
 
@@ -101,8 +109,9 @@ public sealed class WornDrawingsTests : IDisposable
             Assert.Equal(names.Count, names.Distinct().Count());
             Assert.Empty(expected.Except(names));
             // Some poses of the body have a drawing of their own (BrasD_B, PiedGC): a costume may have those too.
-            // An open helm has its dark inside as well, which the game draws behind the face.
-            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count(n => !n.StartsWith("ChapeauB_")));
+            // An open helm has its dark inside as well, which the game draws behind the face,
+            // and a cape may have a wrap and a clasp before the chest.
+            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count(n => !n.StartsWith("ChapeauB_") && !(item.Type == 247 && n.StartsWith("Cole_"))));
             foreach (var part in parts)
             {
                 var at = part.GetProperty("at").EnumerateArray().Select(n => n.GetDouble()).ToArray();

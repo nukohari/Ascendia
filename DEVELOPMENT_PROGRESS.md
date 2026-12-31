@@ -387,9 +387,9 @@ Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, 
 
 ## Hats, capes and costumes of our own
 
-The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. There are two, each from five of the
-owner's drawings: the Celestial set of 2026-12-30, and the Jade Dragon Armor (34536) and Helm (34558) of 2026-12-31, whose helm has the
-wearer's own face between the dragon's jaws. The Celestial set is the Celestial Armor (34559) and the Celestial Helm (34590), with the wearer's own
+The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. There are three, each from the
+owner's drawings, five views a piece: the Celestial set of 2026-12-30, the Jade Dragon Armor (34536) and Helm (34558) of 2026-12-31, whose helm has the
+wearer's own face between the dragon's jaws, and the Tidewarden Armor (21851), Helm (21852) and Cape (21853) of the same day, the first with a cape of its own. The Celestial set is the Celestial Armor (34559) and the Celestial Helm (34590), with the wearer's own
 face in it. A second helm, dark and empty inside (34561), was there for the owner to try and is gone: `became` in the file makes it the other for
 whoever has or wears it, at the next start. They took the place of the Ember Armor and the Ember Helm, which the
 owner wore in the real client the same day and then dropped, so whoever had those has these. The Ember Cape (34560) stays
@@ -400,11 +400,14 @@ buckles and a foot stood beside its shin seen from a corner. Those are mended in
 both sets there the same evening, on a Cra too, and found them good. On an Enutrof and a Xelor, the top of the skull shows a little over the Celestial Helm, and the
 fangs of the dragon lie a little over the eyes.
 
+The Tidewarden set has only been seen in previews made from the client's own poses, not in the client. Its helm is a mask that hides the head. The coral
+on the armor's back hangs where the game hangs wings, so it shows with and without a cape, and swings away from the back for a moment in a few attacks.
+
 | Piece | How it works |
 | --- | --- |
-| The items | Five of the game's nameless appearance garments, never released, named in `content/ascendia/items.json`. They go into the account's appearance collection and are worn over the real gear. They give nothing. The Celestial Armor's and helm's came as shields and the two of Jade Dragon as pets, and are made costumes and hats in the server and in the client. The nameless costumes and wings (34532 to 34535) are not free: the shop's class packs give them. A vendor sold the Celestial Helm's, and no longer does (`NpcShops`) |
-| Their looks | Each has a `skin`, 32002 to 32006, numbers the game does not use. The server sends it as the character's look, and `JondoFix/AscendiaWorn.cs` puts our drawing among the looks the client has loaded, where it searches first |
-| The drawings | `content/ascendia/worn`, made from five drawings a piece, the hat and the cape by `AssetImport/worn_drawings.py`. Its [README](content/ascendia/worn/README.md) says how |
+| The items | Named in `content/ascendia/items.json`. Five are the game's nameless appearance garments, never released; Tidewarden's three were markers of the event of 2019, as Ascendia's other items were, because no nameless garment is left. They go into the account's appearance collection and are worn over the real gear. They give nothing. The Celestial Armor's and helm's came as shields and the two of Jade Dragon as pets, and are made costumes and hats in the server and in the client. The nameless costumes and wings (34532 to 34535) are not free: the shop's class packs give them. A vendor sold the Celestial Helm's, and no longer does (`NpcShops`) |
+| Their looks | Each has a `skin`, 32002 to 32009, numbers the game does not use. The server sends it as the character's look, and `JondoFix/AscendiaWorn.cs` puts our drawing among the looks the client has loaded, where it searches first |
+| The drawings | `content/ascendia/worn`, made from five drawings a piece, the hat and the cape by `AssetImport/worn_drawings.py`. Its [README](content/ascendia/worn/README.md) says how. The server sends a cape of ours after the costume, or the costume would take its clasp away |
 | Who has them | Nobody is given them yet. Staff can hand them out. How players get them is the owner's to decide |
 
 A client without this mod has no drawing under those numbers and may fail to draw a character who wears one, so the

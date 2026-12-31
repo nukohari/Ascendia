@@ -226,7 +226,9 @@ public static class CharacterLookBuilder
             int skin = EquipmentSkins.SkinOf(template);
             if (skin > 0 && !skins.Contains(skin)) skins.Add(skin);
         }
-        foreach (var garment in garments)
+        // The last skin wins a part both have. A cape of ours goes after the costume, which has no collar and says so:
+        // the cape's wrap and its clasp are drawn as one.
+        foreach (var garment in garments.OrderBy(g => g.Slot == Cosmetics.SlotCape && Ascendia.AscendiaItems.SkinOf(g.Gid) > 0))
         {
             if (garment.Hidden || garment.Slot is Cosmetics.SlotMount or Cosmetics.SlotPet) continue;
             foreach (int skin in Cosmetics.SkinsOf(garment.Gid, GarmentVariant(garment)))

@@ -18,11 +18,17 @@ character turns, because the game mirrors the drawings.
 
 The Celestial Helm (32004) is open on the wearer's face. The inside of the helm was cut out and is a part of its own, `ChapeauB`, which the game draws behind the face. It
 hides the hair and the ears. It was not made by that script as it stands, for that reason. The Jade Dragon Helm (32006) is open in the same way, between the
-dragon's jaws, with its fangs before the face.
+dragon's jaws, with its fangs before the face. The Tidewarden Helm (32008) is a mask, with eyes of its own.
 
-A costume (32003, the Celestial Armor, and 32005, the Jade Dragon Armor) is not made by that script. Its five drawings were cut by hand-marked outlines into the pieces of the body the
+The Tidewarden Cape (32009) has a third part besides its two halves: the wrap over the shoulders and its clasp, `Cole`, which the game draws
+before the chest and under the shoulder pads. A costume has no collar and lists `Cole` under `empty`, and the last look wins, so the server
+sends a cape of ours after the costume (`CharacterLookBuilder`). The loose end of the cloth goes whole with the upper half.
+
+A costume (32003, the Celestial Armor, 32005, the Jade Dragon Armor, and 32007, the Tidewarden Armor) is not made by that script. Its five drawings were cut by hand-marked outlines into the pieces of the body the
 game moves by themselves: chest, belly, belt, skirt, shoulders, sleeves, thighs, shins and feet, some of them again for poses that
 have a piece of their own. The hands stay the wearer's. The upper arms and the thighs are plain cloth, round at the joints so that they bend.
+The coral on the back of the Tidewarden Armor stands where the game hangs wings (`AileG`, `AileD`): behind a cape seen from the front and over it from
+behind. It moves as wings do, so in a few attacks it swings away from the back for a moment.
 
 `Thorax` is a group in the game's poses: the chest (`Torse`) and the neck (`Cou`). A look that has a `Thorax` draws it in place of
 both, and one that lists it under `empty` hides both. So a costume needs a `Thorax` of its own as well as a `Torse`.

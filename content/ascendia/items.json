@@ -1,5 +1,5 @@
 {
-  "comment": "Ascendia's own items. The client can only show items it has a template for, so each takes the place of one the game left unused: 'id' is that template (here, markers of the 15th anniversary event of 2019, which nothing gives or asks for). The server rewrites the template at each start and JondoFix does the same in the client, from this file. 'type' is the client's item type (15, miscellaneous resource: bank, trade and the resources marketplace). 'picture' is a PNG in content/ascendia/icons. 'monster', on a boss's card, is whose picture the client draws over it, out of its own files. 'skin' is for what is worn in the appearance window (types 246, hat, and 247, cape, which take the place of a nameless one of the same type): its drawings are content/ascendia/worn/<skin>.png and .json.",
+  "comment": "Ascendia's own items. The client can only show items it has a template for, so each takes the place of one the game left unused: 'id' is that template (here, markers of the 15th anniversary event of 2019, which nothing gives or asks for). The server rewrites the template at each start and JondoFix does the same in the client, from this file. 'type' is the client's item type (15, miscellaneous resource: bank, trade and the resources marketplace). 'picture' is a PNG in content/ascendia/icons. 'monster', on a boss's card, is whose picture the client draws over it, out of its own files. 'skin' is for what is worn in the appearance window (types 246, hat, 247, cape, and 199, costume; any unused template will do, whatever its type was): its drawings are content/ascendia/worn/<skin>.png and .json.",
   "commentBecame": "Items of ours that are gone, and what whoever has or wears one gets in its place at the next start. 34561 was the Empty Celestial Helm.",
   "items": [
     { "id": 21829, "name": "Common Ascension Shard",    "type": 15, "level": 1, "picture": "shard_common",
@@ -38,7 +38,13 @@
     { "id": 34536, "name": "Jade Dragon Armor",         "type": 199, "level": 1, "picture": "jade_dragon_armor", "skin": 32005,
       "description": "A suit of jade plates edged with gold, with a golden dragon's head on the belt. It is worn in the appearance window, over everything else, and gives nothing but its looks." },
     { "id": 34558, "name": "Jade Dragon Helm",          "type": 246, "level": 1, "picture": "jade_dragon_helm", "skin": 32006,
-      "description": "A horned dragon's head of jade with a long blue mane, and the face of whoever wears it between its jaws. It is worn in the appearance window, over any hat, and gives nothing but its looks." }
+      "description": "A horned dragon's head of jade with a long blue mane, and the face of whoever wears it between its jaws. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
+    { "id": 21851, "name": "Tidewarden Armor",          "type": 199, "level": 1, "picture": "tidewarden_armor", "skin": 32007,
+      "description": "A suit of deep green plates edged with copper, with red coral grown from its back. It is worn in the appearance window, over everything else, and gives nothing but its looks." },
+    { "id": 21852, "name": "Tidewarden Helm",           "type": 246, "level": 1, "picture": "tidewarden_helm", "skin": 32008, "wholeHead": true,
+      "description": "A great shell with golden antlers, and two pale lights where a face would be. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
+    { "id": 21853, "name": "Tidewarden Cape",           "type": 247, "level": 1, "picture": "tidewarden_cape", "skin": 32009,
+      "description": "A sea-green cape torn by the tides, held by a leather strap between two clasps. It is worn in the appearance window, over any cape, and gives nothing but its looks." }
   ],
   "became": [
     { "id": 34561, "now": 34590 }
