@@ -50,7 +50,15 @@
     { "id": 21849, "name": "Twilight Monarch Hood",     "type": 246, "level": 1, "picture": "twilight_monarch_hood", "skin": 32011,
       "description": "A purple hood edged with gold, with two pale blue feathers and a curled tip, open on the face of whoever wears it. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
     { "id": 21850, "name": "Twilight Monarch Cape",     "type": 247, "level": 1, "picture": "twilight_monarch_cape", "skin": 32012,
-      "description": "A moth's wings for a cape, under a mantle with a fur collar and a crescent clasp. It is worn in the appearance window, over any cape, and gives nothing but its looks." }
+      "description": "A moth's wings for a cape, under a mantle with a fur collar and a crescent clasp. It is worn in the appearance window, over any cape, and gives nothing but its looks." },
+    { "id": 21844, "name": "Astral Weaver Robe",        "type": 199, "level": 1, "picture": "astral_weaver_robe", "skin": 32013,
+      "description": "A night-purple coat trimmed with gold over a cream shirt, with a golden orrery for a buckle and boots with curled toes. It is worn in the appearance window, over everything else, and gives nothing but its looks." },
+    { "id": 21845, "name": "Astral Weaver Hat",         "type": 246, "level": 1, "picture": "astral_weaver_hat", "skin": 32014,
+      "description": "A wizard's hat sewn with stars, with a moonstone in its band and a crescent hanging from its bent tip. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
+    { "id": 21846, "name": "Astral Weaver Cape",        "type": 247, "level": 1, "picture": "astral_weaver_cape", "skin": 32015,
+      "description": "A long purple cape with a high collar, held by a star of gold with two tassels. It is worn in the appearance window, over any cape, and gives nothing but its looks." },
+    { "id": 21847, "name": "Astral Weaver Shield",      "type": 248, "level": 1, "picture": "astral_weaver_shield", "skin": 32016,
+      "description": "A round shield with the night sky on it, and a blue crystal circled by a golden ring. It is worn in the appearance window, over any shield, and gives nothing but its looks." }
   ],
   "became": [
     { "id": 34561, "now": 34590 }

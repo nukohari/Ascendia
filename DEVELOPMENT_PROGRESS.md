@@ -387,7 +387,7 @@ Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, 
 
 ## Hats, capes and costumes of our own
 
-The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. There are four, each from the
+The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. There are five, each from the
 owner's drawings, five views a piece: the Celestial set of 2026-12-30, the Jade Dragon Armor (34536) and Helm (34558) of 2026-12-31, whose helm has the
 wearer's own face between the dragon's jaws, and the Tidewarden Armor (21851), Helm (21852) and Cape (21853) of the same day, the first with a cape of its own.
 The fourth is the Twilight Monarch Armor (21848), Hood (21849) and Cape (21850), also of 2026-12-31. The Celestial set is the Celestial Armor (34559) and the Celestial Helm (34590), with the wearer's own
@@ -408,10 +408,14 @@ on the armor's back hangs where the game hangs wings, so it shows with and witho
 The Twilight Monarch set has been seen in previews only, not yet in the real client. Its hood is open on the wearer's face, as the owner asked, where the
 drawing is dark. When the wearer runs, the wings show a small step where the game swings the lower half of a cape by itself.
 
+The fifth is the Astral Weaver Robe (21844), Hat (21845), Cape (21846) and Shield (21847), also of 2026-12-31, with the first shield of our own. The robe leaves the neck
+and the ankles bare, and that skin takes the character's own colour. It too has been seen in previews only: the shield and the coloured skin follow what the game's own files do, and
+neither has been tried in the real client.
+
 | Piece | How it works |
 | --- | --- |
-| The items | Named in `content/ascendia/items.json`. Five are the game's nameless appearance garments, never released; Tidewarden's three and Twilight Monarch's were markers of the event of 2019, as Ascendia's other items were, because no nameless garment is left. They go into the account's appearance collection and are worn over the real gear. They give nothing. The Celestial Armor's and helm's came as shields and the two of Jade Dragon as pets, and are made costumes and hats in the server and in the client. The nameless costumes and wings (34532 to 34535) are not free: the shop's class packs give them. A vendor sold the Celestial Helm's, and no longer does (`NpcShops`) |
-| Their looks | Each has a `skin`, 32002 to 32012, numbers the game does not use. The server sends it as the character's look, and `JondoFix/AscendiaWorn.cs` puts our drawing among the looks the client has loaded, where it searches first |
+| The items | Named in `content/ascendia/items.json`. Five are the game's nameless appearance garments, never released; Tidewarden's three, Twilight Monarch's and Astral Weaver's were markers of the event of 2019, as Ascendia's other items were, because no nameless garment is left. They go into the account's appearance collection and are worn over the real gear. They give nothing. The Celestial Armor's and helm's came as shields and the two of Jade Dragon as pets, and are made costumes and hats in the server and in the client. The nameless costumes and wings (34532 to 34535) are not free: the shop's class packs give them. A vendor sold the Celestial Helm's, and no longer does (`NpcShops`) |
+| Their looks | Each has a `skin`, 32002 to 32016, numbers the game does not use. The server sends it as the character's look, and `JondoFix/AscendiaWorn.cs` puts our drawing among the looks the client has loaded, where it searches first |
 | The drawings | `content/ascendia/worn`, made from five drawings a piece, the hat and the cape by `AssetImport/worn_drawings.py`. Its [README](content/ascendia/worn/README.md) says how. The server sends a cape of ours after the costume, or the costume would take its clasp away |
 | Who has them | Nobody is given them yet. Staff can hand them out. How players get them is the owner's to decide |
 
