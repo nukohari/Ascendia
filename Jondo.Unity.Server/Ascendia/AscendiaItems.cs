@@ -28,7 +28,10 @@ namespace Jondo.Unity.Server.Ascendia
     {
         public const string File = "ascendia/items.json";
 
-        private sealed record Catalogue(List<AscendiaItem> Items);
+        private sealed record Catalogue(List<AscendiaItem> Items, List<Gone>? Became = null);
+
+        /// <summary>An item of ours that is no more, and the one its owners have now.</summary>
+        internal sealed record Gone(int Id, int Now);
 
         /// <summary>The skins of ours start here: far over the game's own, and the most the client can count to is 32767.</summary>
         internal const int FirstSkin = 32_000;
@@ -70,14 +73,25 @@ namespace Jondo.Unity.Server.Ascendia
             return items;
         }
 
+        internal static IReadOnlyList<Gone> ParseGone(string text, IReadOnlyList<AscendiaItem> items)
+        {
+            var gone = JsonSerializer.Deserialize<Catalogue>(text, Json)!.Became ?? [];
+            foreach (var each in gone)
+                if (items.Any(i => i.Id == each.Id) || items.All(i => i.Id != each.Now))
+                    throw new InvalidDataException($"Ascendia's items: {each.Id} is still there, or became {each.Now}, which is not.");
+            return gone;
+        }
+
         /// <summary>At startup, after the database and before anything reads a template.</summary>
         public static void Initialize()
         {
-            var items = AscendedMonsters.Enabled ? Parse(System.IO.File.ReadAllText(Paths.ContentFile(File))) : [];
+            string text = AscendedMonsters.Enabled ? System.IO.File.ReadAllText(Paths.ContentFile(File)) : """{"items":[]}""";
+            var items = Parse(text);
             Remember(items);
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();
             Apply(db, items);
+            foreach (var gone in ParseGone(text, items)) Replace(db, gone);
             if (items.Count > 0) Console.WriteLine($"[Ascendia] {items.Count} items of its own in place.");
         }
 
@@ -86,6 +100,37 @@ namespace Jondo.Unity.Server.Ascendia
             _names = items.ToDictionary(i => i.Id, i => i.Name);
             _worn = items.Where(i => i.Skin != 0).ToDictionary(i => i.Id);
             _masks = items.Where(i => i.WholeHead).Select(i => i.Skin).ToHashSet();
+        }
+
+        /// <summary>Wherever somebody has or wears an item that is gone, the one it became takes its place.</summary>
+        internal static void Replace(SqliteConnection db, Gone gone)
+        {
+            using var transaction = db.BeginTransaction(deferred: false);
+            using var command = db.CreateCommand();
+            command.Transaction = transaction;
+            command.Parameters.AddWithValue("$old", gone.Id);
+            command.Parameters.AddWithValue("$new", gone.Now);
+            int changed = 0;
+            // The collection keeps one of each.
+            Run("AccountCosmetics", "DELETE FROM AccountCosmetics WHERE Gid = $old AND AccountId IN (SELECT AccountId FROM AccountCosmetics WHERE Gid = $new);");
+            foreach (string table in new[] { "AccountCosmetics", "CharacterItems", "BankItems", "HavenBagChest", "StorageItems", "MarketplaceListings", "AccountGifts" })
+                Run(table, $"UPDATE {table} SET Gid = $new WHERE Gid = $old;");
+            Run("CharacterItemShortcuts", "UPDATE CharacterItemShortcuts SET ItemGid = $new WHERE ItemGid = $old; UPDATE CharacterItemShortcuts SET ObjectGid = $new WHERE ObjectGid = $old;");
+            // Worn, and in the outfits somebody saved: a garment's uid there is its id times 1000 and its variant (AppearanceHandler).
+            Run("CharacterAppearance", "UPDATE CharacterAppearance SET Gid = $new, Uid = Uid + ($new - $old) * 1000 WHERE Gid = $old;");
+            Run("CharacterOutfits", "UPDATE CharacterOutfits SET Look = REPLACE(REPLACE(Look, '\"Uid\":' || $old || '000,', '\"Uid\":' || $new || '000,'), '\"Gid\":' || $old || ',', '\"Gid\":' || $new || ',') " +
+                "WHERE Look LIKE '%\"Gid\":' || $old || ',%';");
+            transaction.Commit();
+            if (changed > 0) Console.WriteLine($"[Ascendia] {gone.Id} is gone: {changed} of them are {gone.Now} now.");
+
+            // On a database that was never played on, some of these are not there yet.
+            void Run(string table, string sql)
+            {
+                command.CommandText = $"SELECT COUNT(*) FROM sqlite_master WHERE type = 'table' AND name = '{table}';";
+                if ((long)command.ExecuteScalar()! == 0) return;
+                command.CommandText = sql;
+                changed += command.ExecuteNonQuery();
+            }
         }
 
         internal static void Apply(SqliteConnection db, IReadOnlyList<AscendiaItem> items)

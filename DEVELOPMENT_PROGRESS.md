@@ -389,21 +389,21 @@ Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, 
 
 The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. There are two, each from five of the
 owner's drawings: the Celestial set of 2026-12-30, and the Jade Dragon Armor (34536) and Helm (34558) of 2026-12-31, whose helm has the
-wearer's own face between the dragon's jaws. The Celestial set is the Celestial Armor (34559) and a helm in two versions for the owner to try, the Empty
-Celestial Helm (34561), dark inside with the wearer's head hidden, and the Open Celestial Helm (34590), with the wearer's own
-face in it. One of the two goes once the owner has chosen. They took the place of the Ember Armor and the Ember Helm, which the
-owner wore in the real client the same day and then dropped, so whoever had those has these. The Ember Cape (34560) is a stand-in
-until the owner says what becomes of it.
+wearer's own face between the dragon's jaws. The Celestial set is the Celestial Armor (34559) and the Celestial Helm (34590), with the wearer's own
+face in it. A second helm, dark and empty inside (34561), was there for the owner to try and is gone: `became` in the file makes it the other for
+whoever has or wears it, at the next start. They took the place of the Ember Armor and the Ember Helm, which the
+owner wore in the real client the same day and then dropped, so whoever had those has these. The Ember Cape (34560) stays
+until the owner sends drawings of capes.
 
 The owner wore the Celestial set in the real client on 2026-12-30: mostly good, but the arms were not joined, the belt had two
 buckles and a foot stood beside its shin seen from a corner. Those are mended in the drawings. The owner then wore
-both sets there the same evening, on a Cra too, and found them good. On an Enutrof and a Xelor, the top of the skull shows a little over the open Celestial helm, and the
+both sets there the same evening, on a Cra too, and found them good. On an Enutrof and a Xelor, the top of the skull shows a little over the Celestial Helm, and the
 fangs of the dragon lie a little over the eyes.
 
 | Piece | How it works |
 | --- | --- |
-| The items | Six of the game's nameless appearance garments, never released, named in `content/ascendia/items.json`. They go into the account's appearance collection and are worn over the real gear. They give nothing. The Celestial Armor's and the open helm's came as shields and the two of Jade Dragon as pets, and are made costumes and hats in the server and in the client. The nameless costumes and wings (34532 to 34535) are not free: the shop's class packs give them. A vendor sold the open helm's, and no longer does (`NpcShops`) |
-| Their looks | Each has a `skin`, 32001 to 32006, numbers the game does not use. The server sends it as the character's look, and `JondoFix/AscendiaWorn.cs` puts our drawing among the looks the client has loaded, where it searches first |
+| The items | Five of the game's nameless appearance garments, never released, named in `content/ascendia/items.json`. They go into the account's appearance collection and are worn over the real gear. They give nothing. The Celestial Armor's and helm's came as shields and the two of Jade Dragon as pets, and are made costumes and hats in the server and in the client. The nameless costumes and wings (34532 to 34535) are not free: the shop's class packs give them. A vendor sold the Celestial Helm's, and no longer does (`NpcShops`) |
+| Their looks | Each has a `skin`, 32002 to 32006, numbers the game does not use. The server sends it as the character's look, and `JondoFix/AscendiaWorn.cs` puts our drawing among the looks the client has loaded, where it searches first |
 | The drawings | `content/ascendia/worn`, made from five drawings a piece, the hat and the cape by `AssetImport/worn_drawings.py`. Its [README](content/ascendia/worn/README.md) says how |
 | Who has them | Nobody is given them yet. Staff can hand them out. How players get them is the owner's to decide |
 
