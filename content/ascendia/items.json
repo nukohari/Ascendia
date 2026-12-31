@@ -44,7 +44,13 @@
     { "id": 21852, "name": "Tidewarden Helm",           "type": 246, "level": 1, "picture": "tidewarden_helm", "skin": 32008, "wholeHead": true,
       "description": "A great shell with golden antlers, and two pale lights where a face would be. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
     { "id": 21853, "name": "Tidewarden Cape",           "type": 247, "level": 1, "picture": "tidewarden_cape", "skin": 32009,
-      "description": "A sea-green cape torn by the tides, held by a leather strap between two clasps. It is worn in the appearance window, over any cape, and gives nothing but its looks." }
+      "description": "A sea-green cape torn by the tides, held by a leather strap between two clasps. It is worn in the appearance window, over any cape, and gives nothing but its looks." },
+    { "id": 21848, "name": "Twilight Monarch Armor",    "type": 199, "level": 1, "picture": "twilight_monarch_armor", "skin": 32010,
+      "description": "A purple coat with a fur collar and a crescent moon on its tabard, over black cloth and tall boots. It is worn in the appearance window, over everything else, and gives nothing but its looks." },
+    { "id": 21849, "name": "Twilight Monarch Hood",     "type": 246, "level": 1, "picture": "twilight_monarch_hood", "skin": 32011,
+      "description": "A purple hood edged with gold, with two pale blue feathers and a curled tip, open on the face of whoever wears it. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
+    { "id": 21850, "name": "Twilight Monarch Cape",     "type": 247, "level": 1, "picture": "twilight_monarch_cape", "skin": 32012,
+      "description": "A moth's wings for a cape, under a mantle with a fur collar and a crescent clasp. It is worn in the appearance window, over any cape, and gives nothing but its looks." }
   ],
   "became": [
     { "id": 34561, "now": 34590 }
