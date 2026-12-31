@@ -110,8 +110,8 @@ public sealed class WornDrawingsTests : IDisposable
             Assert.Empty(expected.Except(names));
             // Some poses of the body have a drawing of their own (BrasD_B, PiedGC): a costume may have those too.
             // An open helm has its dark inside as well, which the game draws behind the face,
-            // and a cape may have a wrap and a clasp before the chest.
-            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count(n => !n.StartsWith("ChapeauB_") && !(item.Type == 247 && n.StartsWith("Cole_"))));
+            // and a cape may have a wrap and a clasp before the chest, and cloth over the shoulder pad that is drawn on top of it from behind.
+            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count(n => !n.StartsWith("ChapeauB_") && !(item.Type == 247 && (n.StartsWith("Cole_") || n == "EpauletteG_5"))));
             foreach (var part in parts)
             {
                 var at = part.GetProperty("at").EnumerateArray().Select(n => n.GetDouble()).ToArray();

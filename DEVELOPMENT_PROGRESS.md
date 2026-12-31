@@ -400,7 +400,8 @@ buckles and a foot stood beside its shin seen from a corner. Those are mended in
 both sets there the same evening, on a Cra too, and found them good. On an Enutrof and a Xelor, the top of the skull shows a little over the Celestial Helm, and the
 fangs of the dragon lie a little over the eyes.
 
-The Tidewarden set has only been seen in previews made from the client's own poses, not in the client. Its helm is a mask that hides the head. The coral
+The owner wore the Tidewarden set in the real client on 2026-12-31. Over the other sets a shoulder pad showed through the cape from behind and its
+collar stood off the neck, with a strap hanging beside the chest; those are mended in the drawings, seen so far in previews only. Its helm is a mask that hides the head. The coral
 on the armor's back hangs where the game hangs wings, so it shows with and without a cape, and swings away from the back for a moment in a few attacks.
 
 | Piece | How it works |

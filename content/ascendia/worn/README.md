@@ -23,6 +23,8 @@ dragon's jaws, with its fangs before the face. The Tidewarden Helm (32008) is a 
 The Tidewarden Cape (32009) has a third part besides its two halves: the wrap over the shoulders and its clasp, `Cole`, which the game draws
 before the chest and under the shoulder pads. A costume has no collar and lists `Cole` under `empty`, and the last look wins, so the server
 sends a cape of ours after the costume (`CharacterLookBuilder`). The loose end of the cloth goes whole with the upper half.
+Under the wrap goes the scarf of the Tidewarden Armor, so that it closes round the neck over any other set. From a back corner the game draws the near
+shoulder pad over any cape, so the cape has an `EpauletteG_5` of its own: a piece of its cloth, cut where it hangs at rest, that covers the pad.
 
 A costume (32003, the Celestial Armor, 32005, the Jade Dragon Armor, and 32007, the Tidewarden Armor) is not made by that script. Its five drawings were cut by hand-marked outlines into the pieces of the body the
 game moves by themselves: chest, belly, belt, skirt, shoulders, sleeves, thighs, shins and feet, some of them again for poses that
