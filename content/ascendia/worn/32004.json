@@ -1,0 +1,13 @@
+{
+  "parts": [
+    {"name": "ChapeauB_0", "at": [1.125, -1.812, 6.25, 8.188], "on": [0.244141, 0.580078, 0.304688, 0.697266]},
+    {"name": "Chapeau_0", "at": [-8.938, -1.375, 7.25, 22.438], "on": [0.211914, 0.714844, 0.401367, 0.994141]},
+    {"name": "ChapeauB_1", "at": [-4.438, -0.25, 5.0, 8.5], "on": [0.316406, 0.594727, 0.426758, 0.697266]},
+    {"name": "Chapeau_1", "at": [-10.812, -1.562, 5.75, 22.812], "on": [0.005859, 0.708984, 0.200195, 0.994141]},
+    {"name": "ChapeauB_2", "at": [-5.25, 1.25, 5.312, 8.0], "on": [0.438477, 0.618164, 0.5625, 0.697266]},
+    {"name": "Chapeau_2", "at": [-9.938, -1.562, 9.812, 21.938], "on": [0.413086, 0.71875, 0.644531, 0.994141]},
+    {"name": "Chapeau_5", "at": [-7.125, 0.5, 10.625, 23.312], "on": [0.65625, 0.726562, 0.864258, 0.994141]},
+    {"name": "Chapeau_6", "at": [-9.688, 0.75, 9.688, 23.062], "on": [0.005859, 0.435547, 0.232422, 0.697266]}
+  ],
+  "empty": ["ChapeauB_5", "ChapeauB_6", "cheveux_0", "cheveux_1", "cheveux_2", "cheveux_5", "cheveux_6", "cheveuxCrane_0", "cheveuxCrane_1", "cheveuxCrane_2", "cheveuxCrane_5", "cheveuxCrane_6", "Natte_0", "Natte_1", "Natte_2", "Natte_5", "Natte_6", "NatteB_0", "NatteB_1", "NatteB_2", "NatteB_5", "NatteB_6", "Natte_Basse_0", "Natte_Basse_1", "Natte_Basse_2", "Natte_Basse_5", "Natte_Basse_6", "NatteHaute_0", "NatteHaute_1", "NatteHaute_2", "NatteHaute_5", "NatteHaute_6", "Patte_0", "Patte_1", "Patte_2", "Patte_5", "Patte_6", "Patte_g_0", "Patte_g_1", "Patte_g_2", "Patte_g_5", "Patte_g_6", "Patte_d_0", "Patte_d_1", "Patte_d_2", "Patte_d_5", "Patte_d_6", "Oreille_0", "Oreille_1", "Oreille_2", "Oreille_5", "Oreille_6", "Oreille_g_0", "Oreille_g_1", "Oreille_g_2", "Oreille_g_5", "Oreille_g_6", "Oreille_d_0", "Oreille_d_1", "Oreille_d_2", "Oreille_d_5", "Oreille_d_6", "Oreille_b_0", "Oreille_b_1", "Oreille_b_2", "Oreille_b_5", "Oreille_b_6", "Oreille_B_0", "Oreille_B_1", "Oreille_B_2", "Oreille_B_5", "Oreille_B_6", "Oreille_G_0", "Oreille_G_1", "Oreille_G_2", "Oreille_G_5", "Oreille_G_6", "Oreille_D_0", "Oreille_D_1", "Oreille_D_2", "Oreille_D_5", "Oreille_D_6", "Oreille_haute_0", "Oreille_haute_1", "Oreille_haute_2", "Oreille_haute_5", "Oreille_haute_6", "Crane_5", "Crane_6"]
+}
