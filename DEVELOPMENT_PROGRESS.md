@@ -396,8 +396,8 @@ owner wore in the real client the same day and then dropped, so whoever had thos
 until the owner says what becomes of it.
 
 The owner wore the Celestial set in the real client on 2026-12-30: mostly good, but the arms were not joined, the belt had two
-buckles and a foot stood beside its shin seen from a corner. Those are mended in the drawings, and **neither that nor the Jade Dragon
-set is yet seen in the client**. On an Enutrof and a Xelor, the top of the skull shows a little over the open Celestial helm, and the
+buckles and a foot stood beside its shin seen from a corner. Those are mended in the drawings. The owner then wore
+both sets there the same evening, on a Cra too, and found them good. On an Enutrof and a Xelor, the top of the skull shows a little over the open Celestial helm, and the
 fangs of the dragon lie a little over the eyes.
 
 | Piece | How it works |
