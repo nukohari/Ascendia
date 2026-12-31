@@ -395,18 +395,18 @@ Seen in the real client on 2026-12-25: the pet worn and drawn in the inventory, 
 
 ## Hats, capes and costumes of our own
 
-The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. The Ember Helm
-(34561) is a mask from the owner's own pictures of 2026-12-30, with the back of the helm it replaced. It hides the wearer's whole
-head. The Ember Cape (34560) is a stand-in until the owner sends one. The Ember Armor (34559) is a costume from five more of the owner's pictures. The earlier helm and the cape were worn in the real client on
-2026-12-29. The mask and the armor were on 2026-12-30: the armor's chest and neck were missing, as
-its `Thorax` had been left empty. It has one since, and was seen whole there.
-The owner then found the set too detailed to read from afar. Since then the armor has fewer and brighter cracks and lighter plates,
-and the mask's face is from three new pictures of the owner's (front, front corner, side). That version is not yet seen in the client.
+The owner asked for gear of Ascendia's own to wear, as a cosmetic set that gives no stats. It is the Celestial set, from five of
+the owner's drawings of 2026-12-30: the Celestial Armor (34559) and a helm in two versions for the owner to try, the Empty
+Celestial Helm (34561), dark inside with the wearer's head hidden, and the Open Celestial Helm (34590), with the wearer's own
+face in it. One of the two goes once the owner has chosen. They took the place of the Ember Armor and the Ember Helm, which the
+owner wore in the real client the same day and then dropped, so whoever had those has these. The Ember Cape (34560) is a stand-in
+until the owner says what becomes of it. The Celestial set is not yet seen in the client. On an Enutrof and a Xelor, the top of the
+skull shows a little over the open helm.
 
 | Piece | How it works |
 | --- | --- |
-| The items | Three of the game's nameless appearance garments, never released, named in `content/ascendia/items.json`. They go into the account's appearance collection and are worn over the real gear. They give nothing. The armor's came as a shield, and is made a costume in the server and in the client |
-| Their looks | Each has a `skin`, 32001 to 32003, numbers the game does not use. The server sends it as the character's look, and `JondoFix/AscendiaWorn.cs` puts our drawing among the looks the client has loaded, where it searches first |
+| The items | Four of the game's nameless appearance garments, never released, named in `content/ascendia/items.json`. They go into the account's appearance collection and are worn over the real gear. They give nothing. The armor's and the open helm's came as shields, and are made a costume and a hat in the server and in the client. A vendor sold the open helm's, and no longer does (`NpcShops`) |
+| Their looks | Each has a `skin`, 32001 to 32004, numbers the game does not use. The server sends it as the character's look, and `JondoFix/AscendiaWorn.cs` puts our drawing among the looks the client has loaded, where it searches first |
 | The drawings | `content/ascendia/worn`, made from five drawings a piece, the hat and the cape by `AssetImport/worn_drawings.py`. Its [README](content/ascendia/worn/README.md) says how |
 | Who has them | Nobody is given them yet. Staff can hand them out. How players get them is the owner's to decide |
 

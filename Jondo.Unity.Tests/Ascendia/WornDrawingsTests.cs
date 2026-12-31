@@ -18,7 +18,7 @@ namespace Jondo.Unity.Tests.Ascendia;
 public sealed class WornDrawingsTests : IDisposable
 {
     private const long Account = 8_963_000_141;
-    private const int Helm = 34561, Cape = 34560, Armor = 34559, HelmSkin = 32001, CapeSkin = 32002, ArmorSkin = 32003, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
+    private const int Helm = 34561, OpenHelm = 34590, Cape = 34560, Armor = 34559, HelmSkin = 32001, OpenHelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
 
     /// <summary>What a costume has to cover, seen from every side. Thorax is the chest and the neck as one, which most poses draw instead of Torse.</summary>
     private static readonly string[] Body =
@@ -56,12 +56,13 @@ public sealed class WornDrawingsTests : IDisposable
         Assert.Contains(RealCapeSkin, CharacterLookBuilder.SemanticMapLook(session, character).Skins);
         var bonuses = Equipment.Bonuses(session).OrderBy(b => b.Key).ToList();
 
-        foreach (int gid in new[] { Helm, Cape, Armor })
+        foreach (int gid in new[] { Helm, OpenHelm, Cape, Armor })
         {
             Assert.True(CosmeticCollection.Takes(gid));
             Assert.NotNull(CosmeticCollection.Add(Account, gid, ""));
         }
-        // The armor's template came as a shield: it goes where its own type says.
+        // The armor's template and the open helm's came as shields: they go where their own type says.
+        Assert.Equal(Cosmetics.SlotHat, Cosmetics.SlotOf(OpenHelm));
         Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(Helm), Cosmetics.SlotOf(Cape), Cosmetics.SlotOf(Armor)));
         Wardrobe.Wear(id, Cosmetics.SlotHat, Helm * 1000L, Helm);
         Wardrobe.Wear(id, Cosmetics.SlotCape, Cape * 1000L, Cape);
@@ -72,6 +73,10 @@ public sealed class WornDrawingsTests : IDisposable
         Assert.Contains(CapeSkin, skins);
         Assert.Contains(ArmorSkin, skins);
         Assert.DoesNotContain(RealCapeSkin, skins);
+        Wardrobe.Wear(id, Cosmetics.SlotHat, OpenHelm * 1000L, OpenHelm);
+        skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
+        Assert.Contains(OpenHelmSkin, skins);
+        Assert.DoesNotContain(HelmSkin, skins);
         Assert.Equal(bonuses, Equipment.Bonuses(session).OrderBy(b => b.Key).ToList());
     }
 
@@ -93,7 +98,8 @@ public sealed class WornDrawingsTests : IDisposable
             Assert.Equal(names.Count, names.Distinct().Count());
             Assert.Empty(expected.Except(names));
             // Some poses of the body have a drawing of their own (BrasD_B, PiedGC): a costume may have those too.
-            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count);
+            // An open helm has its dark inside as well, which the game draws behind the face.
+            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count(n => !n.StartsWith("ChapeauB_")));
             foreach (var part in parts)
             {
                 var at = part.GetProperty("at").EnumerateArray().Select(n => n.GetDouble()).ToArray();

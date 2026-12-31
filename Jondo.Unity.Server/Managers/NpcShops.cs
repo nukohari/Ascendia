@@ -108,7 +108,8 @@ namespace Jondo.Unity.Server.Managers
                         var gids = new List<int>();
                         foreach (var gid in entry.Value.EnumerateArray())
                         {
-                            if (gid.ValueKind == JsonValueKind.Number) gids.Add(gid.GetInt32());
+                            // A garment that has become one of Ascendia's own is no longer what the vendor sold.
+                            if (gid.ValueKind == JsonValueKind.Number && Ascendia.AscendiaItems.SkinOf(gid.GetInt32()) == 0) gids.Add(gid.GetInt32());
                         }
                         _byNpc[npcId] = gids.ToArray();
                     }

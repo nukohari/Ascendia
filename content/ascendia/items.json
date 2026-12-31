@@ -28,11 +28,13 @@
     { "id": 21843, "name": "Kabaal Card",               "type": 15, "level": 200, "picture": "card_infernal", "monster": 6654,
       "description": "Won now and then from Kabaal, at his ritual. Dorrin combines the cards of Crocabulia, War and Kabaal into an Infernal Dofus." },
 
-    { "id": 34561, "name": "Ember Helm",                "type": 246, "level": 1, "picture": "ember_helm", "skin": 32001, "wholeHead": true,
-      "description": "A horned mask of black stone with a burning face of its own, which hides the wearer's. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
+    { "id": 34561, "name": "Empty Celestial Helm",      "type": 246, "level": 1, "picture": "celestial_helm", "skin": 32001, "wholeHead": true,
+      "description": "A horned helm of blue steel and gold with a star on its brow, and nobody inside. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
+    { "id": 34590, "name": "Open Celestial Helm",       "type": 246, "level": 1, "picture": "celestial_helm_open", "skin": 32004,
+      "description": "A horned helm of blue steel and gold with a star on its brow, open on the face of whoever wears it. It is worn in the appearance window, over any hat, and gives nothing but its looks." },
     { "id": 34560, "name": "Ember Cape",                "type": 247, "level": 1, "picture": "ember_cape", "skin": 32002,
       "description": "A red cape whose hem never stops burning. It is worn in the appearance window, over any cape, and gives nothing but its looks." },
-    { "id": 34559, "name": "Ember Armor",               "type": 199, "level": 1, "picture": "ember_armor", "skin": 32003,
-      "description": "A suit of black stone plates with fire running in the cracks, from the shoulders down to the boots. It is worn in the appearance window, over everything else, and gives nothing but its looks." }
+    { "id": 34559, "name": "Celestial Armor",           "type": 199, "level": 1, "picture": "celestial_armor", "skin": 32003,
+      "description": "A suit of blue steel edged with gold, a star on its chest and wings at its heels. It is worn in the appearance window, over everything else, and gives nothing but its looks." }
   ]
 }
