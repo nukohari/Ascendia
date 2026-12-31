@@ -18,7 +18,7 @@ namespace Jondo.Unity.Tests.Ascendia;
 public sealed class WornDrawingsTests : IDisposable
 {
     private const long Account = 8_963_000_141;
-    private const int Helm = 34561, OpenHelm = 34590, Cape = 34560, Armor = 34559, HelmSkin = 32001, OpenHelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
+    private const int Helm = 34561, OpenHelm = 34590, Cape = 34560, Armor = 34559, JadeHelm = 34534, JadeArmor = 34532, HelmSkin = 32001, OpenHelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, JadeHelmSkin = 32006, JadeArmorSkin = 32005, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
 
     /// <summary>What a costume has to cover, seen from every side. Thorax is the chest and the neck as one, which most poses draw instead of Torse.</summary>
     private static readonly string[] Body =
@@ -56,13 +56,14 @@ public sealed class WornDrawingsTests : IDisposable
         Assert.Contains(RealCapeSkin, CharacterLookBuilder.SemanticMapLook(session, character).Skins);
         var bonuses = Equipment.Bonuses(session).OrderBy(b => b.Key).ToList();
 
-        foreach (int gid in new[] { Helm, OpenHelm, Cape, Armor })
+        foreach (int gid in new[] { Helm, OpenHelm, Cape, Armor, JadeHelm, JadeArmor })
         {
             Assert.True(CosmeticCollection.Takes(gid));
             Assert.NotNull(CosmeticCollection.Add(Account, gid, ""));
         }
-        // The armor's template and the open helm's came as shields: they go where their own type says.
+        // The armor's template and the open helm's came as shields, and the dragon helm's as a costume: they go where their own type says.
         Assert.Equal(Cosmetics.SlotHat, Cosmetics.SlotOf(OpenHelm));
+        Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCostume), (Cosmetics.SlotOf(JadeHelm), Cosmetics.SlotOf(JadeArmor)));
         Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(Helm), Cosmetics.SlotOf(Cape), Cosmetics.SlotOf(Armor)));
         Wardrobe.Wear(id, Cosmetics.SlotHat, Helm * 1000L, Helm);
         Wardrobe.Wear(id, Cosmetics.SlotCape, Cape * 1000L, Cape);
@@ -77,6 +78,13 @@ public sealed class WornDrawingsTests : IDisposable
         skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
         Assert.Contains(OpenHelmSkin, skins);
         Assert.DoesNotContain(HelmSkin, skins);
+        Wardrobe.Wear(id, Cosmetics.SlotHat, JadeHelm * 1000L, JadeHelm);
+        Wardrobe.Wear(id, Cosmetics.SlotCostume, JadeArmor * 1000L, JadeArmor);
+        skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
+        Assert.Contains(JadeHelmSkin, skins);
+        Assert.Contains(JadeArmorSkin, skins);
+        Assert.DoesNotContain(OpenHelmSkin, skins);
+        Assert.DoesNotContain(ArmorSkin, skins);
         Assert.Equal(bonuses, Equipment.Bonuses(session).OrderBy(b => b.Key).ToList());
     }
 
