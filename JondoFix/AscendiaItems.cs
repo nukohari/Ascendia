@@ -30,6 +30,8 @@ namespace JondoFix
             public int Id, Type, Level;
             /// <summary>On a boss's card, whose picture goes on it (BossCardArt); 0 on any other item.</summary>
             public int Monster;
+            /// <summary>Whether it is worn, with a look of ours (AscendiaWorn).</summary>
+            public bool Worn;
             public string Name, Description, Picture;
             public ItemData Item;
             public string Address;
@@ -67,6 +69,7 @@ namespace JondoFix
                     Id = item.GetProperty("id").GetInt32(), Type = item.GetProperty("type").GetInt32(), Level = item.GetProperty("level").GetInt32(),
                     Name = item.GetProperty("name").GetString(), Description = item.GetProperty("description").GetString(), Picture = item.GetProperty("picture").GetString(),
                     Monster = item.TryGetProperty("monster", out var monster) ? monster.GetInt32() : 0,
+                    Worn = item.TryGetProperty("skin", out _),
                 });
             return items;
         }
@@ -119,6 +122,13 @@ namespace JondoFix
             });
             item.typeId = (ushort)own.Type;
             item.level = (byte)own.Level;
+            // Worn in the appearance window: none of ours belongs to a set of the game's.
+            if (own.Worn)
+            {
+                item.itemSetId = -1;
+                // Some came as pets, whose look is a creature.
+                item.appearanceId = 0;
+            }
             var remembered = item.m_memoizedValues;
             if (remembered != null) remembered.type = ItemTypeData.GetItemTypeById((uint)own.Type);
         }

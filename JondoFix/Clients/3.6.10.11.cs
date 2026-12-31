@@ -66,6 +66,27 @@ namespace JondoFix
 
         private static void MapArrives(Il2Cpp.csr __0) => _mapArrives(__0?.dhgj ?? 0, __0?.dhgi?.mapData?.cellsData);
 
+        // ─── Ascendia's own hats and capes (AscendiaWorn.cs) ───
+
+        /// <summary>How long the client keeps a look nobody wears: it takes one off at each cleaning, and those it loads itself start at 10.</summary>
+        private const int ForGood = 1_000_000_000;
+
+        /// <summary>The looks (skins) the client has loaded, by their number, and how many cleanings each will outlast.</summary>
+        private static Il2CppSystem.Collections.Generic.Dictionary<short, Il2CppSystem.ValueTuple<Il2CppAnkama.Animations.SkinAsset, int>> Looks()
+            => Il2Cpp.so.dfcz?.dlfq?.TryCast<Il2Cpp.ejt>()?.dnyp;
+
+        /// <summary>Whether the client has got as far as to be able to dress a character.</summary>
+        internal static bool LooksReady => Looks() != null;
+
+        /// <summary>Puts a look among those the client has loaded, which is where it looks first, and keeps it there.</summary>
+        internal static void KeepLook(short skin, Il2CppAnkama.Animations.SkinAsset look)
+        {
+            var looks = Looks();
+            // Seeing a character dressed in it, the client starts its count at 10 again.
+            if (looks == null || looks.ContainsKey(skin) && looks[skin].Item2 > ForGood / 2) return;
+            looks[skin] = new Il2CppSystem.ValueTuple<Il2CppAnkama.Animations.SkinAsset, int>(look, ForGood);
+        }
+
         // ─── The players' pace on the maps (PlayerPace.cs) ───
 
         private static System.Func<float, float> _pace;

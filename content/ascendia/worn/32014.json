@@ -1,0 +1,13 @@
+{
+  "parts": [
+    {"name": "ChapeauB_0", "at": [-11.875, 2.812, 14.0, 22.562], "on": [0.314453, 0.49707, 0.617188, 0.728516]},
+    {"name": "Chapeau_0", "at": [-11.875, 2.812, 14.0, 22.562], "on": [0.628906, 0.49707, 0.931641, 0.728516]},
+    {"name": "ChapeauB_1", "at": [-11.625, 1.688, 13.75, 22.562], "on": [0.005859, 0.484375, 0.302734, 0.728516]},
+    {"name": "Chapeau_1", "at": [-11.5, 4.75, 13.75, 22.562], "on": [0.310547, 0.263672, 0.606445, 0.472656]},
+    {"name": "ChapeauB_2", "at": [-12.812, 1.0, 12.25, 22.688], "on": [0.005859, 0.740234, 0.299805, 0.994141]},
+    {"name": "Chapeau_2", "at": [-12.75, 4.062, 12.25, 22.688], "on": [0.005859, 0.253906, 0.298828, 0.472656]},
+    {"name": "Chapeau_5", "at": [-13.125, 1.0, 10.812, 22.125], "on": [0.616211, 0.746094, 0.896484, 0.994141]},
+    {"name": "Chapeau_6", "at": [-12.188, 0.75, 12.812, 22.375], "on": [0.311523, 0.740234, 0.604492, 0.994141]}
+  ],
+  "empty": ["ChapeauB_5", "ChapeauB_6", "cheveuxCrane_0", "cheveuxCrane_1", "cheveuxCrane_2", "cheveuxCrane_5", "cheveuxCrane_6", "NatteHaute_0", "NatteHaute_1", "NatteHaute_2", "NatteHaute_5", "NatteHaute_6", "Oreille_haute_0", "Oreille_haute_1", "Oreille_haute_2", "Oreille_haute_5", "Oreille_haute_6", "cheveux_0", "cheveux_1", "cheveux_2", "cheveux_5", "cheveux_6", "Crane_5", "Crane_6"]
+}

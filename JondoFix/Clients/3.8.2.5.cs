@@ -49,6 +49,10 @@ namespace JondoFix
         /// <summary>Not known in this client: it keeps every cell of its own map.</summary>
         internal static bool HookMapCells(HarmonyLib.Harmony harmony, System.Action<long, Il2CppSystem.Collections.Generic.List<Il2CppEditor.AleCore.Data.ClientCellData>> arrives) => false;
 
+        // Ascendia's own hats and capes: where this client keeps the looks it has loaded is not known.
+        internal static bool LooksReady => false;
+        internal static void KeepLook(short skin, Il2CppAnkama.Animations.SkinAsset look) { }
+
         // Running across the world: this client's own autopilot already takes the zaaps, and is left alone.
         internal static bool HookTravel(HarmonyLib.Harmony harmony, System.Func<System.Collections.Generic.List<long>, bool> doubleClicked, System.Action<long> mapReady) => false;
         internal static bool Running => false;
