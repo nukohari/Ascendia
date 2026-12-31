@@ -18,7 +18,7 @@ namespace Jondo.Unity.Tests.Ascendia;
 public sealed class WornDrawingsTests : IDisposable
 {
     private const long Account = 8_963_000_141;
-    private const int Helm = 34561, OpenHelm = 34590, Cape = 34560, Armor = 34559, HelmSkin = 32001, OpenHelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
+    private const int Helm = 34561, OpenHelm = 34590, Cape = 34560, Armor = 34559, JadeHelm = 34558, JadeArmor = 34536, HelmSkin = 32001, OpenHelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, JadeHelmSkin = 32006, JadeArmorSkin = 32005, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
 
     /// <summary>What a costume has to cover, seen from every side. Thorax is the chest and the neck as one, which most poses draw instead of Torse.</summary>
     private static readonly string[] Body =
@@ -56,13 +56,14 @@ public sealed class WornDrawingsTests : IDisposable
         Assert.Contains(RealCapeSkin, CharacterLookBuilder.SemanticMapLook(session, character).Skins);
         var bonuses = Equipment.Bonuses(session).OrderBy(b => b.Key).ToList();
 
-        foreach (int gid in new[] { Helm, OpenHelm, Cape, Armor })
+        foreach (int gid in new[] { Helm, OpenHelm, Cape, Armor, JadeHelm, JadeArmor })
         {
             Assert.True(CosmeticCollection.Takes(gid));
             Assert.NotNull(CosmeticCollection.Add(Account, gid, ""));
         }
-        // The armor's template and the open helm's came as shields: they go where their own type says.
+        // The armor's template and the open helm's came as shields, and the dragon's as pets: they go where their own type says.
         Assert.Equal(Cosmetics.SlotHat, Cosmetics.SlotOf(OpenHelm));
+        Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCostume), (Cosmetics.SlotOf(JadeHelm), Cosmetics.SlotOf(JadeArmor)));
         Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(Helm), Cosmetics.SlotOf(Cape), Cosmetics.SlotOf(Armor)));
         Wardrobe.Wear(id, Cosmetics.SlotHat, Helm * 1000L, Helm);
         Wardrobe.Wear(id, Cosmetics.SlotCape, Cape * 1000L, Cape);
@@ -77,6 +78,13 @@ public sealed class WornDrawingsTests : IDisposable
         skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
         Assert.Contains(OpenHelmSkin, skins);
         Assert.DoesNotContain(HelmSkin, skins);
+        Wardrobe.Wear(id, Cosmetics.SlotHat, JadeHelm * 1000L, JadeHelm);
+        Wardrobe.Wear(id, Cosmetics.SlotCostume, JadeArmor * 1000L, JadeArmor);
+        skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
+        Assert.Contains(JadeHelmSkin, skins);
+        Assert.Contains(JadeArmorSkin, skins);
+        Assert.DoesNotContain(OpenHelmSkin, skins);
+        Assert.DoesNotContain(ArmorSkin, skins);
         Assert.Equal(bonuses, Equipment.Bonuses(session).OrderBy(b => b.Key).ToList());
     }
 
@@ -129,6 +137,25 @@ public sealed class WornDrawingsTests : IDisposable
     }
 
     [Fact]
+    public void None_takes_the_place_of_what_a_shop_pack_gives()
+    {
+        using var shop = JsonDocument.Parse(File.ReadAllText(Paths.ContentFile("shop/catalogue.json")));
+        var given = new HashSet<int>();
+        Collect(shop.RootElement);
+        Assert.NotEmpty(given);
+        Assert.Empty(_items.Where(i => i.Skin != 0 && given.Contains(i.Id)).Select(i => i.Name));
+
+        void Collect(JsonElement at)
+        {
+            if (at.ValueKind == JsonValueKind.Array) foreach (var each in at.EnumerateArray()) Collect(each);
+            if (at.ValueKind != JsonValueKind.Object) return;
+            foreach (var each in at.EnumerateObject())
+                if (each.NameEquals("gid") && each.Value.ValueKind == JsonValueKind.Number) given.Add(each.Value.GetInt32());
+                else Collect(each.Value);
+        }
+    }
+
+    [Fact]
     public void Only_a_hat_hides_the_head()
         => Assert.Throws<InvalidDataException>(() => AscendiaItems.Parse(
             """{"items":[{"id":1,"name":"a","description":"b","type":247,"level":1,"picture":"c","skin":32001,"wholeHead":true}]}"""));
@@ -146,10 +173,10 @@ public sealed class WornDrawingsTests : IDisposable
         db.Open();
         Run("CREATE TABLE ItemTemplates (Id INTEGER PRIMARY KEY, Type INTEGER, Data TEXT); CREATE TABLE Translations (Key TEXT PRIMARY KEY, Text TEXT);" +
             "CREATE TABLE AscendiaReplacedItems (Id INTEGER PRIMARY KEY, Type INTEGER, Data TEXT, NameId INTEGER, Name TEXT, DescriptionId INTEGER, Description TEXT);" +
-            "INSERT INTO ItemTemplates VALUES (7, 246, '{\"id\":7,\"typeId\":246,\"level\":1,\"nameId\":70,\"descriptionId\":71,\"itemSetId\":1104}');");
+            "INSERT INTO ItemTemplates VALUES (7, 246, '{\"id\":7,\"typeId\":246,\"level\":1,\"nameId\":70,\"descriptionId\":71,\"itemSetId\":1104,\"appearanceId\":3487}');");
         AscendiaItems.Apply(db, [new(7, "Named", "Told", 246, 1, "", HelmSkin)]);
         Assert.Equal("Named", Run("SELECT Text FROM Translations WHERE Key = '70';"));
-        Assert.Contains("\"itemSetId\":-1", (string)Run("SELECT Data FROM ItemTemplates;")!);
+        Assert.Contains("\"itemSetId\":-1,\"appearanceId\":0", (string)Run("SELECT Data FROM ItemTemplates;")!);
         AscendiaItems.Apply(db, []);
         Assert.Equal(0L, Run("SELECT COUNT(*) FROM Translations;"));
         Assert.Contains("\"itemSetId\":1104", (string)Run("SELECT Data FROM ItemTemplates;")!);

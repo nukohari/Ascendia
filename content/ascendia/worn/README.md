@@ -18,9 +18,10 @@ character turns, because the game mirrors the drawings.
 
 The Celestial Helm is there twice, from the same five drawings: empty and dark (32001, a mask), and open on the wearer's face (32004).
 For the open one the inside of the helm was cut out and is a part of its own, `ChapeauB`, which the game draws behind the face. It
-hides the hair and the ears. Neither was made by that script as it stands, for that reason.
+hides the hair and the ears. Neither was made by that script as it stands, for that reason. The Jade Dragon Helm (32006) is open in the same way, between the
+dragon's jaws, with its fangs before the face.
 
-A costume (32003) is not made by that script. Its five drawings were cut by hand-marked outlines into the pieces of the body the
+A costume (32003, the Celestial Armor, and 32005, the Jade Dragon Armor) is not made by that script. Its five drawings were cut by hand-marked outlines into the pieces of the body the
 game moves by themselves: chest, belly, belt, skirt, shoulders, sleeves, thighs, shins and feet, some of them again for poses that
 have a piece of their own. The hands stay the wearer's. The upper arms and the thighs are plain cloth, round at the joints so that they bend.
 

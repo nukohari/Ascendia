@@ -35,6 +35,10 @@
     { "id": 34560, "name": "Ember Cape",                "type": 247, "level": 1, "picture": "ember_cape", "skin": 32002,
       "description": "A red cape whose hem never stops burning. It is worn in the appearance window, over any cape, and gives nothing but its looks." },
     { "id": 34559, "name": "Celestial Armor",           "type": 199, "level": 1, "picture": "celestial_armor", "skin": 32003,
-      "description": "A suit of blue steel edged with gold, a star on its chest and wings at its heels. It is worn in the appearance window, over everything else, and gives nothing but its looks." }
+      "description": "A suit of blue steel edged with gold, a star on its chest and wings at its heels. It is worn in the appearance window, over everything else, and gives nothing but its looks." },
+    { "id": 34536, "name": "Jade Dragon Armor",         "type": 199, "level": 1, "picture": "jade_dragon_armor", "skin": 32005,
+      "description": "A suit of jade plates edged with gold, with a golden dragon's head on the belt. It is worn in the appearance window, over everything else, and gives nothing but its looks." },
+    { "id": 34558, "name": "Jade Dragon Helm",          "type": 246, "level": 1, "picture": "jade_dragon_helm", "skin": 32006,
+      "description": "A horned dragon's head of jade with a long blue mane, and the face of whoever wears it between its jaws. It is worn in the appearance window, over any hat, and gives nothing but its looks." }
   ]
 }

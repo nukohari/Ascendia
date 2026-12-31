@@ -119,8 +119,8 @@ namespace Jondo.Unity.Server.Ascendia
 
                 template["typeId"] = item.Type;
                 template["level"] = item.Level;
-                // None of ours belongs to a set of the game's.
-                if (item.Skin != 0) template["itemSetId"] = -1;
+                // None of ours belongs to a set of the game's, and some came as pets, whose look is a creature.
+                if (item.Skin != 0) (template["itemSetId"], template["appearanceId"]) = (-1, 0);
                 command.Parameters.AddWithValue("$type", item.Type);
                 command.Parameters.AddWithValue("$data", template.ToJsonString());
                 command.Parameters.AddWithValue("$called", item.Name);
