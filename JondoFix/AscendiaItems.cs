@@ -123,7 +123,12 @@ namespace JondoFix
             item.typeId = (ushort)own.Type;
             item.level = (byte)own.Level;
             // Worn in the appearance window: none of ours belongs to a set of the game's.
-            if (own.Worn) item.itemSetId = -1;
+            if (own.Worn)
+            {
+                item.itemSetId = -1;
+                // Some came as pets, whose look is a creature.
+                item.appearanceId = 0;
+            }
             var remembered = item.m_memoizedValues;
             if (remembered != null) remembered.type = ItemTypeData.GetItemTypeById((uint)own.Type);
         }
