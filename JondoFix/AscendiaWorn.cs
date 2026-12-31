@@ -92,35 +92,40 @@ namespace JondoFix
             }
         }
 
-        /// <summary>One look, laid out as the game's files are: a rectangle of the picture for each part.</summary>
+        /// <summary>
+        /// One look, laid out as the game's files are: a rectangle of the picture for each part. A part that shows bare
+        /// skin has a second one under it, "skin", drawn in greys: the game gives it the wearer's own colour.
+        /// </summary>
         private static SkinAsset Make(short skin, JsonElement drawn, Texture2D picture)
         {
             var parts = drawn.GetProperty("parts");
-            int count = parts.GetArrayLength();
-            var vertices = new Il2CppStructArray<AnimationGeometryVertex>(count * 4);
-            var triangles = new Il2CppStructArray<ushort>(count * 6);
-            var names = new string[count];
+            int count = parts.GetArrayLength(), skins = 0;
+            foreach (var part in parts.EnumerateArray())
+                if (part.TryGetProperty("skin", out _)) skins++;
+            int quads = count + skins, quad = 0, symbol = count;
+            var vertices = new Il2CppStructArray<AnimationGeometryVertex>(quads * 4);
+            var triangles = new Il2CppStructArray<ushort>(quads * 6);
+            var names = new string[quads];
             var byName = new Il2CppSystem.Collections.Generic.Dictionary<string, SkinAssetPart>();
             int n = 0;
             foreach (var part in parts.EnumerateArray())
             {
-                float[] at = Four(part.GetProperty("at")), on = Four(part.GetProperty("on"));
-                int first = n * 4;
-                vertices[first] = Corner(at[0], at[3], on[0], on[3]);
-                vertices[first + 1] = Corner(at[2], at[3], on[2], on[3]);
-                vertices[first + 2] = Corner(at[2], at[1], on[2], on[1]);
-                vertices[first + 3] = Corner(at[0], at[1], on[0], on[1]);
-                // Counted from the part's own first corner.
-                int[] corners = { 0, 1, 2, 0, 2, 3 };
-                for (int i = 0; i < 6; i++) triangles[n * 6 + i] = (ushort)corners[i];
+                bool bare = part.TryGetProperty("skin", out var under);
+                string name = part.GetProperty("name").GetString();
+                var shown = new Il2CppStructArray<DisplayListEntry>(bare ? 4 : 2);
+                var chunks = new Il2CppStructArray<SkinChunk>(bare ? 2 : 1);
+                if (bare)
+                {
+                    names[symbol] = SkinColour + name;
+                    shown[0] = new DisplayListEntry { symbolId = (short)symbol++, entries = 1, transform = AsItIs };
+                    shown[1] = new DisplayListEntry { symbolId = -1, entries = -1, transform = AsItIs };
+                    chunks[0] = Rectangle(under, quad++, 1f, vertices, triangles);
+                }
+                shown[shown.Length - 2] = new DisplayListEntry { symbolId = (short)n, entries = 1, transform = AsItIs };
+                shown[shown.Length - 1] = new DisplayListEntry { symbolId = -1, entries = -1, transform = AsItIs };
+                chunks[chunks.Length - 1] = Rectangle(part, quad++, 0f, vertices, triangles);
 
-                var shown = new Il2CppStructArray<DisplayListEntry>(2);
-                shown[0] = new DisplayListEntry { symbolId = (short)n, entries = 1, transform = AsItIs };
-                shown[1] = new DisplayListEntry { symbolId = -1, entries = -1, transform = AsItIs };
-                var chunks = new Il2CppStructArray<SkinChunk>(1);
-                chunks[0] = new SkinChunk { startVertexIndex = first, vertexCount = 4, startIndexIndex = n * 6, indexCount = 6, textureIndex = 0, maskState = FlashMaskState.None };
-
-                names[n] = part.GetProperty("name").GetString();
+                names[n] = name;
                 byName[names[n]] = new SkinAssetPart { name = names[n], DisplayListEntry = shown, skinChunks = chunks };
                 n++;
             }
@@ -142,11 +147,32 @@ namespace JondoFix
             return asset;
         }
 
+        /// <summary>What the game calls a drawing in greys that takes the first of the character's colours, the skin's.</summary>
+        private const string SkinColour = "ColorGray_1_Ascendia_";
+
+        /// <summary>
+        /// A rectangle of the picture: where it is ("at") and what is on it ("on"). In the game's files the third
+        /// coordinate of a corner is the number of the character's colour the drawing takes, and 0 for its own colours.
+        /// </summary>
+        private static SkinChunk Rectangle(JsonElement drawn, int quad, float colour, Il2CppStructArray<AnimationGeometryVertex> vertices, Il2CppStructArray<ushort> triangles)
+        {
+            float[] at = Four(drawn.GetProperty("at")), on = Four(drawn.GetProperty("on"));
+            int first = quad * 4;
+            vertices[first] = Corner(at[0], at[3], on[0], on[3], colour);
+            vertices[first + 1] = Corner(at[2], at[3], on[2], on[3], colour);
+            vertices[first + 2] = Corner(at[2], at[1], on[2], on[1], colour);
+            vertices[first + 3] = Corner(at[0], at[1], on[0], on[1], colour);
+            // Counted from the rectangle's own first corner.
+            int[] corners = { 0, 1, 2, 0, 2, 3 };
+            for (int i = 0; i < 6; i++) triangles[quad * 6 + i] = (ushort)corners[i];
+            return new SkinChunk { startVertexIndex = first, vertexCount = 4, startIndexIndex = quad * 6, indexCount = 6, textureIndex = 0, maskState = FlashMaskState.None };
+        }
+
         private static AnimTransform AsItIs => new AnimTransform { rX = 1f, uY = 1f };
 
-        private static AnimationGeometryVertex Corner(float x, float y, float u, float v) => new AnimationGeometryVertex
+        private static AnimationGeometryVertex Corner(float x, float y, float u, float v, float colour) => new AnimationGeometryVertex
         {
-            pos = new Vector3(x, y, 0f), uv = new Vector2(u, v),
+            pos = new Vector3(x, y, colour), uv = new Vector2(u, v),
             // The game's own for a drawing in its own colours.
             multiplicativeColor = 0x7F7F7F7F, additiveColor = 0,
         };

@@ -18,7 +18,7 @@ namespace Jondo.Unity.Tests.Ascendia;
 public sealed class WornDrawingsTests : IDisposable
 {
     private const long Account = 8_963_000_141;
-    private const int Helm = 34590, Cape = 34560, Armor = 34559, JadeHelm = 34558, JadeArmor = 34536, TideHelm = 21852, TideCape = 21853, TideArmor = 21851, TideHelmSkin = 32008, TideCapeSkin = 32009, TideArmorSkin = 32007, HelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, JadeHelmSkin = 32006, JadeArmorSkin = 32005, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
+    private const int Helm = 34590, Cape = 34560, Armor = 34559, JadeHelm = 34558, JadeArmor = 34536, TideHelm = 21852, TideCape = 21853, TideArmor = 21851, TideHelmSkin = 32008, TideCapeSkin = 32009, TideArmorSkin = 32007, MothArmor = 21848, MothHood = 21849, MothCape = 21850, MothArmorSkin = 32010, MothHoodSkin = 32011, MothCapeSkin = 32012, AstralRobe = 21844, AstralHat = 21845, AstralCape = 21846, AstralShield = 21847, AstralRobeSkin = 32013, AstralHatSkin = 32014, AstralCapeSkin = 32015, AstralShieldSkin = 32016, HelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, JadeHelmSkin = 32006, JadeArmorSkin = 32005, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
 
     /// <summary>What a costume has to cover, seen from every side. Thorax is the chest and the neck as one, which most poses draw instead of Torse.</summary>
     private static readonly string[] Body =
@@ -56,13 +56,15 @@ public sealed class WornDrawingsTests : IDisposable
         Assert.Contains(RealCapeSkin, CharacterLookBuilder.SemanticMapLook(session, character).Skins);
         var bonuses = Equipment.Bonuses(session).OrderBy(b => b.Key).ToList();
 
-        foreach (int gid in new[] { Helm, Cape, Armor, JadeHelm, JadeArmor, TideHelm, TideCape, TideArmor })
+        foreach (int gid in new[] { Helm, Cape, Armor, JadeHelm, JadeArmor, TideHelm, TideCape, TideArmor, MothHood, MothCape, MothArmor, AstralHat, AstralCape, AstralRobe, AstralShield })
         {
             Assert.True(CosmeticCollection.Takes(gid));
             Assert.NotNull(CosmeticCollection.Add(Account, gid, ""));
         }
-        // Tidewarden's templates were markers of an event, in no list of garments.
+        // Tidewarden's templates, Twilight Monarch's and Astral Weaver's were markers of an event, in no list of garments.
         Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(TideHelm), Cosmetics.SlotOf(TideCape), Cosmetics.SlotOf(TideArmor)));
+        Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(MothHood), Cosmetics.SlotOf(MothCape), Cosmetics.SlotOf(MothArmor)));
+        Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume, Cosmetics.SlotShield), (Cosmetics.SlotOf(AstralHat), Cosmetics.SlotOf(AstralCape), Cosmetics.SlotOf(AstralRobe), Cosmetics.SlotOf(AstralShield)));
         // The armor's template and the helm's came as shields, and the dragon's as pets: they go where their own type says.
         Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCostume), (Cosmetics.SlotOf(JadeHelm), Cosmetics.SlotOf(JadeArmor)));
         Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(Helm), Cosmetics.SlotOf(Cape), Cosmetics.SlotOf(Armor)));
@@ -88,6 +90,18 @@ public sealed class WornDrawingsTests : IDisposable
         Wardrobe.Wear(id, Cosmetics.SlotCostume, TideArmor * 1000L, TideArmor);
         skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
         Assert.Equal([TideHelmSkin, TideArmorSkin, TideCapeSkin], skins.Where(s => s >= 32_000));
+        Wardrobe.Wear(id, Cosmetics.SlotHat, MothHood * 1000L, MothHood);
+        Wardrobe.Wear(id, Cosmetics.SlotCape, MothCape * 1000L, MothCape);
+        Wardrobe.Wear(id, Cosmetics.SlotCostume, MothArmor * 1000L, MothArmor);
+        skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
+        Assert.Equal([MothHoodSkin, MothArmorSkin, MothCapeSkin], skins.Where(s => s >= 32_000));
+        Wardrobe.Wear(id, Cosmetics.SlotHat, AstralHat * 1000L, AstralHat);
+        Wardrobe.Wear(id, Cosmetics.SlotCape, AstralCape * 1000L, AstralCape);
+        Wardrobe.Wear(id, Cosmetics.SlotCostume, AstralRobe * 1000L, AstralRobe);
+        Wardrobe.Wear(id, Cosmetics.SlotShield, AstralShield * 1000L, AstralShield);
+        skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
+        Assert.Equal(AstralCapeSkin, skins.Last(s => s >= 32_000));
+        Assert.Equal([AstralRobeSkin, AstralHatSkin, AstralCapeSkin, AstralShieldSkin], skins.Where(s => s >= 32_000).Order());
         Assert.Equal(bonuses, Equipment.Bonuses(session).OrderBy(b => b.Key).ToList());
     }
 
@@ -103,16 +117,17 @@ public sealed class WornDrawingsTests : IDisposable
             Assert.True(File.Exists(Paths.ContentFile($"ascendia/icons/{item.Picture}.png")), $"{item.Name} has no icon.");
             using var drawn = JsonDocument.Parse(File.ReadAllText(files + ".json"));
             var parts = drawn.RootElement.GetProperty("parts").EnumerateArray().ToList();
-            string[] prefixes = item.Type switch { 246 => ["Chapeau"], 247 => ["Cape", "CapeBas"], _ => Body };
+            string[] prefixes = item.Type switch { 246 => ["Chapeau"], 247 => ["Cape", "CapeBas"], 248 => ["Bouclier"], _ => Body };
             var expected = from prefix in prefixes from view in new[] { 0, 1, 2, 5, 6 } select $"{prefix}_{view}";
             var names = parts.Select(p => p.GetProperty("name").GetString()!).ToList();
             Assert.Equal(names.Count, names.Distinct().Count());
             Assert.Empty(expected.Except(names));
             // Some poses of the body have a drawing of their own (BrasD_B, PiedGC): a costume may have those too.
             // An open helm has its dark inside as well, which the game draws behind the face,
-            // and a cape may have a wrap and a clasp before the chest.
-            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count(n => !n.StartsWith("ChapeauB_") && !(item.Type == 247 && n.StartsWith("Cole_"))));
-            foreach (var part in parts)
+            // and a cape may have a wrap and a clasp before the chest, and cloth in place of the shoulder pads, which the game draws on top of it.
+            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count(n => !n.StartsWith("ChapeauB_") && !(item.Type == 247 && (n.StartsWith("Cole_") || n.StartsWith("Epaulette")))));
+            // The bare skin under a part, which the client colours as the wearer's.
+            foreach (var part in parts.Concat(parts.Where(p => p.TryGetProperty("skin", out _)).Select(p => p.GetProperty("skin"))))
             {
                 var at = part.GetProperty("at").EnumerateArray().Select(n => n.GetDouble()).ToArray();
                 var on = part.GetProperty("on").EnumerateArray().Select(n => n.GetDouble()).ToArray();
