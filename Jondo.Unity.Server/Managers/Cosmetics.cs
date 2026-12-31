@@ -438,7 +438,9 @@ namespace Jondo.Unity.Server.Managers
         public static Piece? Of(int gid)
         {
             Ensure();
-            return _catalogue.TryGetValue(gid, out var p) ? p : null;
+            if (_catalogue.TryGetValue(gid, out var p)) return p;
+            // One of Ascendia's own may take the place of a template that was no garment.
+            return Ascendia.AscendiaItems.WornTypeOf(gid) is > 0 and var own ? new Piece { Type = own, Level = 1 } : null;
         }
 
         /// <summary>

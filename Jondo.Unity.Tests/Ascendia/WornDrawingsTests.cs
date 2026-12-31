@@ -18,7 +18,7 @@ namespace Jondo.Unity.Tests.Ascendia;
 public sealed class WornDrawingsTests : IDisposable
 {
     private const long Account = 8_963_000_141;
-    private const int Helm = 34561, OpenHelm = 34590, Cape = 34560, Armor = 34559, JadeHelm = 34558, JadeArmor = 34536, HelmSkin = 32001, OpenHelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, JadeHelmSkin = 32006, JadeArmorSkin = 32005, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
+    private const int Helm = 34590, Cape = 34560, Armor = 34559, JadeHelm = 34558, JadeArmor = 34536, TideHelm = 21852, TideCape = 21853, TideArmor = 21851, TideHelmSkin = 32008, TideCapeSkin = 32009, TideArmorSkin = 32007, HelmSkin = 32004, CapeSkin = 32002, ArmorSkin = 32003, JadeHelmSkin = 32006, JadeArmorSkin = 32005, RealCape = 958, RealCapeSkin = 2004, RealCapeSlot = 7;
 
     /// <summary>What a costume has to cover, seen from every side. Thorax is the chest and the neck as one, which most poses draw instead of Torse.</summary>
     private static readonly string[] Body =
@@ -56,13 +56,14 @@ public sealed class WornDrawingsTests : IDisposable
         Assert.Contains(RealCapeSkin, CharacterLookBuilder.SemanticMapLook(session, character).Skins);
         var bonuses = Equipment.Bonuses(session).OrderBy(b => b.Key).ToList();
 
-        foreach (int gid in new[] { Helm, OpenHelm, Cape, Armor, JadeHelm, JadeArmor })
+        foreach (int gid in new[] { Helm, Cape, Armor, JadeHelm, JadeArmor, TideHelm, TideCape, TideArmor })
         {
             Assert.True(CosmeticCollection.Takes(gid));
             Assert.NotNull(CosmeticCollection.Add(Account, gid, ""));
         }
-        // The armor's template and the open helm's came as shields, and the dragon's as pets: they go where their own type says.
-        Assert.Equal(Cosmetics.SlotHat, Cosmetics.SlotOf(OpenHelm));
+        // Tidewarden's templates were markers of an event, in no list of garments.
+        Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(TideHelm), Cosmetics.SlotOf(TideCape), Cosmetics.SlotOf(TideArmor)));
+        // The armor's template and the helm's came as shields, and the dragon's as pets: they go where their own type says.
         Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCostume), (Cosmetics.SlotOf(JadeHelm), Cosmetics.SlotOf(JadeArmor)));
         Assert.Equal((Cosmetics.SlotHat, Cosmetics.SlotCape, Cosmetics.SlotCostume), (Cosmetics.SlotOf(Helm), Cosmetics.SlotOf(Cape), Cosmetics.SlotOf(Armor)));
         Wardrobe.Wear(id, Cosmetics.SlotHat, Helm * 1000L, Helm);
@@ -74,17 +75,19 @@ public sealed class WornDrawingsTests : IDisposable
         Assert.Contains(CapeSkin, skins);
         Assert.Contains(ArmorSkin, skins);
         Assert.DoesNotContain(RealCapeSkin, skins);
-        Wardrobe.Wear(id, Cosmetics.SlotHat, OpenHelm * 1000L, OpenHelm);
-        skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
-        Assert.Contains(OpenHelmSkin, skins);
-        Assert.DoesNotContain(HelmSkin, skins);
         Wardrobe.Wear(id, Cosmetics.SlotHat, JadeHelm * 1000L, JadeHelm);
         Wardrobe.Wear(id, Cosmetics.SlotCostume, JadeArmor * 1000L, JadeArmor);
         skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
         Assert.Contains(JadeHelmSkin, skins);
         Assert.Contains(JadeArmorSkin, skins);
-        Assert.DoesNotContain(OpenHelmSkin, skins);
+        Assert.DoesNotContain(HelmSkin, skins);
         Assert.DoesNotContain(ArmorSkin, skins);
+        // The cape after the armor, or the armor would take the clasp away from it.
+        Wardrobe.Wear(id, Cosmetics.SlotHat, TideHelm * 1000L, TideHelm);
+        Wardrobe.Wear(id, Cosmetics.SlotCape, TideCape * 1000L, TideCape);
+        Wardrobe.Wear(id, Cosmetics.SlotCostume, TideArmor * 1000L, TideArmor);
+        skins = CharacterLookBuilder.SemanticMapLook(session, character).Skins;
+        Assert.Equal([TideHelmSkin, TideArmorSkin, TideCapeSkin], skins.Where(s => s >= 32_000));
         Assert.Equal(bonuses, Equipment.Bonuses(session).OrderBy(b => b.Key).ToList());
     }
 
@@ -106,8 +109,9 @@ public sealed class WornDrawingsTests : IDisposable
             Assert.Equal(names.Count, names.Distinct().Count());
             Assert.Empty(expected.Except(names));
             // Some poses of the body have a drawing of their own (BrasD_B, PiedGC): a costume may have those too.
-            // An open helm has its dark inside as well, which the game draws behind the face.
-            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count(n => !n.StartsWith("ChapeauB_")));
+            // An open helm has its dark inside as well, which the game draws behind the face,
+            // and a cape may have a wrap and a clasp before the chest.
+            if (item.Type != 199) Assert.Equal(expected.Count(), names.Count(n => !n.StartsWith("ChapeauB_") && !(item.Type == 247 && n.StartsWith("Cole_"))));
             foreach (var part in parts)
             {
                 var at = part.GetProperty("at").EnumerateArray().Select(n => n.GetDouble()).ToArray();
@@ -165,6 +169,30 @@ public sealed class WornDrawingsTests : IDisposable
     public void A_skin_the_client_cannot_have_is_refused(int type, int skin)
         => Assert.Throws<InvalidDataException>(() => AscendiaItems.Parse(
             $$"""{"items":[{"id":1,"name":"a","description":"b","type":{{type}},"level":1,"picture":"c","skin":{{skin}}}]}"""));
+
+    [Fact]
+    public void Whoever_has_or_wears_one_that_is_gone_gets_what_it_became()
+    {
+        string text = File.ReadAllText(Paths.ContentFile(AscendiaItems.File));
+        var gone = Assert.Single(AscendiaItems.ParseGone(text, _items));
+        Assert.Equal(Helm, gone.Now);
+        using var db = new SqliteConnection("Data Source=:memory:");
+        db.Open();
+        const string garment = """{"Garments":[{"Slot":10,"Uid":@000,"Gid":@,"Hidden":false}]}""";
+        Run("CREATE TABLE CharacterItems (Uid INTEGER, Gid INTEGER); CREATE TABLE AccountCosmetics (AccountId INTEGER, Uid INTEGER, Gid INTEGER);" +
+            "CREATE TABLE CharacterAppearance (CharacterId INTEGER, Slot INTEGER, Uid INTEGER, Gid INTEGER); CREATE TABLE CharacterOutfits (Look TEXT);" +
+            $"INSERT INTO CharacterItems VALUES (1, {gone.Id}), (2, {Helm}), (3, {Armor});" +
+            $"INSERT INTO AccountCosmetics VALUES (1, 4, {gone.Id}), (1, 5, {Helm}), (2, 6, {gone.Id});" +
+            $"INSERT INTO CharacterAppearance VALUES (1, 10, {gone.Id}000, {gone.Id}), (1, 23, {Armor}000, {Armor});" +
+            $"INSERT INTO CharacterOutfits VALUES ('{garment.Replace("@", gone.Id.ToString())}');");
+        for (int start = 0; start < 2; start++) AscendiaItems.Replace(db, gone);
+        Assert.Equal($"1:{Helm},2:{Helm},3:{Armor}", Run("SELECT group_concat(Uid || ':' || Gid) FROM CharacterItems;"));
+        Assert.Equal($"5:{Helm},6:{Helm}", Run("SELECT group_concat(Uid || ':' || Gid) FROM AccountCosmetics;"));
+        Assert.Equal($"{Helm}000:{Helm},{Armor}000:{Armor}", Run("SELECT group_concat(Uid || ':' || Gid) FROM CharacterAppearance;"));
+        Assert.Equal(garment.Replace("@", Helm.ToString()), Run("SELECT Look FROM CharacterOutfits;"));
+
+        object? Run(string sql) { using var c = db.CreateCommand(); c.CommandText = sql; return c.ExecuteScalar(); }
+    }
 
     [Fact]
     public void A_template_without_a_name_gets_one_and_loses_it_again()
