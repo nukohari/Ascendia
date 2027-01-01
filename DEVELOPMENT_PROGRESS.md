@@ -788,3 +788,13 @@ The log showed no error that affected play. The client's one unrecognized reques
 3. Find out why the chat stops showing messages after "change character".
 4. See phase 8 in the client, then phase 9, in the order of [TODO.md](TODO.md).
 5. `ascendia/phase-1` has not been merged into `main`.
+
+## Dofus frozen when it is closed
+
+Reported by the owner on 2026-12-31. Windows recorded a freeze, not a crash. When it is closed the client sends its last error reports
+(Sentry 4.13.0) and should wait 2 seconds at most, but it cannot give up on a connection already being made. The mod sent those connections to the
+game server, which never answers them and lets go after 15 seconds each. Unsent reports also piled up and were tried again at every start.
+
+`JondoFix/ErrorReports.cs` closes the reporter as the game starts, and its connections go to a port nobody answers. Tried outside the game
+with the same version of Sentry and a server that never answers: closing waited 15 seconds in three runs of four, and none with the reporter
+closed early. **Not seen in the real client yet.** The log should say "The game's error reporter is closed", and end with "Preferences Saved!".
