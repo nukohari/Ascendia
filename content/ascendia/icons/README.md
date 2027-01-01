@@ -19,6 +19,13 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `dungeon_filter.png`, `dungeon_key.png`, `dungeon_trophy.png`, `dungeon_done.png` | 64 x 64, transparent | The dungeon window's small pictures. Drawn for Ascendia |
 | `dungeon_level.png`, `dungeon_place.png`, `dungeon_keeper.png` | 64 x 64, transparent | Level, entrance and guardian, from the owner's picture |
 | `screens.png` | 256 x 256, transparent | The button that moves the game's panels to another screen. Drawn for Ascendia |
+| `challenges.png` | 256 x 256, transparent | The button of the Challenge Center. Drawn for Ascendia |
+| `season_trials.png` | 2139 x 452 | Behind the name of the test season in the Ascension Pass, from the dungeon window's picture. A season names its own in `artwork`; keep the middle quiet, the words stand there |
+| `pass_tab.png`, `pass_daily.png`, `pass_weekly.png`, `pass_lock.png`, `pass_clock.png`, `pass_premium.png`, `pass_reward.png` | 64 x 64, transparent | The small pictures of the Challenge Center. Drawn for Ascendia |
+| `pass_kamas.png`, `pass_title.png`, `pass_emote.png`, `pass_crystal.png` | 128 x 128, transparent | Rewards that are not items, and the crystal of its messages. Drawn for Ascendia |
+| `task_*.png` (`monsters`, `bosses`, `ascended`, `dungeons`, `fights`, `pvp`, `crafts`, `dailies`) | 64 x 64, transparent | The kinds of challenge, by the `type` they have in `challenge_pools.json`. Drawn for Ascendia |
+| `pass_card.png`, `pass_card_hover.png`, `pass_card_open.png`, `pass_card_off.png`, `pass_card_milestone.png`, `pass_tab_on.png`, `pass_tab_off.png` | 72 x 72, edges of 28 | The cards of the track and the challenges: as they are, under the mouse, ready to claim, done, and at a milestone; and the tabs |
+| `potion_xp_30.png`, `potion_xp_60.png`, `potion_drop_30.png`, `potion_drop_60.png` | 256 x 256, transparent | The double experience and double drop potions; the dial says how long. Drawn for Ascendia |
 | `menu_box.png` | twice the size the game's log gives for the menu bar | The box behind the buttons |
 | `menu_tile.png` | 64 x 64 | The square behind each button |
 | `menu_tile_open.png`, `menu_tile_hover.png` | 64 x 64 | The same while its window is open, and under the mouse |
