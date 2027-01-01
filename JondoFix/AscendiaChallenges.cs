@@ -255,7 +255,7 @@ namespace JondoFix
                 one.style.marginLeft = new StyleLength(10f);
                 one.style.flexShrink = new StyleFloat(0f);
                 potions.Add(one);
-                DungeonIcon(one, boost.GetProperty("kind").GetString() == "xp" ? "potion_xp_60" : "potion_drop_60", 26f, 4f);
+                DungeonIcon(one, boost.GetProperty("kind").GetString() == "experience" ? "potion_xp_60" : "potion_drop_60", 26f, 4f);
                 Clock(one, "", boost.GetProperty("left").GetDouble(), 14f, Color.white);
             }
         }
