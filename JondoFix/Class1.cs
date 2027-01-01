@@ -790,6 +790,7 @@ namespace JondoFix
         {
             // The test harness's pointer and keyboard, when the client was started for it.
             TestInput.Tick();
+            ErrorReports.Tick();
             NativeShop.Tick();
 
             // The monster group tooltip's loot and achievements, as the server answers them.
@@ -1068,6 +1069,12 @@ namespace JondoFix
             if (JondoFixMod.UseLocalRedirect)
             {
                 MelonLogger.Msg($"[JondoFix] TcpClient connecting to: {hostname}:{port}");
+                if (ErrorReports.IsTheirs(hostname))
+                {
+                    hostname = "127.0.0.1";
+                    port = ErrorReports.Nowhere;
+                    return;
+                }
                 if (hostname != null && (hostname.Contains("ankama") || port == Jondo.Unity.Launcher.ClientPorts.OfficialGame || port == Jondo.Unity.Launcher.ClientPorts.OfficialGameTls))
                 {
                     MelonLogger.Msg($"[JondoFix] Redirecting TcpClient to Localhost:{Jondo.Unity.Launcher.ClientPorts.Game}!");
@@ -1104,6 +1111,12 @@ namespace JondoFix
             if (JondoFixMod.UseLocalRedirect)
             {
                 MelonLogger.Msg($"[JondoFix] TcpClient.ConnectAsync to: {host}:{port}");
+                if (ErrorReports.IsTheirs(host))
+                {
+                    host = "127.0.0.1";
+                    port = ErrorReports.Nowhere;
+                    return;
+                }
                 if (host != null && (host.Contains("ankama") || port == Jondo.Unity.Launcher.ClientPorts.OfficialGame || port == Jondo.Unity.Launcher.ClientPorts.OfficialGameTls))
                 {
                     MelonLogger.Msg($"[JondoFix] Redirecting TcpClient.ConnectAsync to Localhost:{Jondo.Unity.Launcher.ClientPorts.Game}!");
@@ -1122,6 +1135,12 @@ namespace JondoFix
             if (JondoFixMod.UseLocalRedirect)
             {
                 MelonLogger.Msg($"[JondoFix] TcpClient.BeginConnect to: {host}:{port}");
+                if (ErrorReports.IsTheirs(host))
+                {
+                    host = "127.0.0.1";
+                    port = ErrorReports.Nowhere;
+                    return;
+                }
                 if (host != null && (host.Contains("ankama") || port == Jondo.Unity.Launcher.ClientPorts.OfficialGame || port == Jondo.Unity.Launcher.ClientPorts.OfficialGameTls))
                 {
                     MelonLogger.Msg($"[JondoFix] Redirecting TcpClient.BeginConnect to Localhost:{Jondo.Unity.Launcher.ClientPorts.Game}!");
