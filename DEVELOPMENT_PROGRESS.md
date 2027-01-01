@@ -687,6 +687,19 @@ The owner's wish of 2026-12-24: Ascendia keeps the original game and its own fea
 - Not changed: characters made before keep their kamas, points, gear and coins. The game's own shop still takes coins or ogrines.
 - What JondoEmu had to fill in for the original game (dialogues, quest objectives, positions, monster groups) stays.
 
+## The Challenge Center and the Ascension Pass
+
+Asked for by the owner on 2027-01-01; on `claude/project-thread-bilec1`. Everything about it, with its settings, commands, tables and
+open points, is in [docs/ascendia/ASCENSION_PASS.md](docs/ascendia/ASCENSION_PASS.md).
+
+- A season of 60 days and 50 tiers per account, daily and weekly challenges, a dungeon of the day, a free track and a premium track of
+  cosmetics only, granted by an administrator. Seasons are files and commands, not code.
+- The Season of Trials, a test season, begins by itself at the first start with this version.
+- Four potions of double experience and double drop, 30 minutes and 1 hour (`Ascendia/AscendiaBoosts.cs`).
+- What changed in what was there: fights, workshops and item use tell the pass what happened; experience and drops count the potions; the
+  appearance window counts what the account unlocked; titles of a season are not offered until earned; monster groups an administrator
+  places are marked (`Arranged`), and so are fights won with an administrator's powers.
+
 ## Test results
 
 Except where noted, these were run on Linux (Ubuntu 24.04, .NET SDK 10.0.116) on 2026-12-23.

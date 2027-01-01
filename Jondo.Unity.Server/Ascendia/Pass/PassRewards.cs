@@ -91,9 +91,15 @@ namespace Jondo.Unity.Server.Ascendia
             try { await ShowAsync(me, given, stacks); }
             catch (Exception ex) { Console.WriteLine($"[Ascendia] {character} was given its rewards and could not be shown them: {ex.Message}"); }
 
-            string what = string.Join(", ", given.Claims.SelectMany(c => c.Rewards).GroupBy(r => (r.Type, r.Id, r.Bound)).Select(g => Say(g.First() with { Count = g.Sum(r => r.Count) })));
+            // The server's names of the game's items are in Spanish, and the window puts the client's own in place of {item:id}.
+            var each = given.Claims.SelectMany(c => c.Rewards).GroupBy(r => (r.Type, r.Id, r.Bound)).Select(g => g.First() with { Count = g.Sum(r => r.Count) })
+                .Select(r => Say(r.Type is "item" or "cosmetic" && r.Name.Length == 0 && AscendiaItems.NameOf(r.Id) == null ? r with { Name = $"{{item:{r.Id}}}" } : r)).ToList();
+            string what = each.Count <= ToldAtOnce ? string.Join(", ", each) : $"{string.Join(", ", each.Take(ToldAtOnce - 1))} and {each.Count - ToldAtOnce + 1} more rewards";
             return $"You have received {what}." + (given.Full ? " Your bag is full: the rest stays here until you have room for it." : "");
         }
+
+        /// <summary>How many rewards of a claim are named in the one line the window has for it.</summary>
+        private const int ToldAtOnce = 4;
 
         /// <summary>The bag's changes of a transaction whose first part says what they are; null, with nothing changed, when it says none can be.</summary>
         private static IReadOnlyList<AscensionShards.Stack>? Within(long character, Func<SqliteTransaction, List<AscensionShards.Move>?> first)

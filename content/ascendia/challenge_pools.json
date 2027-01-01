@@ -14,7 +14,7 @@
   ],
   "daily": [
     {"id": "hunt", "type": "monsters", "text": "Defeat {goal} monsters", "goal": 15, "goals": {"50": 25, "100": 35}, "weight": 14},
-    {"id": "hunt-region", "type": "monsters", "text": "Defeat {goal} monsters in {region}", "goal": 10, "goals": {"60": 15, "120": 20}, "region": true, "weight": 12},
+    {"id": "hunt-region", "type": "monsters", "text": "Defeat {goal} monsters around {region}", "goal": 10, "goals": {"60": 15, "120": 20}, "region": true, "weight": 12},
     {"id": "clear-dungeon", "type": "dungeons", "text": "Complete a dungeon", "goal": 1, "fromLevel": 15, "weight": 14},
     {"id": "clear-two", "type": "dungeons", "text": "Complete {goal} dungeons", "goal": 2, "fromLevel": 100, "weight": 6},
     {"id": "dungeon-awakened", "type": "dungeons", "text": "Complete a dungeon on {difficulty} or harder", "goal": 1, "fromLevel": 50, "difficulty": "awakened", "weight": 8},

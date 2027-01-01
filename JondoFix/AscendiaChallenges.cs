@@ -24,7 +24,7 @@ namespace JondoFix
     internal static partial class AscendiaHud
     {
         private const string Challenges = "challenges";
-        private const float ChallengesWide = 1124f, ChallengesHigh = 800f, TrackLabel = 104f, CardWide = 104f, MilestoneWide = 132f, RewardHigh = 124f;
+        private const float ChallengesWide = 1124f, ChallengesHigh = 800f, TrackLabel = 104f, CardWide = 122f, MilestoneWide = 144f, RewardHigh = 138f;
         private static readonly (string Id, string Name, string Picture)[] PassTabs =
             { ("pass", "Ascension Pass", "pass_tab"), ("daily", "Daily Challenges", "pass_daily"), ("weekly", "Weekly Challenges", "pass_weekly"), ("featured", "Featured Dungeon", "dungeons") };
         private static readonly Color Ice = new Color(0.56f, 0.90f, 1f), Ready = new Color(0.37f, 0.88f, 0.56f), ReadyGround = new Color(0.07f, 0.29f, 0.24f), Quiet = new Color(0.56f, 0.66f, 0.74f);
@@ -100,7 +100,7 @@ namespace JondoFix
                                 Place();
                                 return;
                             }
-                            string said = root.GetProperty("said").GetString() ?? "";
+                            string said = Regex.Replace(root.GetProperty("said").GetString() ?? "", "\\{item:(\\d+)\\}", m => KeyName(int.Parse(m.Groups[1].Value)) is { Length: > 0 } name ? name : "an item");
                             if (said.Length > 0 || what.Length > 0) _passSaid = said;
                             _passRevision = root.GetProperty("revision").GetInt32();
                             _passAt = Time.realtimeSinceStartup;
@@ -208,7 +208,7 @@ namespace JondoFix
         {
             if (_passFoot == null) return;
             _passFoot.Clear();
-            Centred(_passFoot, _passDoing ? "One moment..." : _passSaid, 14f, Gold);
+            Cut(Centred(_passFoot, _passDoing ? "One moment..." : _passSaid, 14f, Gold));
         }
 
         private static void DrawPassTabs(VisualElement into, JsonElement all, bool any)
@@ -497,7 +497,7 @@ namespace JondoFix
             var choose = Grown(place);
             choose.pickingMode = PickingMode.Position;
             choose.style.alignItems = new StyleEnum<Align>(Align.Center);
-            choose.style.paddingTop = new StyleLength(open ? 9f : 14f);
+            choose.style.paddingTop = new StyleLength(9f);
             OnPress(choose, () =>
             {
                 _passTier = number;
@@ -510,7 +510,7 @@ namespace JondoFix
             pictures.pickingMode = PickingMode.Ignore;
             pictures.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             choose.Add(pictures);
-            float size = rewards.Count > 1 ? 50f : milestone ? 66f : 58f;
+            float size = rewards.Count > 1 ? 50f : 56f;
             foreach (var reward in rewards.Take(2))
             {
                 var picture = PassPicture(reward, size);
@@ -520,13 +520,17 @@ namespace JondoFix
             int count = rewards[0].GetProperty("count").GetInt32();
             string type = rewards[0].GetProperty("type").GetString();
             string name = rewards.Count > 1 ? $"{rewards.Count} rewards" : type == "item" && count > 1 ? $"{count} x {PassName(rewards[0])}" : PassName(rewards[0]);
+            float wide = (milestone ? MilestoneWide : CardWide) - 10f;
             var words = new VisualElement();
             words.pickingMode = PickingMode.Ignore;
-            words.style.width = new StyleLength((milestone ? MilestoneWide : CardWide) - 18f);
-            words.style.marginTop = new StyleLength(rewards.Count > 1 ? 6f : 3f);
+            words.style.width = new StyleLength(wide);
+            words.style.flexGrow = new StyleFloat(1f);
+            words.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             choose.Add(words);
-            var line = Centred(words, name, 12.5f, state == "claimed" ? Quiet : Color.white, true);
-            Cut(line);
+            // Two lines of it, and what is left of a longer one ends in dots.
+            var lines = Broken(name, 12f, wide, true);
+            if (lines.Count > 2) lines = new List<string> { lines[0], string.Join(" ", lines.Skip(1)) };
+            foreach (string part in lines) Cut(Centred(words, part, 12f, state == "claimed" ? Quiet : Color.white, true));
 
             if (open)
             {
@@ -552,8 +556,8 @@ namespace JondoFix
                 foot.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
                 foot.style.marginBottom = new StyleLength(5f);
                 place.Add(foot);
-                DungeonIcon(foot, state == "claimed" ? "dungeon_done" : state == "premium" ? "pass_premium" : "pass_lock", 15f, 5f);
-                Line(foot, PassStateName(state), 12.5f, state == "claimed" ? Good : state == "premium" ? Gold : Quiet);
+                DungeonIcon(foot, state == "claimed" ? "dungeon_done" : state == "premium" ? "pass_premium" : "pass_lock", 14f, 4f);
+                Line(foot, PassStateName(state), 11f, state == "claimed" ? Good : state == "premium" ? Gold : Quiet);
             }
             var edge = new VisualElement();
             edge.pickingMode = PickingMode.Ignore;
@@ -851,7 +855,8 @@ namespace JondoFix
             card.style.overflow = new StyleEnum<Overflow>(Overflow.Hidden);
             Framed(card, Deep, Edge, 8f);
             var hall = new VisualElement();
-            hall.style.height = new StyleLength(300f);
+            // As high as the picture is for its width, or its ring would not be round.
+            hall.style.height = new StyleLength(328f);
             hall.style.flexShrink = new StyleFloat(0f);
             AscendiaArt.Back(hall, "dungeon_hall", Raised);
             card.Add(hall);
@@ -867,8 +872,8 @@ namespace JondoFix
 
             var inside = Grown(card);
             inside.style.paddingLeft = inside.style.paddingRight = new StyleLength(18f);
-            inside.style.paddingTop = new StyleLength(10f);
-            inside.style.paddingBottom = new StyleLength(14f);
+            inside.style.paddingTop = new StyleLength(8f);
+            inside.style.paddingBottom = new StyleLength(10f);
             inside.style.justifyContent = new StyleEnum<Justify>(Justify.SpaceBetween);
             var facts = PassFacts(inside);
             Fact(facts, "dungeon_level", "Recommended level", it.GetProperty("level").GetInt32().ToString(CultureInfo.InvariantCulture), 0.7f, false);
@@ -879,7 +884,7 @@ namespace JondoFix
             Fact(more, "dungeon_key", "To go in", it.GetProperty("door").GetString(), 1.2f, false);
             Fact(more, "task_fights", "Difficulty", $"Any counts. Yours: {it.GetProperty("difficulty").GetString()}", 1f, true);
 
-            var reward = Box(inside, 58f);
+            var reward = Box(inside, 52f);
             reward.style.paddingLeft = new StyleLength(14f);
             reward.style.paddingRight = new StyleLength(14f);
             Framed(reward, done ? ReadyGround : new Color(0.16f, 0.13f, 0.06f), done ? Ready : Gold, 7f);
@@ -890,7 +895,7 @@ namespace JondoFix
             PassXp(reward, xp, done);
 
             var go = new VisualElement();
-            go.style.height = new StyleLength(48f);
+            go.style.height = new StyleLength(44f);
             go.style.flexShrink = new StyleFloat(0f);
             go.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             Light(go, "button", new Color(0.42f, 0.33f, 0.14f, 1f), "button_hover", new Color(0.56f, 0.44f, 0.18f, 1f));
@@ -902,7 +907,7 @@ namespace JondoFix
         private static VisualElement PassFacts(VisualElement into)
         {
             var facts = AdminItemsUi.Row();
-            facts.style.height = new StyleLength(54f);
+            facts.style.height = new StyleLength(50f);
             facts.style.flexShrink = new StyleFloat(0f);
             Framed(facts, Raised, Edge, 6f);
             into.Add(facts);

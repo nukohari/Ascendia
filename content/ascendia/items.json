@@ -29,11 +29,11 @@
     { "id": 21843, "name": "Kabaal Card",               "type": 15, "level": 200, "picture": "card_infernal", "monster": 6654,
       "description": "Won now and then from Kabaal, at his ritual. Dorrin combines the cards of Crocabulia, War and Kabaal into an Infernal Dofus." },
 
-    { "id": 21167, "name": "Double XP Potion (30 minutes)", "type": 12, "level": 1, "picture": "potion_xp_30", "plain": true,
+    { "id": 21167, "name": "Double XP Potion (30 min)", "type": 12, "level": 1, "picture": "potion_xp_30", "plain": true,
       "description": "Doubles the experience your fights give for 30 minutes. Another one adds its time to what is left." },
     { "id": 21417, "name": "Double XP Potion (1 hour)", "type": 12, "level": 1, "picture": "potion_xp_60", "plain": true,
       "description": "Doubles the experience your fights give for an hour. Another one adds its time to what is left." },
-    { "id": 23107, "name": "Double Drop Potion (30 minutes)", "type": 12, "level": 1, "picture": "potion_drop_30", "plain": true,
+    { "id": 23107, "name": "Double Drop Potion (30 min)", "type": 12, "level": 1, "picture": "potion_drop_30", "plain": true,
       "description": "Doubles the chance of every drop of your fights for 30 minutes. Another one adds its time to what is left." },
     { "id": 25022, "name": "Double Drop Potion (1 hour)", "type": 12, "level": 1, "picture": "potion_drop_60", "plain": true,
       "description": "Doubles the chance of every drop of your fights for an hour. Another one adds its time to what is left." },
