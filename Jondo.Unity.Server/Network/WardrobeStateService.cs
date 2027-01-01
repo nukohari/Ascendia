@@ -20,7 +20,7 @@ internal sealed class WardrobeStateService(IWardrobeStateBackend backend, Wardro
     internal async Task SendOwnedAsync(GameSession owner)
     {
         using var context = SessionContext.Push(owner);
-        var owned = backend.Owned();
+        var owned = Offered(backend.Owned(), owner.CharacterId);
         await owner.SendAsync(owned);
         await owner.SendAsync(backend.Cosmetics(owner.AccountId));
         var character = backend.Character(owner.CharacterId);
@@ -33,6 +33,13 @@ internal sealed class WardrobeStateService(IWardrobeStateBackend backend, Wardro
         await AnnounceAsync(owner);
         Console.WriteLine($"[Appearances] {owned.Titles.Count} titles and {owned.Ornaments.Count} ornaments offered.");
     }
+
+    /// <summary>What a character is offered: all there is, but for the titles of the Ascension Pass it has not earned.</summary>
+    internal static TitlesAndOrnamentsEvent OwnedBy(long characterId) => Offered(WardrobeMessages.Owned(Titles.All, Titles.AllOrnaments), characterId);
+
+    private static TitlesAndOrnamentsEvent Offered(TitlesAndOrnamentsEvent all, long characterId)
+        => all.Titles.All(title => Ascendia.PassRewards.MayWear(characterId, title)) ? all
+            : all with { Titles = all.Titles.Where(title => Ascendia.PassRewards.MayWear(characterId, title)).ToArray() };
 
     // Both an equipment change and removal of a worn cosmetic refresh the owner's selections.
     internal static async Task RefreshSelectionsAsync(GameSession owner)

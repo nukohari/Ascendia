@@ -1,5 +1,5 @@
 {
-  "comment": "Ascendia's own items. The client can only show items it has a template for, so each takes the place of one the game left unused: 'id' is that template (here, markers of the 15th anniversary event of 2019, which nothing gives or asks for). The server rewrites the template at each start and JondoFix does the same in the client, from this file. 'type' is the client's item type (15, miscellaneous resource: bank, trade and the resources marketplace). 'picture' is a PNG in content/ascendia/icons. 'monster', on a boss's card, is whose picture the client draws over it, out of its own files. 'skin' is for what is worn in the appearance window (types 246, hat, 247, cape, and 199, costume; any unused template will do, whatever its type was): its drawings are content/ascendia/worn/<skin>.png and .json.",
+  "comment": "Ascendia's own items. The client can only show items it has a template for, so each takes the place of one the game left unused: 'id' is that template (here, markers of the 15th anniversary event of 2019, which nothing gives or asks for). The server rewrites the template at each start and JondoFix does the same in the client, from this file. 'type' is the client's item type (15, miscellaneous resource: bank, trade and the resources marketplace). 'picture' is a PNG in content/ascendia/icons. 'monster', on a boss's card, is whose picture the client draws over it, out of its own files. 'plain' takes away what the template gave when it was used: the four potions are the experience potions of the Temporis servers, whose use is boosts.json's here. 'skin' is for what is worn in the appearance window (types 246, hat, 247, cape, and 199, costume; any unused template will do, whatever its type was): its drawings are content/ascendia/worn/<skin>.png and .json.",
   "commentBecame": "Items of ours that are gone, and what whoever has or wears one gets in its place at the next start. 34561 was the Empty Celestial Helm.",
   "items": [
     { "id": 21829, "name": "Common Ascension Shard",    "type": 15, "level": 1, "picture": "shard_common",
@@ -28,6 +28,15 @@
       "description": "Won now and then from War, on the Blood Throne or in the Eliocalypse Storm. Dorrin combines the cards of Crocabulia, War and Kabaal into an Infernal Dofus." },
     { "id": 21843, "name": "Kabaal Card",               "type": 15, "level": 200, "picture": "card_infernal", "monster": 6654,
       "description": "Won now and then from Kabaal, at his ritual. Dorrin combines the cards of Crocabulia, War and Kabaal into an Infernal Dofus." },
+
+    { "id": 21167, "name": "Double XP Potion (30 minutes)", "type": 12, "level": 1, "picture": "potion_xp_30", "plain": true,
+      "description": "Doubles the experience your fights give for 30 minutes. Another one adds its time to what is left." },
+    { "id": 21417, "name": "Double XP Potion (1 hour)", "type": 12, "level": 1, "picture": "potion_xp_60", "plain": true,
+      "description": "Doubles the experience your fights give for an hour. Another one adds its time to what is left." },
+    { "id": 23107, "name": "Double Drop Potion (30 minutes)", "type": 12, "level": 1, "picture": "potion_drop_30", "plain": true,
+      "description": "Doubles the chance of every drop of your fights for 30 minutes. Another one adds its time to what is left." },
+    { "id": 25022, "name": "Double Drop Potion (1 hour)", "type": 12, "level": 1, "picture": "potion_drop_60", "plain": true,
+      "description": "Doubles the chance of every drop of your fights for an hour. Another one adds its time to what is left." },
 
     { "id": 34590, "name": "Celestial Helm",            "type": 246, "level": 1, "picture": "celestial_helm", "skin": 32004,
       "description": "A horned helm of blue steel and gold with a star on its brow, open on the face of whoever wears it. It is worn in the appearance window, over any hat, and gives nothing but its looks." },

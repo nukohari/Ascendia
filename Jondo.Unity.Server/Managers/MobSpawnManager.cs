@@ -249,6 +249,9 @@ namespace Jondo.Unity.Server.Managers
 
             /// <summary>A quest supplied the whole group, including the companions.</summary>
             public bool QuestSpawn { get; set; }
+
+            /// <summary>An administrator put it there by hand.</summary>
+            public bool Arranged { get; set; }
             public int CellId { get; set; }
 
             /// <summary>Which way it faces, 1 to 7. Generated ones face south-east.</summary>

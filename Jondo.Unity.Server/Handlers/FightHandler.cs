@@ -126,6 +126,7 @@ namespace Jondo.Unity.Server.Handlers
             // is unnecessary since both packets hand out the same number; it stays for outside callers.
             fight.DefenderLeaderId = mobGroup.MobId;
             fight.PlayerTurn = mobGroup.PlayerTurn;
+            fight.Arranged = mobGroup.Arranged;
 
             // THE PLACEMENT CELLS COME FROM GetFightWalkable, not from the seeding filter.
             //
@@ -5725,6 +5726,9 @@ namespace Jondo.Unity.Server.Handlers
                 return;
             }
 
+            // What an administrator's spell wins counts for no challenge of the Ascension Pass.
+            if (spell != 0 && Managers.AdminSpells.IsAdministrative(spell)) fight.Arranged = true;
+
             var limites = dreamGrade > 0 ? LimitesDeGrado(spell, dreamGrade) : LimitesDelQueLanza(caster, spell);
             int cost = limites.Cost, spellLevel = limites.LevelId, grade = limites.Grade;
 
@@ -6666,6 +6670,7 @@ namespace Jondo.Unity.Server.Handlers
                 if (!fight.SigueVivo(team)) { result = ForceWinResult.NoLivingAlly; return; }
                 using var context = SessionContext.Push(session);
                 PararElReloj(fight);
+                fight.Arranged = true;
                 await FinishTeamAsync(stream, fight, team, skipWaves: true);
                 result = ForceWinResult.Started;
             });
@@ -14296,6 +14301,7 @@ namespace Jondo.Unity.Server.Handlers
             SettleControlledParticipants(fight);
             ForgetRewards(fight);
             ForgetSurrenderVotes(fight);
+            Ascendia.PassTracker.FightEnded(fight);
             ChallengeWatcher.Forget(fight);
 
             // And the map: the people drawn again where they came back -- they went off it with

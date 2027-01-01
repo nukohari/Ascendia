@@ -32,6 +32,8 @@ namespace JondoFix
             public int Monster;
             /// <summary>Whether it is worn, with a look of ours (AscendiaWorn).</summary>
             public bool Worn;
+            /// <summary>Whether it loses the effects of the template it took the place of.</summary>
+            public bool Plain;
             public string Name, Description, Picture;
             public ItemData Item;
             public string Address;
@@ -72,7 +74,7 @@ namespace JondoFix
                     Id = item.GetProperty("id").GetInt32(), Type = item.GetProperty("type").GetInt32(), Level = item.GetProperty("level").GetInt32(),
                     Name = item.GetProperty("name").GetString(), Description = item.GetProperty("description").GetString(), Picture = item.GetProperty("picture").GetString(),
                     Monster = item.TryGetProperty("monster", out var monster) ? monster.GetInt32() : 0,
-                    Worn = item.TryGetProperty("skin", out _),
+                    Worn = item.TryGetProperty("skin", out _), Plain = item.TryGetProperty("plain", out var plain) && plain.GetBoolean(),
                 });
             return items;
         }
@@ -132,6 +134,8 @@ namespace JondoFix
                 // Some came as pets, whose look is a creature.
                 item.appearanceId = 0;
             }
+            // What the template gave when it was used: the tooltip would go on telling it.
+            if (own.Plain) item.possibleEffects = new Il2CppSystem.Collections.Generic.List<Il2CppCore.DataCenter.Metadata.Effect.EffectInstanceData>();
             var remembered = item.m_memoizedValues;
             if (remembered != null) remembered.type = ItemTypeData.GetItemTypeById((uint)own.Type);
         }

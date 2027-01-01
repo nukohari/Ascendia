@@ -148,11 +148,19 @@ namespace Jondo.Unity.Server.Ascendia
         /// <summary>The same for items that carry something, such as being bound to their character.</summary>
         internal static IReadOnlyList<Stack>? Change(long characterId, IEnumerable<Move> by, Func<SqliteTransaction, bool>? also = null)
         {
-            var stacks = new List<Stack>();
             using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
             db.Open();
             using var transaction = db.BeginTransaction(deferred: false);
-            using var command = db.CreateCommand();
+            if (Change(transaction, characterId, by) is not { } stacks || also?.Invoke(transaction) == false) return null;
+            transaction.Commit();
+            return stacks;
+        }
+
+        /// <summary>The same inside somebody else's transaction, which has to be given up when the answer is null.</summary>
+        internal static IReadOnlyList<Stack>? Change(SqliteTransaction transaction, long characterId, IEnumerable<Move> by)
+        {
+            var stacks = new List<Stack>();
+            using var command = transaction.Connection!.CreateCommand();
             command.Transaction = transaction;
             foreach (var (gid, quantity, effects, apart, only) in by)
             {
@@ -198,8 +206,6 @@ namespace Jondo.Unity.Server.Ascendia
                     else Write(update, stack.Uid, stack.Quantity - taken, stack.Effects);
                 }
             }
-            if (also?.Invoke(transaction) == false) return null;
-            transaction.Commit();
             return stacks;
         }
     }

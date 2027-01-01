@@ -62,6 +62,13 @@ namespace Jondo.Unity.Server.Managers
         /// </summary>
         public static Task SendListAsync(GameSession session) => EmoteOwnershipService.SendSnapshotAsync(session);
 
+        /// <summary>Whether the game has that emote.</summary>
+        internal static bool Exists(int emoteId)
+        {
+            Load();
+            return _book?.Of(emoteId) != null;
+        }
+
         /// <summary>Whether that emote is an aura, worn rather than played.</summary>
         public static bool IsAura(int emoteId) => _book?.Of(emoteId)?.Aura == true;
 

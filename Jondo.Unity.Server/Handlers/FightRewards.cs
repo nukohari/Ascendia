@@ -196,7 +196,8 @@ namespace Jondo.Unity.Server.Handlers
                 var perfect = new List<RandomLoot.Drop>();
                 var own = new Dictionary<int, int>();
                 if (dream != null) using (SessionContext.Push(session)) loot = DreamLootOf(fight, dream);
-                else using (SessionContext.Push(session)) loot = RollLoot(fight, Ascendia.DungeonGroups.Raised(extra, group.Drops), perfect, own);
+                else using (SessionContext.Push(session)) loot = RollLoot(fight,
+                    Ascendia.DungeonGroups.Raised(Ascendia.DungeonGroups.Raised(extra, group.Drops), Ascendia.AscendiaBoosts.PercentOf(fighter.Id, Ascendia.AscendiaBoosts.Drops)), perfect, own);
                 foreach (var (shard, count) in Ascendia.AscensionShards.Roll(fight, TirarPorcentaje))
                     loot[shard] = loot.GetValueOrDefault(shard) + count;
 
@@ -239,6 +240,7 @@ namespace Jondo.Unity.Server.Handlers
                 else if (dream != null)
                     xp = DreamExperienceFor(xp, dream.Difficulty, session.State);
                 xp = ServerSettings.WithBonus(xp, group.Experience);
+                xp = ServerSettings.WithBonus(xp, Ascendia.AscendiaBoosts.PercentOf(fighter.Id, Ascendia.AscendiaBoosts.Experience));
                 xp = Ascendia.WorldDifficulty.Experience(fight, xp);
                 xp = Ascendia.AscensionLevels.Admit(session.State.Experience, xp, Ascendia.AscensionLevels.GivesExperience(fight));
                 // And last, as the client cuts its tooltip: the limit he set on what he earns.

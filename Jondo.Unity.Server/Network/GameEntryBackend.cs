@@ -71,6 +71,7 @@ internal sealed class GameEntryBackend : IGameEntryBackend
         Managers.SpellChoices.LoadFrom(character.Id);
         Managers.Quests.LoadFrom(character.Id);
         Managers.Achievements.LoadFrom(character.Id);
+        Ascendia.PassRewards.GiveTo(session.AccountId, character.Id);
         Managers.Emotes.LoadFrom(character.Id);
         Managers.Equipment.TakeOffReserved(session, Managers.ItemCriteria.Holds);
         session.State.ElementsUsed = DatabaseManager.LoadElementsUsed(character.Id);

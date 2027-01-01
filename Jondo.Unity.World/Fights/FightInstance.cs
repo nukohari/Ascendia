@@ -2052,6 +2052,9 @@ namespace Jondo.Unity.World.Fights
         /// </summary>
         public HashSet<long> Gone { get; } = new HashSet<long>();
 
+        /// <summary>Whether an administrator's powers had a hand in it: it counts for no challenge of the Ascension Pass.</summary>
+        public bool Arranged { get; set; }
+
         /// <summary>The characters whose Ascension Shards of this fight are paid: once each, whoever asks again.</summary>
         public System.Collections.Concurrent.ConcurrentDictionary<long, byte> ShardsPaid { get; } = new();
 

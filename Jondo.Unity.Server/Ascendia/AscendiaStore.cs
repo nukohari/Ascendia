@@ -33,6 +33,10 @@ namespace Jondo.Unity.Server.Ascendia
 
         internal const string FiguresMigration = "20261229-dofus-figures";
 
+        internal const string PassMigration = "20270101-ascension-pass";
+
+        internal const string BoostsMigration = "20270101-ascendia-boosts";
+
         private static readonly ConcurrentDictionary<long, string> _difficulties = new();
 
         /// <summary>Creates the tables once. True when it did.</summary>
@@ -78,7 +82,11 @@ namespace Jondo.Unity.Server.Ascendia
                 // The figures each Ascended Dofus of this world was made with (DofusRefit). The Infernal Dofus's first ones, which
                 // some were made with before anything kept them.
                 "CREATE TABLE AscendiaDofusFigures (Item INTEGER PRIMARY KEY, Ranks TEXT NOT NULL);",
-                $"INSERT INTO AscendiaDofusFigures (Item, Ranks) VALUES (21840, '[{string.Join(",", Enumerable.Range(1, 5).Select(FirstInfernal))}]');");
+                $"INSERT INTO AscendiaDofusFigures (Item, Ranks) VALUES (21840, '[{string.Join(",", Enumerable.Range(1, 5).Select(FirstInfernal))}]');")
+             | Apply(db, PassMigration, PassStore.Tables)
+             | Apply(db, BoostsMigration,
+                // EndsAt in seconds since 1970.
+                "CREATE TABLE CharacterBoosts (CharacterId INTEGER NOT NULL, Kind TEXT NOT NULL, EndsAt INTEGER NOT NULL, PRIMARY KEY (CharacterId, Kind));");
 
         private static string FirstInfernal(int rank) => $"{{\"finalDamage\":{2 * rank},\"vitality\":{100 * rank}," +
             string.Join(",", new[] { "strength", "intelligence", "chance", "agility", "prospecting", "wisdom" }.Select(f => $"\"{f}\":{20 * rank}")) + "}";

@@ -102,6 +102,8 @@ namespace Jondo.Unity.Server.Network
                     case Prefijo + "ascendia/travel": return ConSesion(cuerpo, PlanTravel);
                     case Prefijo + "ascendia/travel/zaap": return ConSesion(cuerpo, cuenta => TravelByZaap(cuerpo, cuenta));
                     case Prefijo + "ascendia/dungeons": return ConSesion(cuerpo, cuenta => Dungeons(cuerpo, cuenta));
+                    case Prefijo + "ascendia/pass": return ConSesion(cuerpo, cuenta => ChallengeCenter(cuerpo, cuenta));
+                    case Prefijo + "ascendia/pass/admin": return ConRol(cuerpo, Roles.Administrador, cuenta => AdministerPass(cuerpo, cuenta));
                     // Its quick-action bar (ControlApiQuickActions.cs).
                     case Prefijo + "ascendia/quick": return ConSesion(cuerpo, cuenta => QuickAction(cuerpo, cuenta));
                     case Prefijo + "ascendia/forge": return ConSesion(cuerpo, cuenta => Forge(cuerpo, cuenta));

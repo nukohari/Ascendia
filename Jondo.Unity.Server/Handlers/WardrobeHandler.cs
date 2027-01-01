@@ -18,7 +18,7 @@ public static class WardrobeHandler
     {
         EnsureDraft(owner.State);
         int title = request.TitleId ?? Wardrobe.None;
-        if (!Titles.HasTitle(title)) return Task.CompletedTask;
+        if (!Titles.HasTitle(title) || !Ascendia.PassRewards.MayWear(owner.CharacterId, title)) return Task.CompletedTask;
         owner.State.WardrobeDraftTitle = title;
         return owner.SendAsync(new OutfitEquipTitleResponse(true), uid);
     }
