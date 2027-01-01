@@ -55,8 +55,8 @@ namespace JondoFix
             ["button"] = 30, ["button_hover"] = 30, ["button_off"] = 30, ["card_chosen"] = 30,
             ["panel"] = 36, ["slot"] = 36, ["slot_chosen"] = 36, ["slot_closed"] = 36,
             ["bar"] = 20, ["bar_full"] = 20,
-            ["pass_card"] = 28, ["pass_card_hover"] = 28, ["pass_card_open"] = 28, ["pass_card_off"] = 28, ["pass_card_milestone"] = 28,
-            ["pass_tab_on"] = 28, ["pass_tab_off"] = 28,
+            ["pass_panel"] = 34, ["pass_panel_gold"] = 34, ["pass_row"] = 34, ["pass_row_over"] = 34, ["pass_row_done"] = 34, ["pass_row_gold"] = 34,
+            ["pass_tab_on"] = 34, ["pass_tab_off"] = 34, ["pass_lane"] = 34, ["pass_lane_premium"] = 34, ["pass_claim"] = 24, ["pass_claim_over"] = 24, ["pass_bar"] = 14, ["pass_fill"] = 14,
         };
 
         /// <summary>A background: its picture, stretched over the element, or the colour.</summary>

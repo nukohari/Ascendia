@@ -20,11 +20,21 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `dungeon_level.png`, `dungeon_place.png`, `dungeon_keeper.png` | 64 x 64, transparent | Level, entrance and guardian, from the owner's picture |
 | `screens.png` | 256 x 256, transparent | The button that moves the game's panels to another screen. Drawn for Ascendia |
 | `challenges.png` | 256 x 256, transparent | The button of the Challenge Center. Drawn for Ascendia |
-| `season_trials.png` | 2139 x 452 | Behind the name of the test season in the Ascension Pass, from the dungeon window's picture. A season names its own in `artwork`; keep the middle quiet, the words stand there |
-| `pass_tab.png`, `pass_daily.png`, `pass_weekly.png`, `pass_lock.png`, `pass_clock.png`, `pass_premium.png`, `pass_reward.png` | 64 x 64, transparent | The small pictures of the Challenge Center. Drawn for Ascendia |
-| `pass_kamas.png`, `pass_title.png`, `pass_emote.png`, `pass_crystal.png` | 128 x 128, transparent | Rewards that are not items, and the crystal of its messages. Drawn for Ascendia |
-| `task_*.png` (`monsters`, `bosses`, `ascended`, `dungeons`, `fights`, `pvp`, `crafts`, `dailies`) | 64 x 64, transparent | The kinds of challenge, by the `type` they have in `challenge_pools.json`. Drawn for Ascendia |
-| `pass_card.png`, `pass_card_hover.png`, `pass_card_open.png`, `pass_card_off.png`, `pass_card_milestone.png`, `pass_tab_on.png`, `pass_tab_off.png` | 72 x 72, edges of 28 | The cards of the track and the challenges: as they are, under the mouse, ready to claim, done, and at a milestone; and the tabs |
+| `season_trials.png` | 2139 x 371 | Behind the name of the test season in the Ascension Pass, from the dungeon window's picture. A season names its own in `artwork`; keep the middle quiet, the words stand there |
+| `window_challenges.png` | 2360 x 1592 | Behind the whole Challenge Center |
+| `pass_side_daily.png`, `pass_side_weekly.png` | 576 x 1380 | The panels beside the daily and weekly challenges, from the dungeon window's picture. The words stand on the upper two thirds |
+| `pass_medal.png`, `pass_medal_off.png`, `pass_medal_done.png` | 256 x 256, transparent | The six-sided medallions around a tier or the picture of a challenge: gold, not done yet, done. Drawn for Ascendia |
+| `pass_mark.png`, `pass_mark_on.png`, `pass_mark_gold.png`, `pass_mark_gold_on.png` | 96 x 96, transparent | A tier on the line above the track, not reached and reached, and the same at a milestone |
+| `glow_*.png` (`blue`, `teal`, `gold`, `violet`, `green`, `white`) | 256 x 256, transparent | The light behind a reward, by what it is |
+| `pass_card_free.png`, `pass_card_premium.png`, `pass_card_open.png`, `pass_card_done.png`, `pass_card_over.png`, `pass_card_pick.png` | 232 x 284, and `_wide` 276 x 284 | The cards of the track: free, premium, ready to claim and claimed; and what is laid over one under the mouse and over the chosen one. `_wide` is for milestones |
+| `pass_gem.png`, `pass_gem_empty.png`, `pass_tab.png`, `pass_clock.png` | 96 x 96, transparent | A challenge of a set, done and not done; Pass XP; and the timers |
+| `pass_seal.png`, `pass_lock.png` | 64 x 64, transparent | Claimed or completed, and locked |
+| `pass_flourish.png` | 640 x 40, transparent | The ornament under a title |
+| `pass_daily.png`, `pass_weekly.png`, `pass_reward.png`, `pass_premium.png`, `pass_kamas.png`, `pass_title.png`, `pass_emote.png` | 128 x 128, transparent | The larger pictures of the Challenge Center, and the rewards that are not items. Drawn for Ascendia |
+| `task_*.png` (`monsters`, `bosses`, `ascended`, `fights`, `pvp`, `dailies`) | 128 x 128, transparent | The kinds of challenge, by the `type` they have in `challenge_pools.json`. Crafts show `forge.png` and dungeons `dungeons.png` |
+| `pass_panel.png`, `pass_panel_gold.png`, `pass_row*.png`, `pass_tab_on.png`, `pass_tab_off.png`, `pass_lane.png`, `pass_lane_premium.png` | 96 x 96, edges of 34 | Panels, rows, tabs and the two lanes of the track |
+| `pass_claim.png`, `pass_claim_over.png` | 64 x 64, edges of 24 | The button on a card that is ready |
+| `pass_bar.png`, `pass_fill.png` | 32 x 32, edges of 14 | The progress bars. The fill is pale, and takes the season's colour |
 | `potion_xp_30.png`, `potion_xp_60.png`, `potion_drop_30.png`, `potion_drop_60.png` | 256 x 256, transparent | The double experience and double drop potions; the dial says how long. Drawn for Ascendia |
 | `menu_box.png` | twice the size the game's log gives for the menu bar | The box behind the buttons |
 | `menu_tile.png` | 64 x 64 | The square behind each button |
