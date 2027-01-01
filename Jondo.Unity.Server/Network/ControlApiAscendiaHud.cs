@@ -13,11 +13,12 @@ namespace Jondo.Unity.Server.Network
     /// </summary>
     public static partial class ControlApi
     {
-        /// <summary>{ forge }: 1 from a JondoFix that has the forge's window.</summary>
+        /// <summary>{ forge, pass }: 1 from a JondoFix that has the forge's window, and the Challenge Center's.</summary>
         private static Respuesta AscendiaHud(string cuerpo, long account)
         {
             if (InTheWorld(account) is not { } me) return Mal(409, "world");
             me.State.HasForgeWindow = Numero(cuerpo, "forge") == 1;
+            me.State.HasPassWindow = Numero(cuerpo, "pass") == 1;
             return Bien(HudOf(me, ""));
         }
 
@@ -145,6 +146,30 @@ namespace Jondo.Unity.Server.Network
             finally { me.UnoCadaVez.Release(); }
         }
 
+        /// <summary>
+        /// { do, season, tier, track }: the Challenge Center, after doing what is asked: "claim" a tier's reward of a track, "claimall"
+        /// a season's, or "travel" to the door of the featured dungeon. Without "do" it only tells.
+        /// </summary>
+        private static Respuesta ChallengeCenter(string cuerpo, long account)
+        {
+            if (InTheWorld(account) is not { } me) return Mal(409, "world");
+            if (!PassSeasons.Figures.Enabled) return Mal(404, "pass");
+            string what = Texto(cuerpo, "do") ?? "", track = Texto(cuerpo, "track") ?? "";
+            if (what is not ("" or "claim" or "claimall" or "travel")) return Mal(400, "do");
+            if (what == "claim" && track is not (PassStore.Free or PassStore.Premium)) return Mal(400, "track");
+            if (!me.UnoCadaVez.Wait(PlazoDelTurno)) return Mal(409, "personaje-ocupado");
+            try { return Bien(PassWindow.AnswerAsync(me, what, Texto(cuerpo, "season") ?? "", (int)Math.Clamp(Numero(cuerpo, "tier"), 0, PassSeason.MostTiers), track).GetAwaiter().GetResult()); }
+            finally { me.UnoCadaVez.Release(); }
+        }
+
+        /// <summary>{ command }: one line of the .season or .pass commands, for a tool instead of the chat. Administrators only.</summary>
+        private static Respuesta AdministerPass(string cuerpo, long account)
+        {
+            string line = (Texto(cuerpo, "command") ?? "").Trim();
+            if (PassAdmin.Run(account, InTheWorld(account)?.CharacterId ?? 0, line) is not { } said) return Mal(400, "command");
+            return Bien(new { said });
+        }
+
         /// <param name="act">What to tell the player once done; null when it is not the moment for it.</param>
         private static Respuesta InItsTurn(long account, Func<GameSession, Task<string?>> act)
         {
@@ -174,6 +199,7 @@ namespace Jondo.Unity.Server.Network
                 dungeons = true,
                 forge = new { on = ForgeWindow.Enabled, called = me.State.ForgeCalled.Times, @for = me.State.ForgeCalled.For, makes = ForgeWindow.Makes },
                 tutorial = AscendiaTutorial.Hud(me),
+                pass = PassWindow.Hud(me),
                 ascension = new
                 {
                     on,

@@ -245,7 +245,14 @@ Dofus, tutorial materials and tutorial shards. No other binding.
 
 Shard conversion, enhancement purchases, crafting, upgrades, trades and marketplace sales each happen whole or not at all.
 
-## 12. Branding
+## 12. Ascension Pass
+
+Seasonal and for the whole account. Pass XP is its own: no experience rate, difficulty, group or potion changes it. The premium track
+never gives power, only looks; it is granted by an administrator, and nothing sells it. What was earned and not claimed is never lost.
+Weekly challenges stay until the season ends. No costume of Ascendia's goes into a season without the owner's approval. Rules and
+figures: [docs/ascendia/ASCENSION_PASS.md](docs/ascendia/ASCENSION_PASS.md).
+
+## 13. Branding
 
 The supplied Ascendia logo, gold lettering, sapphire crystals and an arcane look, in the launcher and the custom
 interfaces, with third-party attribution kept.

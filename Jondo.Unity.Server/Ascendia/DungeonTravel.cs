@@ -189,6 +189,9 @@ namespace Jondo.Unity.Server.Ascendia
                 ?? here.FirstOrDefault(n => DungeonDoor.For(n.NpcId).Asks || DungeonHandler.NamesItsDoors(n.NpcId, map));
         }
 
+        /// <summary>Who lets one into a dungeon of the list, by the name over them; empty when nobody is known to.</summary>
+        internal static string KeeperOfEntry(Entry entry) => KeeperNameOf(GuardianOf(DungeonManager.Get(entry.Id)!, entry.Map));
+
         /// <summary>The name the player reads over that keeper; empty for none.</summary>
         private static string KeeperNameOf(Npcs.Spawn? keeper)
         {
@@ -213,6 +216,19 @@ namespace Jondo.Unity.Server.Ascendia
 
         internal static string NameOf(DungeonManager.Dungeon dungeon)
             => Current.Names.TryGetValue(dungeon.Id, out string? own) ? own : English.Value.Dungeons.GetValueOrDefault(dungeon.Name, dungeon.Name);
+
+        /// <summary>An item's name in English, or as the game's data has it.</summary>
+        internal static string ItemNameOf(int item)
+        {
+            using var db = new SqliteConnection(DatabaseManager.WorldConnectionString);
+            db.Open();
+            using var command = db.CreateCommand();
+            command.CommandText = "SELECT i.NameId, t.Text FROM ItemTemplates i LEFT JOIN Translations t ON t.Key = CAST(i.NameId AS TEXT) WHERE i.Id = $id;";
+            command.Parameters.AddWithValue("$id", item);
+            using var reader = command.ExecuteReader();
+            if (!reader.Read() || reader.IsDBNull(0)) return $"Item {item}";
+            return Texts.Value?.Of(reader.GetInt64(0)) is { Length: > 0 } english ? english : reader.IsDBNull(1) ? $"Item {item}" : reader.GetString(1);
+        }
 
         /// <summary>
         /// The dungeons' data has their names in Spanish without the number of the text, so the number is found by the text. Some are

@@ -1,0 +1,47 @@
+{
+  "comment": "What the challenges of a season are drawn from when its own file has no pool: a season is made with a copy of these, so a change here is for the seasons made after it, or read again with .season reload. 'type' is what counts: monsters, bosses, ascended, dungeons, fights, pvp, crafts or dailies. 'goals' is the goal from a character level on, 'fromLevel' and 'toLevel' for whom it is, by the account's highest character, and 'weight' how often it is drawn. Conditions: 'difficulty' (the lowest that counts), 'region' (one of those below near the level), 'areas', 'unharmed', 'rounds', 'solo', 'players', 'different', 'bonus'. All of it is explained in docs/ascendia/ASCENSION_PASS.md.",
+  "regions": [
+    {"name": "Incarnam", "areas": [45], "fromLevel": 1},
+    {"name": "Astrub", "areas": [18], "fromLevel": 10},
+    {"name": "Amakna", "areas": [0], "fromLevel": 20},
+    {"name": "Sufokia", "areas": [5], "fromLevel": 30},
+    {"name": "the Cania Plains", "areas": [8], "fromLevel": 40},
+    {"name": "the Koalak Mountain", "areas": [28], "fromLevel": 50},
+    {"name": "the lands of Sidimote", "areas": [12], "fromLevel": 60},
+    {"name": "Otomai Island", "areas": [46], "fromLevel": 70},
+    {"name": "Pandala", "areas": [78], "fromLevel": 100},
+    {"name": "Frigost", "areas": [48], "fromLevel": 120}
+  ],
+  "daily": [
+    {"id": "hunt", "type": "monsters", "text": "Defeat {goal} monsters", "goal": 15, "goals": {"50": 25, "100": 35}, "weight": 14},
+    {"id": "hunt-region", "type": "monsters", "text": "Defeat {goal} monsters around {region}", "goal": 10, "goals": {"60": 15, "120": 20}, "region": true, "weight": 12},
+    {"id": "clear-dungeon", "type": "dungeons", "text": "Complete a dungeon", "goal": 1, "fromLevel": 15, "weight": 14},
+    {"id": "clear-two", "type": "dungeons", "text": "Complete {goal} dungeons", "goal": 2, "fromLevel": 100, "weight": 6},
+    {"id": "dungeon-awakened", "type": "dungeons", "text": "Complete a dungeon on {difficulty} or harder", "goal": 1, "fromLevel": 50, "difficulty": "awakened", "weight": 8},
+    {"id": "dungeon-exalted", "type": "dungeons", "text": "Complete a dungeon on {difficulty} or harder", "goal": 1, "fromLevel": 150, "difficulty": "exalted", "weight": 5},
+    {"id": "ascended", "type": "ascended", "text": "Defeat {goal} Ascended Monsters", "goal": 2, "goals": {"80": 3, "150": 5}, "fromLevel": 20, "weight": 10},
+    {"id": "boss", "type": "bosses", "text": "Defeat a dungeon boss", "goal": 1, "fromLevel": 15, "weight": 8},
+    {"id": "craft", "type": "crafts", "text": "Craft {goal} pieces of equipment", "goal": 1, "goals": {"60": 2}, "weight": 7},
+    {"id": "pvp", "type": "pvp", "text": "Fight {goal} battle against other players", "goal": 1, "fromLevel": 30, "weight": 5},
+    {"id": "swift", "type": "fights", "text": "Win {goal} fights within {rounds} rounds", "goal": 3, "rounds": 5, "weight": 8},
+    {"id": "unharmed", "type": "fights", "text": "Win {goal} fights without any of your characters falling", "goal": 5, "goals": {"100": 8}, "unharmed": true, "weight": 9},
+    {"id": "objective", "type": "fights", "text": "Win {goal} fights with a fight challenge met", "goal": 2, "goals": {"100": 3}, "bonus": true, "fromLevel": 20, "weight": 8},
+    {"id": "company", "type": "fights", "text": "Win {goal} fights alongside another player", "goal": 2, "players": 2, "fromLevel": 20, "weight": 3},
+    {"id": "battles", "type": "fights", "text": "Win {goal} fights", "goal": 5, "goals": {"100": 8}, "weight": 8}
+  ],
+  "weekly": [
+    {"id": "different-dungeons", "type": "dungeons", "text": "Complete {goal} different dungeons", "goal": 3, "goals": {"50": 4, "120": 6}, "different": true, "fromLevel": 15, "weight": 14},
+    {"id": "bosses", "type": "bosses", "text": "Defeat {goal} dungeon bosses", "goal": 4, "goals": {"60": 7, "150": 10}, "fromLevel": 15, "weight": 12},
+    {"id": "ascended", "type": "ascended", "text": "Defeat {goal} Ascended Monsters", "goal": 8, "goals": {"80": 15, "150": 25}, "weight": 12},
+    {"id": "dungeons-awakened", "type": "dungeons", "text": "Complete {goal} dungeons on {difficulty} or harder", "goal": 2, "goals": {"120": 4}, "difficulty": "awakened", "fromLevel": 50, "weight": 10},
+    {"id": "dungeons-exalted", "type": "dungeons", "text": "Complete {goal} dungeons on {difficulty} or harder", "goal": 3, "difficulty": "exalted", "fromLevel": 150, "weight": 6},
+    {"id": "dungeons-mythic", "type": "dungeons", "text": "Complete a dungeon on {difficulty} or harder", "goal": 1, "difficulty": "mythic", "fromLevel": 190, "weight": 4},
+    {"id": "dailies", "type": "dailies", "text": "Complete {goal} daily challenges", "goal": 15, "weight": 12},
+    {"id": "dungeons-unharmed", "type": "dungeons", "text": "Complete {goal} dungeons without any of your characters falling", "goal": 2, "goals": {"100": 3}, "unharmed": true, "fromLevel": 20, "weight": 9},
+    {"id": "swift", "type": "fights", "text": "Win {goal} fights within {rounds} rounds", "goal": 15, "rounds": 4, "weight": 7},
+    {"id": "objectives", "type": "fights", "text": "Win {goal} fights with a fight challenge met", "goal": 10, "goals": {"100": 15}, "bonus": true, "fromLevel": 20, "weight": 9},
+    {"id": "hunt", "type": "monsters", "text": "Defeat {goal} monsters", "goal": 100, "goals": {"60": 150, "120": 200}, "weight": 9},
+    {"id": "pvp", "type": "pvp", "text": "Fight {goal} battles against other players", "goal": 5, "fromLevel": 50, "weight": 4},
+    {"id": "solo", "type": "fights", "text": "Win {goal} fights on your own", "goal": 15, "solo": true, "weight": 5}
+  ]
+}

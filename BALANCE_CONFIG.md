@@ -144,6 +144,11 @@ It holds for every copy of them. Read when the server and the game start, by bot
 Where the guardians of the dungeons that needed more than a key also stand: dungeon, guardian, map and cell. Take a line out and that
 dungeon is only entered by its original way. The file explains the rest. Read when the server starts.
 
+## `content/ascendia/pass.json`, `seasons/`, `challenge_pools.json` and `boosts.json`
+
+The Ascension Pass: whether it is on, each season's days, tiers, XP and rewards, what the challenges are drawn from, and the potions of
+double experience and double drop. All of it is in [docs/ascendia/ASCENSION_PASS.md](docs/ascendia/ASCENSION_PASS.md).
+
 ## `config/server_settings.json`
 
 The server's settings, also on the **Settings** page of its window, except `AccountsPerAddress`, `AscensionLevels`, `AscendedMonsters` and `JondoAdditions`, which are only in the file.

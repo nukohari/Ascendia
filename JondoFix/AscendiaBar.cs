@@ -189,7 +189,7 @@ namespace JondoFix
         private static void Place()
         {
             var layer = Layer();
-            var own = Buttons.Where(n => n switch { "ascension" => _state.AscensionOn, "spells" => _state.SpellsOn, Dungeons => _state.DungeonsOn, TheForge => _state.ForgeOn, _ => true }).ToList();
+            var own = Buttons.Where(n => n switch { "ascension" => _state.AscensionOn, "spells" => _state.SpellsOn, Dungeons => _state.DungeonsOn, TheForge => _state.ForgeOn, Challenges => _state.PassOn, _ => true }).ToList();
             var groups = new List<List<string>> { own, ReadEntries() };
             float size = ButtonSize();
             string wanted = size + "|" + string.Join(",", groups.SelectMany(g => g));
@@ -209,6 +209,7 @@ namespace JondoFix
                 if (Entries.TryGetValue(name, out var entry)) Flash(Tiles[name], entry.Flashes());
                 else Glow(name, !lit);
             }
+            PassBadge();
             _bar.style.display = new StyleEnum<DisplayStyle>(DisplayStyle.Flex);
             Mover.Stand();
         }

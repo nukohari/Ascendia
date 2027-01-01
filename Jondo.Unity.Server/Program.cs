@@ -257,6 +257,8 @@ namespace Jondo.Unity.Server
             // And today's saint in the temple, before anyone walks the NPCs' maps.
             Managers.AlmanaxTemple.Prepare();
             Managers.Emotes.Load();
+            // Behind all that a season can give or ask for.
+            Ascendia.PassSeasons.Initialize();
             Managers.TokenShops.Initialize();
 
             RegressionGuardTests.Run();

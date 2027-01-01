@@ -54,7 +54,9 @@ namespace Jondo.Unity.Server.Managers
         public static MobSpawnManager.MobGroup? SpawnMonsters(long mapId, int cell, IReadOnlyList<(int Monster, int Grade)> members)
         {
             if (members.Count == 0 || members.Count > MaxMembers) return null;
-            return MobSpawnManager.SpawnComposed(mapId, members.Select(m => (m.Monster, Math.Max(1, m.Grade) - 1)), cell);
+            var group = MobSpawnManager.SpawnComposed(mapId, members.Select(m => (m.Monster, Math.Max(1, m.Grade) - 1)), cell);
+            if (group != null) group.Arranged = true;
+            return group;
         }
 
         /// <summary>Takes an NPC off this map. False when it was not there.</summary>

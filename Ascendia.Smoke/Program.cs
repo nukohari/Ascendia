@@ -549,6 +549,43 @@ await Step("quick actions: with auto ready and auto skip a fight starts and its 
     Failure.Unless(unknown == HttpStatusCode.BadRequest && refused == HttpStatusCode.Unauthorized, $"answered {unknown} and {refused}");
     return $"three turns passed by themselves, and with it off the fight was won in {tally.Casts} casts";
 });
+string passSeen = "";
+await Step("ascension pass: tiers pay once each, the premium track only once it is granted, and only administrators give any of it", async () =>
+{
+    var (_, hud) = await Host.PostAsync("ascendia/hud", new { token = anaToken, pass = 1 });
+    Failure.Unless(hud.GetProperty("pass").GetProperty("on").GetBoolean(), $"answered {hud.GetProperty("pass")}");
+    var (_, before) = await Host.PostAsync("ascendia/pass", new { token = anaToken, @do = "" });
+    string season = before.GetProperty("season").GetProperty("id").GetString()!;
+    Failure.Unless(before.GetProperty("tiers").GetArrayLength() == 50 && before.GetProperty("daily").GetProperty("tasks").GetArrayLength() == 5
+        && before.GetProperty("weekly").GetProperty("weeks")[0].GetProperty("tasks").GetArrayLength() == 3 && before.GetProperty("featured").ValueKind == JsonValueKind.Object, $"answered {before}");
+    string name = (string)Row("Name");
+    var (refused, _) = await Host.PostAsync("ascendia/pass/admin", new { token = beaToken, command = $".pass xp {name} 10000" });
+    Failure.Unless(refused is HttpStatusCode.Forbidden or HttpStatusCode.Unauthorized, $"a player giving Pass XP was answered {refused}");
+    await Host.PostAsync("ascendia/pass/admin", new { token = anaToken, command = $".pass xp {name} 10000" });
+    long kamas = (long)Row("Kamas");
+    var (_, all) = await Host.PostAsync("ascendia/pass", new { token = anaToken, @do = "claimall", season });
+    var (_, again) = await Host.PostAsync("ascendia/pass", new { token = anaToken, @do = "claim", season, tier = 1, track = "free" });
+    var (_, paid) = await Host.PostAsync("ascendia/pass", new { token = anaToken, @do = "claim", season, tier = 1, track = "premium" });
+    string State(JsonElement window, string track) => window.GetProperty("tiers")[0].GetProperty(track).GetString()!;
+    Failure.Unless(all.GetProperty("tier").GetInt32() >= 10 && all.GetProperty("waiting").GetInt32() == 0 && State(again, "freeState") == "claimed" && State(paid, "premiumState") == "premium", $"answered {all.GetProperty("said")}, {again.GetProperty("said")}, {paid.GetProperty("said")}");
+    Failure.Unless((long)Row("Kamas") == kamas + 30000, $"{kamas} kamas became {Row("Kamas")}");
+    Failure.Unless((long)host.Query("world.db", "SELECT COUNT(*) FROM CharacterItems WHERE CharacterId = $i AND Gid = 21167", ("$i", anaId))[0][0]! == 1, "the double experience potion is not in the bag once");
+    await Host.PostAsync("ascendia/pass/admin", new { token = anaToken, command = $".pass premium grant {name}" });
+    var (_, premium) = await Host.PostAsync("ascendia/pass", new { token = anaToken, @do = "claimall", season });
+    Failure.Unless(State(premium, "premiumState") == "claimed" && premium.GetProperty("waiting").GetInt32() == 0 && (long)Row("Kamas") == kamas + 30000, $"answered {premium.GetProperty("said")}");
+    passSeen = PassText(premium);
+    int counted = premium.GetProperty("daily").GetProperty("tasks").EnumerateArray().Concat(premium.GetProperty("weekly").GetProperty("weeks")[0].GetProperty("tasks").EnumerateArray()).Count(t => t.GetProperty("progress").GetInt64() > 0);
+    return $"{all.GetProperty("said").GetString()} Of 8 challenges, {counted} had moved with the fights before this";
+});
+await Step("double experience potion: used from the bag, it is gone and its clock runs", async () =>
+{
+    int mark = ana.Mark;
+    await ana.SendAsync(new ObjectUseRequest(Convert.ToInt32(Uid("Gid = 21167"))));
+    await Player.UntilAsync(() => (long)host.Query("world.db", "SELECT COUNT(*) FROM CharacterBoosts WHERE CharacterId = $i AND Kind = 'experience'", ("$i", anaId))[0][0]! == 1, "the potion to work");
+    Failure.Unless(Uid("Gid = 21167") == null, "the potion is still in the bag");
+    var (_, seen) = await Host.PostAsync("ascendia/pass", new { token = anaToken, @do = "" });
+    return $"{seen.GetProperty("boosts")[0].GetProperty("name").GetString()}, {seen.GetProperty("boosts")[0].GetProperty("left").GetInt64() / 60} minutes left";
+});
 await Step("persistence: both leave, note the state", async () =>
 {
     ana.Dispose();
@@ -591,6 +628,12 @@ await Step("persistence: same character after the restart", async () =>
     await ana.ExpectAsync<TextInformationEvent>(m => m.Parameters.Any(p => p.StartsWith("Your world difficulty: Exalted")), mark);
     await SpellAsync("", "slot 1 -1 AP");
     return $"level, experience, kamas, position, difficulty, the spell's slot, {bagBefore.Count} objects and {barBefore.Count} bar slots identical, and it plays";
+});
+await Step("ascension pass: the account is where it was after the restart", async () =>
+{
+    var (_, now) = await Host.PostAsync("ascendia/pass", new { token = anaToken, @do = "" });
+    Failure.Unless(passSeen.Length > 0 && PassText(now) == passSeen, $"{passSeen}\nbecame\n{PassText(now)}");
+    return $"tier {now.GetProperty("tier").GetInt32()}, {now.GetProperty("xp").GetInt64()} Pass XP";
 });
 await Step("quick actions: the switches are as they were left after the restart", async () =>
 {
@@ -725,6 +768,8 @@ async Task Step(string name, Func<Task<string>> run, bool vital = false)
     catch (Exception ex) { failed++; broken = vital; Console.WriteLine($"FAIL  {name}: {(ex is Failure ? ex.Message : ex)}"); }
 }
 
+// What the pass keeps of an account, without its clocks.
+static string PassText(JsonElement w) => string.Join('|', w.GetProperty("xp"), w.GetProperty("premium"), w.GetProperty("tiers").GetRawText(), w.GetProperty("daily").GetProperty("tasks").GetRawText(), w.GetProperty("weekly").GetProperty("weeks").GetRawText());
 object? Uid(string where) => host.Query("world.db", $"SELECT Uid FROM CharacterItems WHERE CharacterId = $i AND {where}", ("$i", anaId)).FirstOrDefault()?[0];
 long Shards(int gid) => (long)host.Query("world.db", "SELECT COALESCE(SUM(Quantity), 0) FROM CharacterItems WHERE CharacterId = $i AND Gid = $g", ("$i", anaId), ("$g", gid))[0][0]!;
 long Stored(int uid) => (long)host.Query("world.db", "SELECT Position FROM CharacterItems WHERE Uid = $u", ("$u", uid))[0][0]!;

@@ -41,6 +41,10 @@ In order. A phase is finished and tested before the next one starts. The rules a
 - [ ] **11. Sanctuary of the First Spark**
 - [ ] **12. Integration, balance and polish**
 
+- [ ] **Challenge Center and Ascension Pass.** Written and tested on the server; the window compiles
+  - [ ] To check in the real client: the window and its four tabs, the button's number, the cards at the top, and the potions' names and pictures
+  - [ ] Cosmetics worn by the character in the preview, instead of their picture
+
 ## Decisions the owner still has to make
 
 | Decision | Needed for |
@@ -51,4 +55,5 @@ In order. A phase is finished and tested before the next one starts. The rules a
 | Exclusive crafting materials of the higher difficulties | Phase 6 or 9 |
 | Infernal Dofus: whether the upgrade costs as built play well | Phase 10 |
 | Spark Dofus: upgrade costs. 200 Common and 200 Uncommon until then | Phase 10 |
+| Ascension Pass: the rewards of the first real season, and which costume belongs to which | Before a real season |
 | Inherited music and artwork whose rights are not settled | Before anything public |

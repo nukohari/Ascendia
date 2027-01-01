@@ -15,7 +15,8 @@ namespace Jondo.Unity.Server.Ascendia
     /// <param name="Picture">Its PNG in content/ascendia/icons, without the extension, for the client mod.</param>
     /// <param name="Skin">What wearing it in the appearance window draws, from content/ascendia/worn; 0 for what is not worn there.</param>
     /// <param name="WholeHead">A mask with a face of its own: the wearer's head is hidden under it.</param>
-    public sealed record AscendiaItem(int Id, string Name, string Description, int Type, int Level, string Picture, int Skin = 0, bool WholeHead = false);
+    /// <param name="Plain">Whether it loses the effects its template came with, which would be told in its tooltip and happen when it is used.</param>
+    public sealed record AscendiaItem(int Id, string Name, string Description, int Type, int Level, string Picture, int Skin = 0, bool WholeHead = false, bool Plain = false);
 
     /// <summary>
     /// Ascendia's items: content/ascendia/items.json put into world.db's templates at each start.
@@ -166,6 +167,7 @@ namespace Jondo.Unity.Server.Ascendia
                 template["level"] = item.Level;
                 // None of ours belongs to a set of the game's, and some came as pets, whose look is a creature.
                 if (item.Skin != 0) (template["itemSetId"], template["appearanceId"]) = (-1, 0);
+                if (item.Plain) (template["possibleEffects"], template["criterions"]) = (new JsonObject { ["Array"] = new JsonArray() }, "");
                 command.Parameters.AddWithValue("$type", item.Type);
                 command.Parameters.AddWithValue("$data", template.ToJsonString());
                 command.Parameters.AddWithValue("$called", item.Name);

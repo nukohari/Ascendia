@@ -22,6 +22,8 @@ namespace Jondo.Unity.Server.Ascendia
             CommandHandler.RegisterModCommand(".spell", Roles.Jugador, Spell);
             CommandHandler.RegisterModCommand(".dofus", Roles.Jugador, Dofus);
             CommandHandler.RegisterModCommand(".island", Roles.Jugador, AscendiaGrounds.Island);
+            CommandHandler.RegisterModCommand(".season", Roles.Administrador, request => PassAdmin.Run(request.AccountId, request.CharacterId, ".season " + request.Arguments));
+            CommandHandler.RegisterModCommand(".pass", Roles.Administrador, request => PassAdmin.Run(request.AccountId, request.CharacterId, ".pass " + request.Arguments));
         }
 
         /// <summary>

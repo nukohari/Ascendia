@@ -1,0 +1,15 @@
+{
+  "_comment": [
+    "The potions that raise what a character's fights pay for a while (owner, 2027-01-01): Ascendia/AscendiaBoosts.cs.",
+    "experience and drops: how much more, in percent; 100 is double. Drops is the chance of each drop.",
+    "potions: which item of items.json does which, and for how many minutes of the clock. Another one of the same kind adds its time."
+  ],
+  "experience": 100,
+  "drops": 100,
+  "potions": [
+    {"item": 21167, "kind": "experience", "minutes": 30},
+    {"item": 21417, "kind": "experience", "minutes": 60},
+    {"item": 23107, "kind": "drops", "minutes": 30},
+    {"item": 25022, "kind": "drops", "minutes": 60}
+  ]
+}

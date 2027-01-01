@@ -436,6 +436,7 @@ namespace Jondo.Unity.Server.Handlers
 
             // "Fabricar 1 objeto": the tutorial earns it right here, after the ring.
             await Managers.Achievements.AfterCraftAsync(session, reportUid == 0 ? 0 : recipe.ResultId, count);
+            Ascendia.PassTracker.Crafted(session, recipe.ResultTypeId, count);
 
             // And what a quest asks to have made, once the bench is closed (CloseAsync).
             bench.Made.TryGetValue(recipe.ResultId, out int madeHere);

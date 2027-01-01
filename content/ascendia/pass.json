@@ -1,0 +1,12 @@
+{
+  // The Ascension Pass and the Challenge Center (owner, 2027-01-01). Read once, when the server starts. What a season gives and asks is in
+  // seasons/<id>.json and then in the database: docs/ascendia/ASCENSION_PASS.md.
+  //   enabled      false turns the pass, its window and its commands off; nothing anybody has is lost
+  //   firstSeason  the season that begins by itself on a server that never had one; "" for none
+  //   endingDays   from how many days before its end the players are told that a season ends
+  //   pvpPlayers   how many accounts must be connected for a challenge against other players to be given
+  "enabled": true,
+  "firstSeason": "test-season",
+  "endingDays": 3,
+  "pvpPlayers": 4
+}

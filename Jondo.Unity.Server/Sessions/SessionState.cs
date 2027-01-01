@@ -445,7 +445,14 @@ namespace Jondo.Unity.Server
         /// <summary>Whether the client's JondoFix has the forge's window (Ascendia.ForgeWindow): it says so itself.</summary>
         public bool HasForgeWindow { get; set; }
 
-        /// <summary>When that window last asked for what it shows; null while it is closed.</summary>
+        /// <summary>Whether it has the Challenge Center's (Ascendia.PassNotices), and what that one still has to show of the pass's news.</summary>
+        public bool HasPassWindow { get; set; }
+        internal System.Collections.Concurrent.ConcurrentQueue<Ascendia.PassNews> PassNews { get; } = new();
+
+        /// <summary>The day and the season the pass was last looked at for this player.</summary>
+        internal string PassSeen { get; set; } = "";
+
+        /// <summary>When the forge's window last asked for what it shows; null while it is closed.</summary>
         public DateTime? ForgeSeenAt { get; set; }
 
         /// <summary>How often a character of the game's has opened that window, and what for: JondoFix opens it when the number changes.</summary>

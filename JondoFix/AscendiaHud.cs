@@ -15,7 +15,7 @@ namespace JondoFix
 {
     /// <summary>
     /// Ascendia's buttons, in the menu bar (AscendiaBar.cs), each with its window: the world difficulty, the
-    /// character's Ascension, its spells' (AscendiaSpells.cs), the dungeons (AscendiaDungeons.cs) and the Ascended Forge (AscendiaForge.cs). With them, the tutorial's guide (AscendiaGuide.cs).
+    /// character's Ascension, its spells' (AscendiaSpells.cs), the dungeons (AscendiaDungeons.cs), the Ascended Forge (AscendiaForge.cs) and the Challenge Center (AscendiaChallenges.cs). With them, the tutorial's guide (AscendiaGuide.cs).
     /// </summary>
     /// <remarks>
     /// The server decides and words everything (<c>ascendia/hud</c>, <c>ascendia/difficulty</c>); this asks as the
@@ -25,7 +25,7 @@ namespace JondoFix
     {
         private static readonly Color Gold = new Color(0.94f, 0.72f, 0.24f), Sapphire = new Color(0.27f, 0.51f, 0.94f), Faint = new Color(0.78f, 0.79f, 0.88f);
         private const float Again = 2f, WhenOff = 60f;
-        private static readonly string[] Buttons = { "difficulty", "ascension", "spells", Dungeons, TheForge, Home, Screens };
+        private static readonly string[] Buttons = { "difficulty", "ascension", "spells", Dungeons, TheForge, Challenges, Home, Screens };
         /// <summary>The one without a window: it takes the character to the island.</summary>
         private const string Home = "home";
         /// <summary>The one whose window is Windows' own: the game's panels on another screen (AscendiaCapsule.cs).</summary>
@@ -34,7 +34,10 @@ namespace JondoFix
         private sealed class State
         {
             public string Said = "", Difficulty = "", Leaders = "", Ascension = "";
-            public bool Fighting, AscensionOn, SpellsOn, DungeonsOn, ForgeOn;
+            public bool Fighting, AscensionOn, SpellsOn, DungeonsOn, ForgeOn, PassOn;
+            /// <summary>The Ascension Pass: how many rewards wait, the number that changes with it, and what to tell.</summary>
+            public int PassWaiting, PassRevision;
+            public List<(string Kind, string Title, string Text)> PassNews = new List<(string, string, string)>();
             /// <summary>How often a character has called for the forge, and what for the last time.</summary>
             public int ForgeCalls;
             public string ForgeFor = "";
@@ -62,6 +65,7 @@ namespace JondoFix
             ["spells"] = new AscendiaWindow("JondoAscendiaSpells", "Spell Ascension", 1080f, 820f),
             [Dungeons] = new AscendiaWindow("JondoAscendiaDungeons", "Dungeons", DungeonsWide, DungeonsHigh),
             [TheForge] = new AscendiaWindow("JondoAscendiaForge", "Ascended Forge", ForgeWide, ForgeHigh),
+            [Challenges] = new AscendiaWindow("JondoAscendiaChallenges", "Challenge Center", ChallengesWide, ChallengesHigh),
         };
         /// <summary>What each window shows, to draw it again only when that changes.</summary>
         private static readonly Dictionary<string, string> Drawn = new Dictionary<string, string>();
@@ -92,6 +96,7 @@ namespace JondoFix
             TickSpells();
             TickDungeons();
             TickForge();
+            TickChallenges();
             if (!_asking && Time.realtimeSinceStartup - _askedAt >= (_off ? WhenOff : Time.realtimeSinceStartup < _hurryUntil ? Hurried : Again)) Ask("ascendia/hud");
             TickGuide(shown);
             if (!shown)
@@ -162,7 +167,7 @@ namespace JondoFix
             if (Shadows.TryGetValue(name, out var shadows))
                 foreach (var shadow in shadows) AscendiaArt.Back(shadow, name, Color.clear);
             if (Icons.TryGetValue(name, out var icon))
-                AscendiaArt.Back(icon, name, name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : name == "spells" ? new Color(0.45f, 0.24f, 0.72f) : name == Dungeons ? new Color(0.60f, 0.27f, 0.20f) : name == TheForge ? new Color(0.62f, 0.38f, 0.12f) : name == Home ? new Color(0.22f, 0.55f, 0.36f) : name == Screens ? new Color(0.20f, 0.45f, 0.55f) : new Color(0.16f, 0.36f, 0.80f));
+                AscendiaArt.Back(icon, name, name == "difficulty" ? new Color(0.80f, 0.58f, 0.14f) : name == "spells" ? new Color(0.45f, 0.24f, 0.72f) : name == Dungeons ? new Color(0.60f, 0.27f, 0.20f) : name == TheForge ? new Color(0.62f, 0.38f, 0.12f) : name == Challenges ? new Color(0.10f, 0.48f, 0.56f) : name == Home ? new Color(0.22f, 0.55f, 0.36f) : name == Screens ? new Color(0.20f, 0.45f, 0.55f) : new Color(0.16f, 0.36f, 0.80f));
         }
 
         // ─── What lights up under the mouse ─────────────────────────────────────────────
@@ -294,6 +299,12 @@ namespace JondoFix
                     Place();
                     return;
                 }
+                if (which == Challenges)
+                {
+                    OpenChallenges();
+                    Place();
+                    return;
+                }
                 Drawn.Remove(which);
                 _state.Said = "";
                 Draw();
@@ -307,7 +318,7 @@ namespace JondoFix
         {
             foreach (var pair in Windows)
             {
-                if (!pair.Value.IsOpen || pair.Key == "spells" || pair.Key == Dungeons || pair.Key == TheForge) continue;
+                if (!pair.Value.IsOpen || pair.Key == "spells" || pair.Key == Dungeons || pair.Key == TheForge || pair.Key == Challenges) continue;
                 string now = AscendiaArt.Version + "|" + (pair.Key == "difficulty"
                     ? string.Join("|", SaidIn("difficulty"), _state.Difficulty, _state.Leaders, _state.Fighting, AskedFor("difficulty"), string.Join(",", _state.Difficulties))
                     : string.Join("|", _state.Level, _state.Gained, _state.Needed, _state.Ascension));
@@ -502,7 +513,7 @@ namespace JondoFix
             if (window != null) _choosing = true;
             _askedAt = Time.realtimeSinceStartup;
             // The server has Dorrin open the forge's window, instead of a table of the client's, for a mod that has one.
-            var request = new Dictionary<string, object> { ["token"] = MonsterGroupTooltip.Token, [TheForge] = 1 };
+            var request = new Dictionary<string, object> { ["token"] = MonsterGroupTooltip.Token, [TheForge] = 1, ["pass"] = 1 };
             foreach (var (key, value) in choice) request[key] = value;
             Task.Run(async () =>
             {
@@ -523,6 +534,7 @@ namespace JondoFix
                         // What the choice was answered stays until the window is opened again.
                         if (state.Said.Length == 0 && _state != null) state.Said = _state.Said;
                         _state = state;
+                        foreach (var news in state.PassNews) PassNews.Enqueue(news);
                     }
                     else if (window != null && _state != null) _state.Said = "The server did not answer. Try again.";
                     if (_state != null) Draw();
@@ -538,7 +550,7 @@ namespace JondoFix
             var ascension = root.GetProperty("ascension");
             bool forge = root.TryGetProperty(TheForge, out var called) && called.ValueKind == JsonValueKind.Object;
             // A server from before the shards sends none.
-            return new State
+            var read = new State
             {
                 SpellsOn = root.TryGetProperty("spells", out var spells) && spells.GetBoolean(),
                 DungeonsOn = root.TryGetProperty(Dungeons, out var dungeons) && dungeons.GetBoolean(),
@@ -561,6 +573,8 @@ namespace JondoFix
                 Progress = (float)ascension.GetProperty("progress").GetDouble(),
                 Ascension = ascension.GetProperty("text").GetString() ?? "",
             };
+            ReadPass(root, read);
+            return read;
         }
     }
 }
