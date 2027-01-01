@@ -229,7 +229,7 @@ namespace JondoFix
                 tab.style.marginRight = new StyleLength(6f);
                 Light(tab, chosen ? "pass_tab_on" : "pass_tab_off", chosen ? AchievementTile : Deep, chosen ? "pass_tab_on" : "pass_row", AchievementTile);
                 DungeonIcon(tab, picture, 28f, 9f);
-                Shaded(Line(tab, name, 15.5f, chosen ? Color.white : Faint, true));
+                Lifted(Line(tab, name, 15.5f, chosen ? Color.white : Faint, true));
                 int waiting = any && id == "pass" ? all.GetProperty("waiting").GetInt32() : 0;
                 if (waiting > 0) Pill(tab, waiting.ToString(CultureInfo.InvariantCulture), Ready, new Color(0.02f, 0.13f, 0.09f)).style.marginLeft = new StyleLength(9f);
                 OnPress(tab, () =>
@@ -287,7 +287,7 @@ namespace JondoFix
             box.style.alignItems = new StyleEnum<Align>(Align.Center);
             AscendiaArt.Back(box, "pass_panel", Deep);
             DungeonIcon(box, "pass_gem", 130f, 0f);
-            Shaded(Centred(box, title, 26f, Color.white, true)).style.marginTop = new StyleLength(6f);
+            Lifted(Centred(box, title, 26f, Color.white, true)).style.marginTop = new StyleLength(6f);
             Flourish(box, 320f);
             foreach (string words in Broken(text, 15f, 620f, false)) Centred(box, words, 15f, Faint);
         }
@@ -371,7 +371,7 @@ namespace JondoFix
             middle.style.width = new StyleLength(640f);
             middle.style.alignItems = new StyleEnum<Align>(Align.Center);
             hall.Add(middle);
-            Shaded(Centred(middle, season.GetProperty("name").GetString(), 32f, new Color(1f, 0.94f, 0.80f), true));
+            Lifted(Centred(middle, season.GetProperty("name").GetString(), 32f, new Color(1f, 0.94f, 0.80f), true));
             Centred(middle, season.GetProperty("tagline").GetString(), 14f, new Color(0.72f, 0.86f, 0.94f));
             Flourish(middle, 320f);
 
@@ -385,8 +385,8 @@ namespace JondoFix
             bars.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             var words = Lying(bars, Justify.SpaceBetween);
             words.style.marginBottom = new StyleLength(3f);
-            Shaded(Line(words, need > 0 ? $"Tier {tier}" : "Every tier reached", 15f, Color.white, true));
-            Shaded(Line(words, need > 0 ? string.Format(CultureInfo.InvariantCulture, "{0:N0} / {1:N0} Pass XP", done, need) : string.Format(CultureInfo.InvariantCulture, "{0:N0} Pass XP", xp), 15f, Ice, true));
+            Lifted(Line(words, need > 0 ? $"Tier {tier}" : "Every tier reached", 15f, Color.white, true));
+            Lifted(Line(words, need > 0 ? string.Format(CultureInfo.InvariantCulture, "{0:N0} / {1:N0} Pass XP", done, need) : string.Format(CultureInfo.InvariantCulture, "{0:N0} Pass XP", xp), 15f, Ice, true));
             PassBar(bars, need > 0 ? done / (float)need : 1f, 24f, _passAccent);
             if (need > 0) PassMedal(climb, "pass_medal_off", 62f, (tier + 1).ToString(CultureInfo.InvariantCulture), 20f, Quiet);
 
@@ -431,7 +431,7 @@ namespace JondoFix
             var medal = DungeonIcon(into, art, size, 0f);
             medal.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             medal.style.alignItems = new StyleEnum<Align>(Align.Center);
-            if (text != null) Shaded(Centred(medal, text, letters, colour, true));
+            if (text != null) Lifted(Centred(medal, text, letters, colour, true));
             return medal;
         }
 
@@ -451,7 +451,7 @@ namespace JondoFix
             find.style.flexShrink = new StyleFloat(0f);
             find.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
             Light(find, "pass_row", Deep, "pass_row_over", AchievementTile);
-            Shaded(Centred(find, "My tier", 14f, Color.white, true));
+            Lifted(Centred(find, "My tier", 14f, Color.white, true));
             OnPress(find, () => { if (_passScroll?.panel != null && _passToScrollTo != null) PassScrollTo(_passToScrollTo); });
             labels.Add(find);
 
@@ -465,7 +465,7 @@ namespace JondoFix
                 label.style.flexShrink = new StyleFloat(0f);
                 AscendiaArt.Back(label, paid ? "pass_panel_gold" : "pass_panel", Raised);
                 DungeonIcon(label, paid ? "pass_premium" : "pass_reward", 54f, 0f);
-                Shaded(Centred(label, paid ? "Premium" : "Free", 17f, paid ? Gold : Color.white, true)).style.marginTop = new StyleLength(4f);
+                Lifted(Centred(label, paid ? "Premium" : "Free", 17f, paid ? Gold : Color.white, true)).style.marginTop = new StyleLength(4f);
                 Centred(label, !paid ? "For everyone" : premium ? "Unlocked" : "Locked", 12.5f, paid && premium ? Good : Faint);
                 labels.Add(label);
             }
@@ -496,7 +496,7 @@ namespace JondoFix
             head.style.alignItems = new StyleEnum<Align>(Align.Center);
             show.Add(head);
             Centred(head, left > 0 ? "Next milestone" : "Last milestone", 13f, new Color(1f, 0.89f, 0.64f));
-            Shaded(Centred(head, $"Tier {number}", 23f, Color.white, true));
+            Lifted(Centred(head, $"Tier {number}", 23f, Color.white, true));
             Flourish(head, 140f);
 
             var rewards = next.GetProperty("free").EnumerateArray().Concat(next.GetProperty("premium").EnumerateArray()).ToList();
@@ -509,7 +509,7 @@ namespace JondoFix
                 var name = new VisualElement();
                 name.pickingMode = PickingMode.Ignore;
                 show.Add(name);
-                foreach (string part in Broken(PassName(best), 13.5f, ShowWide - 26f, true).Take(2)) Shaded(Centred(name, part, 13.5f, Color.white, true));
+                foreach (string part in Broken(PassName(best), 13.5f, ShowWide - 26f, true).Take(2)) Lifted(Centred(name, part, 13.5f, Color.white, true));
             }
             var others = Lying(show, Justify.Center);
             others.style.flexShrink = new StyleFloat(0f);
@@ -600,7 +600,7 @@ namespace JondoFix
             // Two lines of it, and what is left of a longer one ends in dots.
             var lines = Broken(rewards.Count > 1 ? $"{rewards.Count} rewards" : PassName(rewards[0]), 12f, wide, true);
             if (lines.Count > 2) lines = new List<string> { lines[0], string.Join(" ", lines.Skip(1)) };
-            foreach (string part in lines) Cut(Shaded(Centred(words, part, 12f, claimed ? Quiet : Color.white, true)));
+            foreach (string part in lines) Cut(Lifted(Centred(words, part, 12f, claimed ? Quiet : Color.white, true)));
 
             var over = Covering(place);
             Light(choose, "", Color.clear, "pass_card_over" + wider, Color.clear, over);
@@ -613,7 +613,7 @@ namespace JondoFix
                 claim.style.marginBottom = new StyleLength(9f);
                 claim.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
                 Light(claim, "pass_claim", new Color(0.13f, 0.50f, 0.34f), "pass_claim_over", new Color(0.19f, 0.65f, 0.44f));
-                Shaded(Centred(claim, "Claim", 14.5f, Color.white, true));
+                Lifted(Centred(claim, "Claim", 14.5f, Color.white, true));
                 OnPress(claim, () => PassDo("claim", season, number, track));
                 place.Add(claim);
             }
@@ -708,7 +708,7 @@ namespace JondoFix
             about.style.width = new StyleLength(132f);
             about.style.flexShrink = new StyleFloat(0f);
             _passChosen.Add(about);
-            Shaded(Line(about, milestone ? "Milestone" : $"Tier {number}", 19f, milestone ? Gold : Color.white, true));
+            Lifted(Line(about, milestone ? "Milestone" : $"Tier {number}", 19f, milestone ? Gold : Color.white, true));
             Line(about, track == "free" ? "Free track" : "Premium track", 13.5f, track == "free" ? Faint : Gold);
             Line(about, PassStateName(state), 13.5f, state == "open" ? Ready : state == "claimed" ? Good : state == "premium" ? Gold : Quiet, true);
 
@@ -733,7 +733,7 @@ namespace JondoFix
                 Spotlit(card, reward, 58f, 88f);
                 var words = Grown(card);
                 words.style.marginLeft = new StyleLength(12f);
-                Cut(Shaded(Line(words, PassName(reward), 15f, Color.white, true)));
+                Cut(Lifted(Line(words, PassName(reward), 15f, Color.white, true)));
                 Cut(Line(words, PassKind(reward), 12.5f, Faint));
                 Line(words, "Look closer", 12.5f, Ice, true);
                 OnPress(card, () => PreviewPass(it));
@@ -759,7 +759,7 @@ namespace JondoFix
             var words = Centred(button, text, 16f, can ? Color.white : new Color(0.42f, 0.55f, 0.63f), true);
             if (can)
             {
-                Shaded(words);
+                Lifted(words);
                 OnPress(button, press);
             }
             into.Add(button);
@@ -824,7 +824,7 @@ namespace JondoFix
             AscendiaArt.Back(Piece(ring, 34f, 34f, 200f, 200f), GlowOf(reward), Color.clear);
             ring.Add(PassPicture(reward, 128f));
             int count = reward.GetProperty("count").GetInt32();
-            Shaded(Centred(card, reward.GetProperty("type").GetString() == "item" && count > 1 ? $"{count} x {PassName(reward)}" : PassName(reward), 24f, new Color(1f, 0.94f, 0.80f), true));
+            Lifted(Centred(card, reward.GetProperty("type").GetString() == "item" && count > 1 ? $"{count} x {PassName(reward)}" : PassName(reward), 24f, new Color(1f, 0.94f, 0.80f), true));
             Flourish(card, 260f);
             Centred(card, PassKind(reward), 14f, Ice, true);
             string about = reward.GetProperty("note").GetString() ?? "", type = reward.GetProperty("type").GetString();
@@ -863,7 +863,7 @@ namespace JondoFix
             row.Add(side);
             var medal = PassMedal(side, "pass_medal", 104f, null, 0f, Color.white);
             DungeonIcon(medal, picture, 56f, 0f);
-            Shaded(Centred(side, title, 22f, new Color(1f, 0.94f, 0.80f), true));
+            Lifted(Centred(side, title, 22f, new Color(1f, 0.94f, 0.80f), true));
             Flourish(side, 220f);
             foreach (string line in Broken(text, 13.5f, SideWide - 40f, false)) Centred(side, line, 13.5f, Faint);
             return side;
@@ -875,7 +875,7 @@ namespace JondoFix
             var stones = Lying(into, Justify.Center);
             stones.style.marginTop = new StyleLength(8f);
             for (int i = 0; i < all; i++) DungeonIcon(stones, i < done ? "pass_gem" : "pass_gem_empty", 44f, 0f);
-            Shaded(Centred(into, done >= all ? "All completed" : $"{done} of {all} completed", 15f, done >= all ? Good : Color.white, true)).style.marginTop = new StyleLength(2f);
+            Lifted(Centred(into, done >= all ? "All completed" : $"{done} of {all} completed", 15f, done >= all ? Good : Color.white, true)).style.marginTop = new StyleLength(2f);
             if (bonus <= 0) return;
             var line = Lying(into, Justify.Center);
             line.style.width = new StyleLength(SideWide - 36f);
@@ -884,7 +884,7 @@ namespace JondoFix
             line.style.flexShrink = new StyleFloat(0f);
             AscendiaArt.Back(line, done >= all ? "pass_row_done" : "pass_row_gold", Raised);
             DungeonIcon(line, done >= all ? "pass_seal" : "pass_reward", 32f, 9f);
-            Shaded(Line(line, string.Format(CultureInfo.InvariantCulture, "{0}  +{1:N0} XP", done >= all ? "Bonus" : "All of them", bonus), 15f, done >= all ? Good : new Color(1f, 0.89f, 0.64f), true));
+            Lifted(Line(line, string.Format(CultureInfo.InvariantCulture, "{0}  +{1:N0} XP", done >= all ? "Bonus" : "All of them", bonus), 15f, done >= all ? Good : new Color(1f, 0.89f, 0.64f), true));
         }
 
         private static void DrawDaily(VisualElement into, JsonElement daily)
@@ -933,7 +933,7 @@ namespace JondoFix
                 line.style.paddingRight = new StyleLength(10f);
                 if (number == shown) Light(line, "pass_tab_on", AchievementTile, "pass_tab_on", AchievementTile);
                 else Light(line, done == all ? "pass_row_done" : "pass_row", Raised, "pass_row_over", AchievementTile);
-                Shaded(Line(line, $"Week {number}", 15f, Color.white, true));
+                Lifted(Line(line, $"Week {number}", 15f, Color.white, true));
                 if (number == now) Line(line, "This week", 12.5f, Ice, true).style.marginLeft = new StyleLength(9f);
                 Grown(line);
                 for (int i = 0; i < all; i++) DungeonIcon(line, i < done ? "pass_gem" : "pass_gem_empty", 24f, 0f);
@@ -953,7 +953,7 @@ namespace JondoFix
             head.style.marginBottom = new StyleLength(8f);
             head.style.paddingLeft = head.style.paddingRight = new StyleLength(18f);
             AscendiaArt.Back(head, "pass_panel", Raised);
-            Shaded(Line(head, $"Week {shown}", 24f, new Color(1f, 0.94f, 0.80f), true)).style.marginRight = new StyleLength(12f);
+            Lifted(Line(head, $"Week {shown}", 24f, new Color(1f, 0.94f, 0.80f), true)).style.marginRight = new StyleLength(12f);
             Line(head, shown == now ? $"of {weekly.GetProperty("last").GetInt32()}, this week" : "still open", 14f, Faint);
             Grown(head);
             for (int i = 0; i < tasks.Count; i++) DungeonIcon(head, i < finished ? "pass_gem" : "pass_gem_empty", 42f, 0f);
@@ -972,7 +972,7 @@ namespace JondoFix
             AscendiaArt.Back(Piece(spot, -8f, -8f, 88f, 88f), "glow_gold", Color.clear);
             DungeonIcon(spot, "pass_reward", 56f, 0f);
             var words = Grown(gift);
-            Shaded(Line(words, $"Complete all of week {shown}", 17f, every ? Good : new Color(1f, 0.89f, 0.64f), true));
+            Lifted(Line(words, $"Complete all of week {shown}", 17f, every ? Good : new Color(1f, 0.89f, 0.64f), true));
             Line(words, every ? "The bonus is yours" : $"{finished} of {tasks.Count} done", 13.5f, Faint);
             PassXp(gift, bonus, every);
         }
@@ -1005,7 +1005,7 @@ namespace JondoFix
             DungeonIcon(medal, AscendiaArt.Picture(own) != null ? own : "task_fights", 46f, 0f);
             var words = Grown(line);
             words.style.flexGrow = new StyleFloat(1f);
-            Cut(Shaded(Line(words, task.GetProperty("text").GetString(), 17f, done ? new Color(0.72f, 0.90f, 0.82f) : Color.white, true)));
+            Cut(Lifted(Line(words, task.GetProperty("text").GetString(), 17f, done ? new Color(0.72f, 0.90f, 0.82f) : Color.white, true)));
             var row = Lying(words);
             row.style.marginTop = new StyleLength(7f);
             PassBar(Grown(row), goal > 0 ? progress / (float)goal : 0f, 18f, done ? Ready : _passAccent);
@@ -1026,7 +1026,7 @@ namespace JondoFix
             side.style.flexShrink = new StyleFloat(0f);
             Framed(side, new Color(0f, 0.05f, 0.09f, 0.6f), done ? new Color(0.25f, 0.62f, 0.45f) : new Color(0.20f, 0.45f, 0.55f), 22f);
             DungeonIcon(side, done ? "pass_seal" : "pass_tab", 26f, 6f);
-            Shaded(Line(side, string.Format(CultureInfo.InvariantCulture, "+{0:N0} XP", xp), 16.5f, done ? Good : Ice, true));
+            Lifted(Line(side, string.Format(CultureInfo.InvariantCulture, "+{0:N0} XP", xp), 16.5f, done ? Good : Ice, true));
         }
 
         // ─── The dungeon of the day ─────────────────────────────────────────────────────
@@ -1051,7 +1051,7 @@ namespace JondoFix
             var ribbon = Piece(hall, 18f, 16f, 220f, 44f);
             AscendiaArt.Back(ribbon, "pass_row_gold", Raised);
             ribbon.style.justifyContent = new StyleEnum<Justify>(Justify.Center);
-            Shaded(Centred(ribbon, "Featured today", 16f, new Color(1f, 0.89f, 0.64f), true));
+            Lifted(Centred(ribbon, "Featured today", 16f, new Color(1f, 0.89f, 0.64f), true));
             var clock = Lying(hall);
             clock.style.position = new StyleEnum<Position>(Position.Absolute);
             clock.style.right = new StyleLength(14f);
@@ -1066,7 +1066,7 @@ namespace JondoFix
                 var row = Within(hall, 64.5f, 9f);
                 for (int i = 0; i < 5; i++) DungeonIcon(row, i < stars ? "dungeon_star" : "dungeon_star_none", 25f, i < 4 ? 6f : 0f);
             }
-            Shaded(Centred(Within(hall, 74f, 12f), it.GetProperty("name").GetString(), 31f, new Color(1f, 0.94f, 0.80f), true));
+            Lifted(Centred(Within(hall, 74f, 12f), it.GetProperty("name").GetString(), 31f, new Color(1f, 0.94f, 0.80f), true));
             Centred(Within(hall, 86.5f, 8f), it.GetProperty("bosses").GetString(), 15f, new Color(0.72f, 0.86f, 0.94f));
 
             var facts = Lying(into);
@@ -1088,7 +1088,7 @@ namespace JondoFix
             AscendiaArt.Back(Piece(spot, -12f, -12f, 174f, 174f), "glow_gold", Color.clear);
             DungeonIcon(spot, "pass_reward", 112f, 0f);
             var words = Grown(reward);
-            Shaded(Line(words, done ? "Reward earned" : "Featured reward", 21f, done ? Good : new Color(1f, 0.89f, 0.64f), true));
+            Lifted(Line(words, done ? "Reward earned" : "Featured reward", 21f, done ? Good : new Color(1f, 0.89f, 0.64f), true));
             foreach (string line in Broken(done ? "Another dungeon comes at midnight." : "Win its last fight with any of your characters.", 14.5f, 290f, false)) Line(words, line, 14.5f, Color.white);
             var chip = Lying(words);
             chip.style.marginTop = new StyleLength(12f);
@@ -1099,7 +1099,7 @@ namespace JondoFix
             medal.style.marginRight = new StyleLength(18f);
             DungeonIcon(medal, "dungeon_place", 50f, 0f);
             var there = Grown(way);
-            Cut(Shaded(Line(there, $"{it.GetProperty("area").GetString()} [{it.GetProperty("x").GetInt32()},{it.GetProperty("y").GetInt32()}]", 21f, Color.white, true)));
+            Cut(Lifted(Line(there, $"{it.GetProperty("area").GetString()} [{it.GetProperty("x").GetInt32()},{it.GetProperty("y").GetInt32()}]", 21f, Color.white, true)));
             string keeper = it.GetProperty("keeper").GetString() ?? "";
             foreach (string line in Broken(keeper.Length > 0 ? $"{keeper} waits at the entrance. The trip is free." : "The trip to the entrance is free.", 14.5f, 320f, false)) Line(there, line, 14.5f, Faint);
             var travel = PassButton(there, "Travel", true, () => PassDo("travel", ""));
@@ -1132,7 +1132,7 @@ namespace JondoFix
             DungeonIcon(fact, picture, 34f, 12f);
             var words = Grown(fact);
             Line(words, title, 12.5f, Faint);
-            Cut(Shaded(Line(words, text, 16f, Color.white, true)));
+            Cut(Lifted(Line(words, text, 16f, Color.white, true)));
         }
 
         // ─── Pieces ─────────────────────────────────────────────────────────────────────
@@ -1170,7 +1170,7 @@ namespace JondoFix
         }
 
         /// <summary>A line of text with a dark edge below it, which lifts it off a picture.</summary>
-        private static VisualElement Shaded(VisualElement line)
+        private static VisualElement Lifted(VisualElement line)
         {
             line.hierarchy[0].style.textShadow = new StyleTextShadow(new TextShadow { offset = new Vector2(0f, 1.5f), blurRadius = 3f, color = new Color(0f, 0.02f, 0.04f, 0.9f) });
             return line;
@@ -1289,7 +1289,7 @@ namespace JondoFix
             AscendiaArt.Back(one, kind is "reward" or "tier" ? "pass_panel_gold" : "pass_panel", new Color(0.008f, 0.10f, 0.165f, 0.97f));
             DungeonIcon(one, kind switch { "daily" => "pass_daily", "weekly" => "pass_weekly", "featured" => "dungeons", "reward" => "pass_reward", _ => "pass_gem" }, 44f, 12f);
             var words = Grown(one);
-            Cut(Shaded(Line(words, title, 16f, Color.white, true)));
+            Cut(Lifted(Line(words, title, 16f, Color.white, true)));
             Cut(Line(words, text, 13.5f, Faint));
             NewsShown.Add((one, now));
         }
