@@ -19,7 +19,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `dungeon_filter.png`, `dungeon_key.png`, `dungeon_trophy.png`, `dungeon_done.png` | 64 x 64, transparent | The dungeon window's small pictures. Drawn for Ascendia |
 | `dungeon_level.png`, `dungeon_place.png`, `dungeon_keeper.png` | 64 x 64, transparent | Level, entrance and guardian, from the owner's picture |
 | `screens.png` | 256 x 256, transparent | The button that moves the game's panels to another screen. Drawn for Ascendia |
-| `challenges.png` | 256 x 256, transparent | The button of the Challenge Center. Drawn for Ascendia |
+| `challenges.png` | 256 x 256, transparent | The button of the Challenge Center: the owner's ticket |
 | `season_trials.png` | 2139 x 371 | Behind the name of the test season in the Ascension Pass, from the dungeon window's picture. A season names its own in `artwork`; keep the middle quiet, the words stand there |
 | `window_challenges.png` | 2360 x 1592 | Behind the whole Challenge Center |
 | `pass_side_daily.png`, `pass_side_weekly.png` | 576 x 1380 | The panels beside the daily and weekly challenges, from the dungeon window's picture. The words stand on the upper two thirds |
