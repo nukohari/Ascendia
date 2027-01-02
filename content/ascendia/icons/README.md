@@ -30,11 +30,12 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `pass_gem.png`, `pass_gem_empty.png`, `pass_tab.png`, `pass_clock.png` | 96 x 96, transparent | A challenge of a set, done and not done; Pass XP; and the timers |
 | `pass_seal.png`, `pass_lock.png` | 64 x 64, transparent | Claimed or completed, and locked |
 | `pass_flourish.png` | 640 x 40, transparent | The ornament under a title |
-| `pass_daily.png`, `pass_weekly.png`, `pass_reward.png`, `pass_premium.png`, `pass_kamas.png`, `pass_title.png`, `pass_emote.png` | 128 x 128, transparent | The larger pictures of the Challenge Center, and the rewards that are not items. Drawn for Ascendia |
+| `pass_daily.png`, `pass_weekly.png`, `pass_reward.png`, `pass_premium.png`, `pass_title.png`, `pass_emote.png` | 128 x 128, transparent | The larger pictures of the Challenge Center, and the rewards that are not items. Drawn for Ascendia |
 | `task_*.png` (`monsters`, `bosses`, `ascended`, `fights`, `pvp`, `dailies`) | 128 x 128, transparent | The kinds of challenge, by the `type` they have in `challenge_pools.json`. Crafts show `forge.png` and dungeons `dungeons.png` |
 | `pass_panel.png`, `pass_panel_gold.png`, `pass_row*.png`, `pass_tab_on.png`, `pass_tab_off.png`, `pass_lane.png`, `pass_lane_premium.png` | 96 x 96, edges of 34 | Panels, rows, tabs and the two lanes of the track |
 | `pass_claim.png`, `pass_claim_over.png` | 64 x 64, edges of 24 | The button on a card that is ready |
 | `pass_bar.png`, `pass_fill.png` | 32 x 32, edges of 14 | The progress bars. The fill is pale, and takes the season's colour |
+| `pass_kamas.png` | 256 x 256, transparent | Kamas as a reward of the pass: the owner's bag, cut out of its background |
 | `potion_xp_30.png`, `potion_xp_60.png`, `potion_drop_30.png`, `potion_drop_60.png` | 256 x 256, transparent | The double experience and double drop potions; the plate says how long. The owner's pictures, cut out of their background |
 | `menu_box.png` | twice the size the game's log gives for the menu bar | The box behind the buttons |
 | `menu_tile.png` | 64 x 64 | The square behind each button |
