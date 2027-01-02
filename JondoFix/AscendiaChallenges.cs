@@ -680,7 +680,7 @@ namespace JondoFix
             }
             // Ascendia's own things have a colour of their own: the shards' rarity, and the potions'.
             string own = AscendiaItems.PictureOf(reward.GetProperty("id").GetInt32()) ?? "";
-            return own.Contains("drop") || own.Contains("uncommon") ? "glow_green" : own.Contains("xp") || own.Contains("rare") ? "glow_blue" : own.Contains("epic") ? "glow_violet" : own.Contains("legendary") ? "glow_gold" : "glow_white";
+            return own.Contains("drop") || own.Contains("uncommon") ? "glow_green" : own.Contains("rare") ? "glow_blue" : own.Contains("xp") || own.Contains("epic") ? "glow_violet" : own.Contains("legendary") ? "glow_gold" : "glow_white";
         }
 
         private static string PassStateName(string state) => state switch { "open" => "Ready to claim", "claimed" => "Claimed", "premium" => "Premium required", _ => "Locked" };

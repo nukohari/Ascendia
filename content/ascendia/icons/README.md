@@ -35,7 +35,7 @@ sizes are twice what is shown, to stay sharp. The buttons' icons get their shado
 | `pass_panel.png`, `pass_panel_gold.png`, `pass_row*.png`, `pass_tab_on.png`, `pass_tab_off.png`, `pass_lane.png`, `pass_lane_premium.png` | 96 x 96, edges of 34 | Panels, rows, tabs and the two lanes of the track |
 | `pass_claim.png`, `pass_claim_over.png` | 64 x 64, edges of 24 | The button on a card that is ready |
 | `pass_bar.png`, `pass_fill.png` | 32 x 32, edges of 14 | The progress bars. The fill is pale, and takes the season's colour |
-| `potion_xp_30.png`, `potion_xp_60.png`, `potion_drop_30.png`, `potion_drop_60.png` | 256 x 256, transparent | The double experience and double drop potions; the dial says how long. Drawn for Ascendia |
+| `potion_xp_30.png`, `potion_xp_60.png`, `potion_drop_30.png`, `potion_drop_60.png` | 256 x 256, transparent | The double experience and double drop potions; the plate says how long. The owner's pictures, cut out of their background |
 | `menu_box.png` | twice the size the game's log gives for the menu bar | The box behind the buttons |
 | `menu_tile.png` | 64 x 64 | The square behind each button |
 | `menu_tile_open.png`, `menu_tile_hover.png` | 64 x 64 | The same while its window is open, and under the mouse |
